@@ -16,6 +16,9 @@ import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.SkipPrevious
 import com.gestura.app.R
+import com.gestura.app.RemoteVolume
+import com.gestura.app.VolumeKind
+import com.gestura.app.volumeKind
 import com.gestura.app.island.IslandImages.image
 
 /**
@@ -75,6 +78,19 @@ class MediaTracker(
 
     /** After the timeout setting changes. */
     fun refresh() = publish()
+
+    /** The shown session's volume when it plays on another device (Cast) and lets us change it. */
+    fun remoteVolume(): RemoteVolume? {
+        val c = shownId?.let { tracked[it] }?.controller ?: return null
+        val info = runCatching { c.playbackInfo }.getOrNull() ?: return null
+        if (volumeKind(info.playbackType, info.volumeControl) != VolumeKind.REMOTE) return null
+        return RemoteVolume(
+            current = info.currentVolume,
+            max = info.maxVolume,
+            adjust = { direction -> runCatching { c.adjustVolume(direction, 0) } },
+            set = { index -> runCatching { c.setVolumeTo(index, 0) } },
+        )
+    }
 
     private fun update(list: List<MediaController>?) {
         val now = SystemClock.elapsedRealtime()

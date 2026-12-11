@@ -65,4 +65,5 @@
     <string name="island_widget_sub">Appuyez sur l\'île quand rien n\'est affiché pour l\'ouvrir</string>
     <string name="island_widget_pick">Choisir un widget</string>
     <string name="island_widget_remove">Retirer le widget</string>
+    <string name="island_volume_cast">Volume Cast %1$d %%</string>
 </resources>

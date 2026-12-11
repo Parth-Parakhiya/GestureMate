@@ -21,10 +21,13 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.VolumeDown
 import androidx.compose.material.icons.automirrored.rounded.VolumeOff
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
+import androidx.compose.material.icons.rounded.Cast
 import com.gestura.app.BuildConfig
 import com.gestura.app.GesturaService
 import com.gestura.app.GesturePrefs
 import com.gestura.app.R
+import com.gestura.app.RemoteVolume
+import com.gestura.app.steppedIndex
 import com.gestura.app.volumeFraction
 import com.gestura.app.volumeIndex
 import kotlin.math.roundToInt
@@ -240,8 +243,38 @@ class IslandController(private val service: GesturaService) {
             // An open card would hold the level back until it closes: Android's panel shows it then.
             !state.view.expanded
 
-    /** Shows media volume as a level the user can drag. */
-    fun showVolume() {
+    /** A volume key step in the island: the Cast session's volume while one plays, else media volume. */
+    fun volumeStep(up: Boolean) {
+        val remote = sources.remoteVolume()
+        if (remote != null) {
+            runCatching { remote.adjust(if (up) AudioManager.ADJUST_RAISE else AudioManager.ADJUST_LOWER) }
+            // The session reports its new volume a moment later; show where this step lands now.
+            showVolume(remote, steppedIndex(remote.current, 0, remote.max, up))
+            return
+        }
+        val audio = service.getSystemService(AudioManager::class.java)
+        runCatching {
+            audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, if (up) AudioManager.ADJUST_RAISE else AudioManager.ADJUST_LOWER, 0)
+        }
+        showVolume(null)
+    }
+
+    /**
+     * Shows a volume as a level the user can drag: [remote]'s (a Cast session) at [remoteIndex],
+     * or the phone's media volume.
+     */
+    fun showVolume(remote: RemoteVolume? = sources.remoteVolume(), remoteIndex: Int? = null) {
+        if (remote != null) {
+            val index = (remoteIndex ?: remote.current).coerceIn(0, remote.max)
+            val fraction = volumeFraction(index, 0, remote.max)
+            val set: (Float) -> Unit = { f ->
+                val next = volumeIndex(f, 0, remote.max)
+                runCatching { remote.set(next) }
+                showVolume(remote, next)
+            }
+            postVolume(fraction, service.getString(R.string.island_volume_cast, (fraction * 100).roundToInt()), set, Icons.Rounded.Cast)
+            return
+        }
         val audio = service.getSystemService(AudioManager::class.java)
         val stream = AudioManager.STREAM_MUSIC
         val min = runCatching { audio.getStreamMinVolume(stream) }.getOrDefault(0)
@@ -258,19 +291,19 @@ class IslandController(private val service: GesturaService) {
             if (next != runCatching { audio.getStreamVolume(stream) }.getOrNull()) {
                 runCatching { audio.setStreamVolume(stream, next, 0) }
             }
-            showVolume()
+            showVolume(null)
         }
-        post(
-            IslandAlert(
-                "volume",
-                IslandContent(
-                    icon,
-                    service.getString(R.string.island_volume_level, (fraction * 100).roundToInt()),
-                    live = LiveDetail.Volume(fraction, set),
-                ),
-                VOLUME_MS,
-            ),
-        )
+        postVolume(fraction, service.getString(R.string.island_volume_level, (fraction * 100).roundToInt()), set, icon)
+    }
+
+    private fun postVolume(fraction: Float, label: String, set: (Float) -> Unit, icon: androidx.compose.ui.graphics.vector.ImageVector = volumeIcon(fraction)) {
+        post(IslandAlert("volume", IslandContent(icon, label, live = LiveDetail.Volume(fraction, set)), VOLUME_MS))
+    }
+
+    private fun volumeIcon(fraction: Float) = when {
+        fraction <= 0f -> Icons.AutoMirrored.Rounded.VolumeOff
+        fraction < 0.5f -> Icons.AutoMirrored.Rounded.VolumeDown
+        else -> Icons.AutoMirrored.Rounded.VolumeUp
     }
 
     /** After a settings change ([key]) or a configuration change (null): size, fit, timeout, rotation. */

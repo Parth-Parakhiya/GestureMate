@@ -7,6 +7,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.media.MediaMetadata
+import android.media.VolumeProvider
 import android.media.session.MediaSession
 import android.media.session.PlaybackState
 import android.os.SystemClock
@@ -35,7 +36,8 @@ import com.gestura.app.island.IslandPriority
  *   --ez island_charging true|false     add/remove a fake charging activity at 57%
  *   --es island_gesture TAP|LONG_PRESS|SWIPE_UP|…   act as if the island was touched
  *   --ez island_timer true|false        post/remove an ongoing 5-minute count-down notification
- *   --ez island_media true|false        start/stop a fake playing media session ("Test song")
+ *   --ez island_media true|false        start/stop a fake playing media session ("Test song");
+ *       add --ez island_media_remote true for one that plays remotely with its own volume (like Cast)
  *   --es island_reply_peek "text"       a notification peek with a Reply button; sent text is logged
  */
 class DebugPrefsReceiver : BroadcastReceiver() {
@@ -99,7 +101,7 @@ class DebugPrefsReceiver : BroadcastReceiver() {
             return true
         }
         if (intent.hasExtra("island_media")) {
-            media(context(), intent.getBooleanExtra("island_media", false))
+            media(context(), intent.getBooleanExtra("island_media", false), remote = intent.getBooleanExtra("island_media_remote", false))
             return true
         }
         intent.getStringExtra("island_gesture")?.let { name ->
@@ -133,7 +135,8 @@ class DebugPrefsReceiver : BroadcastReceiver() {
         nm.notify(TIMER_ID, n)
     }
 
-    private fun media(context: Context, on: Boolean) {
+    /** [remote]: the session plays "on another device", with a volume of its own (0..20), like Cast. */
+    private fun media(context: Context, on: Boolean, remote: Boolean = false) {
         session?.release()
         session = null
         if (!on) return
@@ -164,7 +167,21 @@ class DebugPrefsReceiver : BroadcastReceiver() {
                 s.setPlaybackState(state(s.controller.playbackState?.state == PlaybackState.STATE_PLAYING, pos))
                 Log.d("Gestura", "debug media seek $pos")
             }
+            override fun onSkipToNext() = Log.d("Gestura", "debug media next").let { }
+            override fun onSkipToPrevious() = Log.d("Gestura", "debug media previous").let { }
         })
+        if (remote) {
+            s.setPlaybackToRemote(object : VolumeProvider(VOLUME_CONTROL_ABSOLUTE, 20, 10) {
+                override fun onSetVolumeTo(volume: Int) {
+                    currentVolume = volume.coerceIn(0, 20)
+                    Log.d("Gestura", "debug remote volume $currentVolume")
+                }
+                override fun onAdjustVolume(direction: Int) {
+                    currentVolume = (currentVolume + direction).coerceIn(0, 20)
+                    Log.d("Gestura", "debug remote volume $currentVolume")
+                }
+            })
+        }
         s.setPlaybackState(state(true, 10_000))
         s.isActive = true
         session = s

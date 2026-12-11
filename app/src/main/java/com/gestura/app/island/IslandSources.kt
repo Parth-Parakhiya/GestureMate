@@ -20,6 +20,7 @@ import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.Update
 import com.gestura.app.GesturePrefs
 import com.gestura.app.R
+import com.gestura.app.RemoteVolume
 import com.gestura.app.island.IslandImages.image
 
 /** Sends a notification's intent as the island; the island is on screen, so it may open an activity. */
@@ -69,6 +70,9 @@ class IslandSources(private val context: Context, private val island: IslandCont
         liveKeys.filter { it !in keys }.forEach { remove(it) }
         current.forEach { posted(it, initial = true) }
     }
+
+    /** The Cast session's volume while the music the island shows plays remotely, else null. */
+    fun remoteVolume(): RemoteVolume? = if (active) media.remoteVolume() else null
 
     /** [pkg] was updated or removed: its icon and name are made again next time. */
     fun packageChanged(pkg: String) {

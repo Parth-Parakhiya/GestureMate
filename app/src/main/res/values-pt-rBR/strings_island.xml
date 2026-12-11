@@ -65,4 +65,5 @@
     <string name="island_widget_sub">Toque na ilha quando nada estiver aparecendo para abri-lo</string>
     <string name="island_widget_pick">Escolha um widget</string>
     <string name="island_widget_remove">Remover widget</string>
+    <string name="island_volume_cast">Volume da transmissão %1$d%%</string>
 </resources>

@@ -2,6 +2,8 @@ package com.gestura.app
 
 import android.content.Context
 import android.media.AudioManager
+import android.media.VolumeProvider
+import android.media.session.MediaController.PlaybackInfo
 import android.os.Handler
 import android.os.Looper
 import android.view.KeyEvent
@@ -31,6 +33,23 @@ fun volumeIndex(fraction: Float, min: Int, max: Int): Int =
 fun volumeFraction(index: Int, min: Int, max: Int): Float =
     if (max <= min) 0f else ((index - min).toFloat() / (max - min)).coerceIn(0f, 1f)
 
+/** Whose volume the keys move: the phone's media stream, or a Cast session's. */
+enum class VolumeKind { LOCAL, REMOTE }
+
+/** A session playing remotely (Cast) with a volume it lets us change is REMOTE; anything else is the phone's. */
+fun volumeKind(playbackType: Int?, volumeControl: Int?): VolumeKind =
+    if (playbackType == PlaybackInfo.PLAYBACK_TYPE_REMOTE && volumeControl != null && volumeControl != VolumeProvider.VOLUME_CONTROL_FIXED) {
+        VolumeKind.REMOTE
+    } else {
+        VolumeKind.LOCAL
+    }
+
+/** One step up or down from [index], kept in [min]..[max]. */
+fun steppedIndex(index: Int, min: Int, max: Int, up: Boolean): Int = (index + if (up) 1 else -1).coerceIn(min, max)
+
+/** A Cast session's volume: where it is, how far it goes, and how to move it. */
+class RemoteVolume(val current: Int, val max: Int, val adjust: (direction: Int) -> Unit, val set: (index: Int) -> Unit)
+
 /**
  * Press and hold a volume key for an action (Samsung, Motorola and OnePlus
  * side-key shortcuts). To tell a hold from a press, Gestura has to hold back the
@@ -49,7 +68,7 @@ class VolumeKeys(
     private val shouldHandle: () -> Boolean,
     private val onHold: (Slot) -> Unit,
     private val islandReady: () -> Boolean,
-    private val showInIsland: () -> Unit,
+    private val stepInIsland: (up: Boolean) -> Unit,
 ) {
     private val audio = context.getSystemService(AudioManager::class.java)
     private val handler = Handler(Looper.getMainLooper())
@@ -80,15 +99,23 @@ class VolumeKeys(
     private fun holdSet(key: Int) =
         GesturePrefs.on(context, GesturePrefs.VOLUME_ON) && !GesturePrefs.action(context, slotFor(key)).isNone
 
+    /**
+     * One volume step for [key]: in the island while it can show the level, else (a card opened
+     * mid-hold) the way Android does it, panel and all.
+     */
     private fun step(key: Int) {
-        runCatching {
-            audio.adjustStreamVolume(
-                AudioManager.STREAM_MUSIC,
-                if (key == KeyEvent.KEYCODE_VOLUME_UP) AudioManager.ADJUST_RAISE else AudioManager.ADJUST_LOWER,
-                0,
-            )
+        val up = key == KeyEvent.KEYCODE_VOLUME_UP
+        if (islandReady()) {
+            stepInIsland(up)
+        } else {
+            runCatching {
+                audio.adjustSuggestedStreamVolume(
+                    if (up) AudioManager.ADJUST_RAISE else AudioManager.ADJUST_LOWER,
+                    AudioManager.USE_DEFAULT_STREAM_TYPE,
+                    AudioManager.FLAG_SHOW_UI,
+                )
+            }
         }
-        showInIsland()
     }
 
     private fun slotFor(key: Int) =
@@ -136,7 +163,7 @@ class VolumeKeys(
                 handler.removeCallbacks(hold)
                 held = null
                 if (!fired && islandReady()) {
-                    step(key)
+                    stepInIsland(key == KeyEvent.KEYCODE_VOLUME_UP)
                 } else if (!fired) {
                     // A normal press: change the volume exactly as Android would.
                     audio.adjustSuggestedStreamVolume(

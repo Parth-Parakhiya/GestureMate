@@ -65,4 +65,5 @@
     <string name="island_widget_sub">Tippe auf die Insel, wenn nichts angezeigt wird, um es zu öffnen</string>
     <string name="island_widget_pick">Widget auswählen</string>
     <string name="island_widget_remove">Widget entfernen</string>
+    <string name="island_volume_cast">Cast-Lautstärke %1$d %%</string>
 </resources>

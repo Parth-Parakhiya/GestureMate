@@ -65,4 +65,5 @@
     <string name="island_widget_sub">Toca la isla cuando no muestre nada para abrirlo</string>
     <string name="island_widget_pick">Elige un widget</string>
     <string name="island_widget_remove">Quitar widget</string>
+    <string name="island_volume_cast">Volumen de envío %1$d %%</string>
 </resources>

@@ -359,6 +359,18 @@ else
 fi
 ibr --ez island_media false; home; sleep 6
 
+# Cast volume: with music playing on another device, the volume keys move that device's volume.
+if rooted; then
+  on island_volume
+  A logcat -c
+  ibr --ez island_media true --ez island_media_remote true; sleep 1.5
+  A shell "sendevent $DEV 1 115 1; sendevent $DEV 0 0 0; sleep 0.08; sendevent $DEV 1 115 0; sendevent $DEV 0 0 0"; sleep 1
+  L=$(A logcat -d | grep "debug remote volume" | tail -1)
+  [[ "$L" == *"debug remote volume 11"* ]] && r=ok || r=no
+  result "volume keys move a Cast session's volume" $r "${L:-no change}"
+  ibr --ez island_media false; off island_volume; home; sleep 6
+fi
+
 pref island_peek_all --ez value true
 TAG=peek$RANDOM   # a new key each run: an unchanged repost rightly doesn't peek again
 # Post as the shell user: with adb running as root (for the volume key checks) Android rejects
