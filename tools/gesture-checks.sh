@@ -453,6 +453,30 @@ PY
 else
   echo "SKIP  TalkBack in the widget card   [needs root, the emulator touchscreen and TalkBack]"
 fi
+
+# A camera in a corner (some phones, many foldables' inner screens): nothing to wrap, so the idle
+# island draws nothing, and what it shows grows from the middle of the status bar, not the corner.
+CORNER=com.android.internal.display.cutout.emulation.corner
+if A shell cmd overlay list | grep -q "$CORNER"; then
+  A shell dumpsys battery unplug; home; sleep 1
+  A shell cmd overlay disable "$CORNER"; sleep 2
+  A logcat -c
+  A shell cmd overlay disable com.android.internal.display.cutout.emulation.emu01
+  A shell cmd overlay enable "$CORNER"; sleep 4
+  G=$(A logcat -d | grep -oE "island geometry idle [0-9]+x[0-9]+ centre [0-9]+,[0-9]+ cutout (true|false)" | tail -1)
+  [[ "$G" == "island geometry idle 0x0 "*" cutout false" && "$(islands)" = 1 && -z "$(itouch)" ]] && r=ok || r=no
+  result "corner camera: the idle island draws nothing and takes no touches" $r "${G:-no geometry logged}, touch '$(itouch)'"
+  ibr --es island_alert Test
+  read -r KL KT KR KB < <(itouch)
+  D=$(( ${KL:-0} + ${KR:-0} - W )); D=${D#-}
+  [[ -n "${KL:-}" && "$D" -le 4 ]] && r=ok || r=no   # |centre - W/2| <= 2 px
+  result "corner camera: an alert grows from the middle of the screen" $r "touch ${KL:-?},${KT:-?},${KR:-?},${KB:-?} on width $W"
+  sleep 3.5
+  A shell cmd overlay disable "$CORNER"
+  A shell cmd overlay enable com.android.internal.display.cutout.emulation.emu01; sleep 3
+else
+  echo "SKIP  corner camera   [no corner cutout overlay on this image]"
+fi
 A shell cmd notification disallow_listener com.gestura.app/com.gestura.app.island.IslandListener
 off island_on
 A shell cmd overlay disable com.android.internal.display.cutout.emulation.emu01; sleep 2

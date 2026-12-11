@@ -472,7 +472,11 @@ class IslandController(private val service: GesturaService) {
             density = service.resources.displayMetrics.density,
             size = GesturePrefs.islandSize(service),
             fit = GesturePrefs.islandFit(service),
-        )
+        ).also {
+            if (BuildConfig.DEBUG) {
+                Log.d("Gestura", "island geometry idle ${it.idleWidth}x${it.idleHeight} centre ${it.centerX},${it.centerY} cutout ${it.hasCutout}")
+            }
+        }
     }
 
     companion object {
