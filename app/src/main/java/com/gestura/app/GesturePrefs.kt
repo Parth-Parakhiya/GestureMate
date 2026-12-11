@@ -2,7 +2,9 @@ package com.gestura.app
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.os.Build
 import com.gestura.app.island.Fit
+import com.gestura.app.island.fitFor
 import com.gestura.app.island.IslandSize
 
 /** Something a gesture can be set to do; stored as an [ActionChoice] under [key]. */
@@ -101,6 +103,8 @@ object GesturePrefs {
     const val ISLAND_FIT_X = "island_fit_x"
     const val ISLAND_FIT_Y = "island_fit_y"
     const val ISLAND_FIT_GROW = "island_fit_grow"
+    /** Build.DEVICE of the phone the fit nudges were made on. */
+    const val ISLAND_FIT_DEVICE = "island_fit_device"
     const val ISLAND_COLLAPSE_S = "island_collapse_s"
     const val ISLAND_EV_CHARGING = "island_ev_charging"
     const val ISLAND_EV_BATTERY = "island_ev_battery"
@@ -271,8 +275,22 @@ object GesturePrefs {
     fun islandSize(context: Context): IslandSize =
         IslandSize.entries.firstOrNull { it.name == p(context).getString(ISLAND_SIZE, null) } ?: IslandSize.MEDIUM
 
-    fun islandFit(context: Context): Fit =
-        Fit(int(context, ISLAND_FIT_X), int(context, ISLAND_FIT_Y), int(context, ISLAND_FIT_GROW))
+    /**
+     * The fit nudges for this phone. Nudges restored from another phone are cleared, and the phone
+     * is recorded the first time, so the settings screen shows what the island uses.
+     */
+    fun islandFit(context: Context): Fit {
+        val saved = Fit(int(context, ISLAND_FIT_X), int(context, ISLAND_FIT_Y), int(context, ISLAND_FIT_GROW))
+        val savedDevice = p(context).getString(ISLAND_FIT_DEVICE, null)
+        val device = Build.DEVICE.orEmpty()
+        val fit = fitFor(saved, savedDevice, device)
+        if (savedDevice != device) {
+            val edit = p(context).edit().putString(ISLAND_FIT_DEVICE, device)
+            if (fit != saved) edit.remove(ISLAND_FIT_X).remove(ISLAND_FIT_Y).remove(ISLAND_FIT_GROW)
+            edit.apply()
+        }
+        return fit
+    }
 
     fun islandPeekExcluded(context: Context): Set<String> =
         p(context).getStringSet(ISLAND_PEEK_EXCLUDED, null)?.toSet() ?: emptySet()

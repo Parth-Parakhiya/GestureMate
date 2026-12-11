@@ -1170,6 +1170,7 @@ private fun PeekAppsDialog(excluded: Set<String>, onDone: () -> Unit) {
 private fun IslandFitSheet(onDone: () -> Unit) {
     val context = LocalContext.current
     DisposableEffect(Unit) {
+        GesturePrefs.islandFit(context) // records this phone before any nudge is made
         IslandFitPreview.active.value = true
         onDispose { IslandFitPreview.active.value = false }
     }

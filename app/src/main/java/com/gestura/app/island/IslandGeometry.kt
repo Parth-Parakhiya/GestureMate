@@ -22,6 +22,15 @@ enum class IslandSize(val heightDp: Int, val slotDp: Int, val maxWidthDp: Int) {
 data class Fit(val dxDp: Int, val dyDp: Int, val growDp: Int)
 
 /**
+ * The nudges to use on [device] (Build.DEVICE). Settings come back from a backup onto a new phone,
+ * but nudges made for one phone's camera are wrong on another's, so they only count on the phone
+ * they were made on. [savedDevice] is null for nudges made before phones were recorded: those
+ * were made on this phone.
+ */
+fun fitFor(saved: Fit, savedDevice: String?, device: String): Fit =
+    if (savedDevice == null || savedDevice == device) saved else Fit(0, 0, 0)
+
+/**
  * Where the island lives, in screen pixels. [idleWidth] x [idleHeight] is the black shape that
  * covers the camera when nothing is showing (0 wide without a cutout: nothing is drawn idle).
  */
