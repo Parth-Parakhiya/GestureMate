@@ -555,13 +555,16 @@ private fun WidgetCard(input: IslandInput, band: Dp) {
     }
 }
 
-/** Replays a touch from the island's touch window on [v], in its own coordinates. */
+/** Replays a touch (or a hovering pointer) from the island's touch window on [v], in its own coordinates. */
 private fun forwardTouch(v: View, event: MotionEvent) {
     val at = IntArray(2)
     v.getLocationOnScreen(at)
     val local = MotionEvent.obtain(event)
     local.setLocation(event.rawX - at[0], event.rawY - at[1])
-    v.dispatchTouchEvent(local)
+    when (event.actionMasked) {
+        MotionEvent.ACTION_HOVER_ENTER, MotionEvent.ACTION_HOVER_MOVE, MotionEvent.ACTION_HOVER_EXIT -> v.dispatchGenericMotionEvent(local)
+        else -> v.dispatchTouchEvent(local)
+    }
     local.recycle()
 }
 

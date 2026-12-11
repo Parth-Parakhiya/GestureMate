@@ -100,6 +100,17 @@ object IslandWidgetSetup {
             .apply()
     }
 
+    /**
+     * Debug builds: binds [provider] without the picker (after `appwidget grantbind`) and saves it,
+     * skipping any setup screen. True if it was bound.
+     */
+    fun debugBind(context: Context, provider: android.content.ComponentName): Boolean {
+        val id = host(context).allocateAppWidgetId()
+        val ok = runCatching { manager(context).bindAppWidgetIdIfAllowed(id, provider) }.getOrDefault(false)
+        if (ok) save(context, id) else cancel(context, id)
+        return ok
+    }
+
     /** The saved widget's name, or null. */
     fun label(context: Context): String? {
         val id = GesturePrefs.int(context, GesturePrefs.ISLAND_WIDGET_ID)

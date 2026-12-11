@@ -71,6 +71,24 @@ class IslandSources(private val context: Context, private val island: IslandCont
         current.forEach { posted(it, initial = true) }
     }
 
+    /**
+     * Debug builds: a peek built from [notif] exactly as a posted notification's would be, so its
+     * buttons (and a typed reply's fill-in) go through the real code.
+     */
+    fun debugPeek(notif: Notification, key: String): IslandAlert {
+        val e = notif.extras
+        val peekKey = peekKey(key)
+        val content = IslandContent(
+            icon = null,
+            text = e.getCharSequence(Notification.EXTRA_TITLE)?.toString().orEmpty(),
+            detail = e.getCharSequence(Notification.EXTRA_TEXT)?.toString(),
+            app = label(context.packageName),
+            image = appImage(context.packageName, IslandImages.px(context, 48)),
+            actions = actions(notif, peekKey, after = { island.finishAlert(peekKey) }),
+        )
+        return IslandAlert(peekKey, content, PEEK_MS, expandable = true, open = notif.contentIntent)
+    }
+
     /** The Cast session's volume while the music the island shows plays remotely, else null. */
     fun remoteVolume(): RemoteVolume? = if (active) media.remoteVolume() else null
 

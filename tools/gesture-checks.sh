@@ -391,26 +391,67 @@ P=$(A shell dumpsys notification --noredact | grep -c "$TAG")
 result "swiping a peek away clears the notification" $r "touch '$(itouch)', still posted $P"
 pref island_peek_all
 
-# Reply from the island. The debug hook posts a peek with a Reply action and logs what is sent,
-# so this needs neither the island_reply setting nor a real messaging app.
-home; sleep 6
-A logcat -c
-ibr --es island_reply_peek "Lunch?"
-read -r IL IT IR IB < <(itouch)
-A shell input tap $(((IL + IR) / 2)) $(((IT + IB) / 2)); sleep 1
-read -r EL ET ER EB < <(itouch)
-A shell input tap $((ER - 142)) $((EB - 90)); sleep 1.5   # Reply sits at the card's bottom right
-RF=$(A shell dumpsys window windows | grep -A30 "GesturaReply}" | grep -oE "frame=\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]" | head -1 | tr -c '0-9\n' ' ')
-[[ -n "$RF" ]] && r=ok || r=no
-result "Reply on a card opens a box to type in" $r "card ${EL:-?},${ET:-?},${ER:-?},${EB:-?}"
-if [[ -n "$RF" ]]; then
+# Reply from the island. The debug hook posts a peek whose Reply is a real notification action
+# with a RemoteInput, pointed back at the debug receiver, which logs the length of what arrives.
+# Run twice: once sent with the box's Send button, once with the keyboard's own send key.
+on island_reply
+reply_run() { # $1: button | keyboard
+  home; sleep 6
+  A logcat -c
+  ibr --es island_reply_peek "Lunch?"
+  read -r IL IT IR IB < <(itouch)
+  A shell input tap $(((IL + IR) / 2)) $(((IT + IB) / 2)); sleep 1
+  read -r EL ET ER EB < <(itouch)
+  A shell input tap $((ER - 142)) $((EB - 90)); sleep 1.5   # Reply sits at the card's bottom right
+  RF=$(A shell dumpsys window windows | grep -A30 "GesturaReply}" | grep -oE "frame=\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]" | head -1 | tr -c '0-9\n' ' ')
+  [[ -n "$RF" ]] && r=ok || r=no
+  result "Reply on a card opens a box to type in ($1)" $r "card ${EL:-?},${ET:-?},${ER:-?},${EB:-?}"
+  [[ -n "$RF" ]] || return
   read -r RL RT RR RB <<<"$RF"
-  A shell input text "see%syou"; sleep 0.5
-  A shell input tap $((RR - 122)) $(((RT + RB) / 2)); sleep 1   # Send sits at the box's right end
-  S=$(A logcat -d | grep -c "debug reply sent: see you")
+  A shell input text "see%syou!"; sleep 0.5
+  if [ "$1" = button ]; then
+    A shell input tap $((RR - 122)) $(((RT + RB) / 2))   # Send sits at the box's right end
+  else
+    read -r W H < <(A shell wm size | grep -oE "[0-9]+x[0-9]+" | tail -1 | tr x ' ')
+    A shell input tap $((W * 994 / 1080)) $((H * 2180 / 2400))   # the keyboard's send key, bottom right
+  fi
+  sleep 1.2
+  S=$(A logcat -d | grep -c "debug reply received: 8 chars, source 0")
   B=$(A shell dumpsys window windows | grep -c "GesturaReply}")
   [[ "$S" -gt 0 && "$B" = 0 ]] && r=ok || r=no
-  result "Send delivers the reply and closes the box" $r "sent $S, box windows $B"
+  result "the reply reaches the app as typed input ($1)" $r "received $S, box windows $B"
+}
+reply_run button
+reply_run keyboard
+off island_reply
+
+# TalkBack inside the widget card: touch exploration focuses the widget's own views and a double
+# tap opens them. Needs root (real touchscreen events go through TalkBack; adb input taps don't).
+TB=com.google.android.marvin.talkback/com.google.android.marvin.talkback.TalkBackService
+TDEV=$(A shell getevent -pl 2>/dev/null | tr -d '\r' | awk '/^add device/ {d=$4} /name:.*"virtio_input_multi_touch_1"/ {print d; exit}')
+if rooted && [ -n "$TDEV" ] && A shell pm list packages | grep -q marvin.talkback; then
+  A shell dumpsys battery unplug   # charging would be an activity, and a tap would open its card instead
+  A shell appwidget grantbind --package com.gestura.app
+  ibr --es island_widget com.google.android.deskclock/com.android.alarmclock.DigitalAppWidgetProvider
+  python - "$TDEV" <<'PY' >/dev/null
+import struct, sys
+def ev(t, c, v): return struct.pack('<qqHHi', 0, 0, t, c, v)
+X, Y = 540 * 32767 // 1080, 330 * 32767 // 2400
+open('tb_down.bin', 'wb').write(ev(3,47,0)+ev(3,57,7)+ev(3,53,X)+ev(3,54,Y)+ev(3,58,512)+ev(0,0,0))
+open('tb_up.bin', 'wb').write(ev(3,58,0)+ev(3,57,-1)+ev(0,0,0))
+PY
+  A push tb_down.bin /data/local/tmp/tb_down.bin >/dev/null; A push tb_up.bin /data/local/tmp/tb_up.bin >/dev/null; rm -f tb_down.bin tb_up.bin
+  A shell settings put secure enabled_accessibility_services "com.gestura.app/com.gestura.app.GesturaService:$TB"; sleep 6
+  home; sleep 3
+  F=$(A shell "am broadcast -n com.gestura.app/.DebugPrefsReceiver --es island_gesture TAP >/dev/null; sleep 1.2; t() { cat /data/local/tmp/tb_down.bin > $TDEV; sleep 0.05; cat /data/local/tmp/tb_up.bin > $TDEV; }; t; sleep 1; t; sleep 0.08; t; sleep 2; dumpsys window | grep -oE 'mCurrentFocus=[^}]+' | head -1")
+  [[ "$F" == *deskclock* ]] && r=ok || r=no
+  result "TalkBack reaches into the widget card (focus, double tap opens it)" $r "$F"
+  A shell settings put secure enabled_accessibility_services com.gestura.app/com.gestura.app.GesturaService; sleep 3
+  pref island_widget_id --ei value -1; pref island_widget_pkg
+  A shell dumpsys battery reset
+  home
+else
+  echo "SKIP  TalkBack in the widget card   [needs root, the emulator touchscreen and TalkBack]"
 fi
 A shell cmd notification disallow_listener com.gestura.app/com.gestura.app.island.IslandListener
 off island_on
@@ -418,7 +459,7 @@ A shell cmd overlay disable com.android.internal.display.cutout.emulation.emu01;
 A shell dumpsys battery reset
 
 # Put back what these checks changed, so later runs start from defaults.
-for k in pocket_guard edge_on edge_left_on edge_right_on edge_right_position edge_right_length_dp   bubble_on brightness_slide_on volume_on flip_on put_away_on wave_on motion_lock_screen island_on island_peek_all; do pref $k; done
+for k in pocket_guard edge_on edge_left_on edge_right_on edge_right_position edge_right_length_dp   bubble_on brightness_slide_on volume_on flip_on put_away_on wave_on motion_lock_screen island_on island_peek_all island_reply; do pref $k; done
 A shell settings put global zen_mode 0
 
 C=$(A logcat -d -b crash | grep -c "com.gestura.app")

@@ -3,6 +3,8 @@ package com.gestura.app
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.app.RemoteInput
+import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -15,7 +17,6 @@ import android.util.Log
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.Info
-import com.gestura.app.island.IslandAction
 import com.gestura.app.island.IslandActivity
 import com.gestura.app.island.IslandAlert
 import com.gestura.app.island.IslandContent
@@ -38,11 +39,19 @@ import com.gestura.app.island.IslandPriority
  *   --ez island_timer true|false        post/remove an ongoing 5-minute count-down notification
  *   --ez island_media true|false        start/stop a fake playing media session ("Test song");
  *       add --ez island_media_remote true for one that plays remotely with its own volume (like Cast)
- *   --es island_reply_peek "text"       a notification peek with a Reply button; sent text is logged
+ *   --es island_reply_peek "text"       a notification peek with a real Reply action; what arrives is logged (length only)
+ *   --es island_widget pkg/cls          put that widget in the island (run `appwidget grantbind --package com.gestura.app` first)
  */
 class DebugPrefsReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         appContext = context.applicationContext
+        if (intent.action == ACTION_REPLY) {
+            // What a messaging app would get from the island's reply box. Logs the length only.
+            val typed = RemoteInput.getResultsFromIntent(intent)?.getCharSequence(REPLY_KEY)
+            val source = RemoteInput.getResultsSource(intent)
+            Log.d("Gestura", "debug reply received: ${typed?.length ?: -1} chars, source $source")
+            return
+        }
         if (island(intent)) return
         val key = intent.getStringExtra("key") ?: return
         val file = if (Prefs.isStateKey(key)) Prefs.state(context) else Prefs.of(context)
@@ -71,14 +80,21 @@ class DebugPrefsReceiver : BroadcastReceiver() {
             return true
         }
         intent.getStringExtra("island_reply_peek")?.let { text ->
-            val key = "peek:debug-reply"
-            val reply = IslandAction("Reply", null) {
-                c?.openReply(key, "Reply") { typed ->
-                    Log.d("Gestura", "debug reply sent: $typed")
-                    true
-                }
-            }
-            c?.post(IslandAlert(key, IslandContent(Icons.Rounded.Info, text, "Can you reply?", actions = listOf(reply)), 8000, expandable = true))
+            // A real reply action, as a messaging app posts it: typed text comes back to this receiver.
+            val ctx = context()
+            val target = Intent(ctx, DebugPrefsReceiver::class.java).setAction(ACTION_REPLY)
+            val pi = PendingIntent.getBroadcast(ctx, 7, target, PendingIntent.FLAG_MUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+            val reply = Notification.Action.Builder(null, "Reply", pi)
+                .addRemoteInput(RemoteInput.Builder(REPLY_KEY).setLabel("Reply").build())
+                .setSemanticAction(Notification.Action.SEMANTIC_ACTION_REPLY)
+                .build()
+            val n = Notification.Builder(ctx, "debug_island")
+                .setSmallIcon(android.R.drawable.sym_action_chat)
+                .setContentTitle(text)
+                .setContentText("Can you reply?")
+                .addAction(reply)
+                .build()
+            c?.let { it.post(it.debugPeek(n, "debug-reply")) }
             Log.d("Gestura", "debug island reply peek (controller=${c != null})")
             return true
         }
@@ -102,6 +118,13 @@ class DebugPrefsReceiver : BroadcastReceiver() {
         }
         if (intent.hasExtra("island_media")) {
             media(context(), intent.getBooleanExtra("island_media", false), remote = intent.getBooleanExtra("island_media_remote", false))
+            return true
+        }
+        intent.getStringExtra("island_widget")?.let { flat ->
+            // e.g. com.google.android.deskclock/com.android.alarmclock.DigitalAppWidgetProvider; needs `appwidget grantbind`.
+            val component = android.content.ComponentName.unflattenFromString(flat)
+            val ok = component != null && IslandWidgetSetup.debugBind(context(), component)
+            Log.d("Gestura", "debug island widget bound=$ok")
             return true
         }
         intent.getStringExtra("island_gesture")?.let { name ->
@@ -188,6 +211,8 @@ class DebugPrefsReceiver : BroadcastReceiver() {
     }
 
     companion object {
+        private const val ACTION_REPLY = "com.gestura.app.DEBUG_REPLY"
+        private const val REPLY_KEY = "reply"
         private const val TIMER_ID = 4242
         private var session: MediaSession? = null
     }

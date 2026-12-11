@@ -110,6 +110,22 @@ class IslandOverlay(
             drawParams.height = height
             runCatching { windowManager.updateViewLayout(v, drawParams) }
         }
+        // An open widget card shows the widget's own views to TalkBack; otherwise the touch window
+        // speaks for the island. Android only reports windows that take touches to accessibility
+        // services, so the drawing window takes them while the widget card is open (a touch that
+        // lands on it, beside the card, closes the card like any touch outside).
+        val dv = drawView ?: return
+        dv.importantForAccessibility =
+            if (view.widgetOpen) View.IMPORTANT_FOR_ACCESSIBILITY_AUTO else View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+        val flags = if (view.widgetOpen) {
+            drawParams.flags and WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE.inv()
+        } else {
+            drawParams.flags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+        }
+        if (flags != drawParams.flags) {
+            drawParams.flags = flags
+            runCatching { windowManager.updateViewLayout(dv, drawParams) }
+        }
     }
 
     fun setWidget(v: View?) {
@@ -157,6 +173,12 @@ class IslandOverlay(
             }
         }
         lifecycle.attachTo(compose)
+        // Only takes touches while the widget card is open (see show): those are touches beside the card.
+        @SuppressLint("ClickableViewAccessibility")
+        compose.setOnTouchListener { _, e ->
+            if (e.actionMasked == MotionEvent.ACTION_DOWN) onOutside()
+            true
+        }
         if (runCatching { windowManager.addView(compose, drawParams) }.isSuccess) {
             drawView = compose
             owner = lifecycle
@@ -213,6 +235,9 @@ class IslandOverlay(
         private var downAt = 0L
         private var maxTravel = 0f
         private var longFired = false
+        private var widgetOpen = false
+        /** The widget area a hovering pointer (TalkBack's touch exploration) is over. */
+        private var hovering: HitTargets.Forward? = null
         private val longPress = Runnable {
             longFired = true
             haptic(HapticFeedbackConstants.LONG_PRESS)
@@ -227,12 +252,16 @@ class IslandOverlay(
         }
 
         fun describe(view: IslandState.View) {
+            widgetOpen = view.widgetOpen
+            // While the widget card is open its own views speak (touch exploration reaches them through onHoverEvent).
+            importantForAccessibility = if (widgetOpen) IMPORTANT_FOR_ACCESSIBILITY_NO else IMPORTANT_FOR_ACCESSIBILITY_YES
             val c = when {
+                view.widgetOpen -> null
                 view.alert != null -> view.alert.content
                 else -> view.main?.content
             }
             val text = c?.let { listOfNotNull(it.app, it.text, it.detail).distinct().joinToString(", ") }
-                ?: if (view.widget) context.getString(com.gestura.app.R.string.island_widget) else null
+                ?: if (view.widget && !view.widgetOpen) context.getString(com.gestura.app.R.string.island_widget) else null
             if (contentDescription?.toString() != text) contentDescription = text
             actions = c?.actions.orEmpty().take(actionIds.size)
         }
@@ -298,6 +327,29 @@ class IslandOverlay(
                     input.seeking = null
                 }
             }
+            return true
+        }
+
+        /**
+         * TalkBack's touch exploration arrives as hover events. Over the widget card they go to the
+         * widget's own views, so TalkBack can focus and read them; elsewhere the island handles them.
+         */
+        override fun onHoverEvent(event: MotionEvent): Boolean {
+            if (com.gestura.app.BuildConfig.DEBUG && event.actionMasked != MotionEvent.ACTION_HOVER_MOVE) {
+                android.util.Log.d("Gestura", "island hover ${MotionEvent.actionToString(event.actionMasked)} widget=$widgetOpen")
+            }
+            if (!widgetOpen) return super.onHoverEvent(event)
+            val over = input.targets.hit(event.rawX, event.rawY) as? HitTargets.Forward
+            val was = hovering
+            if (was != null && was.id != over?.id) {
+                val exit = MotionEvent.obtain(event).apply { action = MotionEvent.ACTION_HOVER_EXIT }
+                was.onEvent(exit)
+                exit.recycle()
+            }
+            hovering = over
+            if (over == null) return super.onHoverEvent(event)
+            over.onEvent(event)
+            if (event.actionMasked == MotionEvent.ACTION_HOVER_EXIT) hovering = null
             return true
         }
 

@@ -166,6 +166,9 @@ class IslandController(private val service: GesturaService) {
         overlay.hide()
     }
 
+    /** Debug builds: a peek built from [n] the way a posted notification's is (see IslandSources.debugPeek). */
+    fun debugPeek(n: android.app.Notification, key: String): IslandAlert = sources.debugPeek(n, key)
+
     fun post(alert: IslandAlert) {
         // Alerts belong to the moment: nothing queues up while the screen is off.
         if (!on() || !screenOn) return
