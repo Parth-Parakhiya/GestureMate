@@ -56,6 +56,8 @@ data class IslandContent(
     val app: String? = null,
     val live: LiveDetail? = null,
     val actions: List<IslandAction> = emptyList(),
+    /** A live activity's short form for the compact pill ("5 min", "250 m"), when its app wrote one. */
+    val short: String? = null,
 )
 
 /** Something that lasts (music, a call, charging) until its source removes it. */

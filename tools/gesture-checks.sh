@@ -389,6 +389,18 @@ A shell input swipe $((EL + 40)) $(((ET + EB) / 2)) $((ER - 40)) $(((ET + EB) / 
 P=$(A shell dumpsys notification --noredact | grep -c "$TAG")
 [[ -z "$(itouch)" && "$P" = 0 ]] && r=ok || r=no
 result "swiping a peek away clears the notification" $r "touch '$(itouch)', still posted $P"
+
+# A very long sender and message: the pill stays on screen, balanced around the camera, and truncates.
+LONG="Alexandria Catherine Montgomery-Wellington of the Northern Riverside Book Club and Weekend Hiking Group"
+LONGER="This is a very long message that keeps going well past anything a pill could hold, about plans for Saturday"
+CXI=$(A logcat -d | grep -oE "island geometry idle [0-9]+x[0-9]+ centre [0-9]+" | tail -1 | grep -oE "[0-9]+$")
+CXI=${CXI:-$((W / 2))}
+A shell "${AS}cmd notification post -S bigtext -t '$LONG' long$TAG '$LONGER'" >/dev/null; sleep 1.5
+read -r LL LT LR LB < <(itouch)
+D=$(( ${LL:-0} + ${LR:-0} - 2 * CXI )); D=${D#-}
+[[ -n "${LL:-}" && "$LL" -ge 0 && "$LR" -le "$W" && "$D" -le 4 ]] && r=ok || r=no
+result "a long peek stays on screen, balanced around the camera" $r "touch ${LL:-?},${LT:-?},${LR:-?},${LB:-?}, camera at $CXI, width $W"
+sleep 4
 pref island_peek_all
 
 # Reply from the island. The debug hook posts a peek whose Reply is a real notification action

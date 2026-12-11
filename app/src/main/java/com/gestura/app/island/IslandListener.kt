@@ -80,6 +80,7 @@ class IslandListener : NotificationListenerService() {
             template = e.getString(Notification.EXTRA_TEMPLATE),
             promoted = promoted,
             color = n.color,
+            shortText = if (Build.VERSION.SDK_INT >= 36) n.shortCriticalText?.toString() else null,
         )
         return IslandNotification(snap, sbn, n.flags and Notification.FLAG_ONLY_ALERT_ONCE != 0)
     }

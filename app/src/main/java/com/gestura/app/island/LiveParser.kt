@@ -32,6 +32,8 @@ data class NotifSnapshot(
     /** Android 16 Live Update (FLAG_PROMOTED_ONGOING). */
     val promoted: Boolean,
     val color: Int,
+    /** Android 16+ getShortCriticalText(): the few words an app writes for status chips ("5 min"). */
+    val shortText: String? = null,
 )
 
 enum class LiveKind { CALL_INCOMING, CALL, TIMER, STOPWATCH, RECORDER, NAVIGATION, LIVE }
@@ -46,6 +48,8 @@ data class LiveItem(
     val chronoBase: Long?,
     val countDown: Boolean,
     val progress: Float?,
+    /** The app's own short form for chips, when it wrote one. */
+    val short: String? = null,
 )
 
 private val RECORDERS = setOf(
@@ -71,7 +75,7 @@ fun parseLive(n: NotifSnapshot): LiveItem? {
     if (isMediaTemplate(n.template)) return null
     val base = if (n.usesChronometer) n.whenMs else null
     fun item(kind: LiveKind, progress: Float? = null) =
-        LiveItem(kind, n.key, n.pkg, n.title, n.text, base, n.usesChronometer && n.countDown, progress)
+        LiveItem(kind, n.key, n.pkg, n.title, n.text, base, n.usesChronometer && n.countDown, progress, n.shortText?.takeIf { it.isNotBlank() })
 
     if (n.callType != 0) {
         val ringing = n.callType == CALL_TYPE_INCOMING || n.callType == CALL_TYPE_SCREENING

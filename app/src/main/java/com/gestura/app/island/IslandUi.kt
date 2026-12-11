@@ -49,6 +49,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -116,6 +117,12 @@ private val INNER_GAP = 8.dp
 private val BARS_WIDTH = 22.dp
 private val LEVEL_WIDTH = 104.dp
 
+/** The compact pill keeps this far from the screen's sides. */
+private val PILL_EDGE = 12.dp
+
+/** A live activity's compact pill is at most this share of the screen's width. */
+private const val ACTIVITY_WIDTH_PERCENT = 56
+
 /** Material 3 Expressive-like spatial spring for size, position and corners. */
 private val spatial = spring<Int>(dampingRatio = 0.8f, stiffness = 380f)
 
@@ -153,22 +160,30 @@ private sealed interface Trailing {
 /** Leading side: the picture or icon, plus a title for plain alerts with a detail. */
 private class Compact(val title: String?, val trailing: Trailing)
 
-private fun compactOf(c: IslandContent, activity: Boolean): Compact = when (val l = c.live) {
-    is LiveDetail.Media -> Compact(null, Trailing.Bars(l.playing))
-    is LiveDetail.Clock -> Compact(null, l.base?.let { Trailing.Ticking(it, l.countDown) } ?: Trailing.Words(c.text, false))
-    is LiveDetail.Call ->
-        if (!l.incoming && l.base != null) Compact(null, Trailing.Ticking(l.base, false)) else Compact(null, Trailing.Words(c.text, false))
-    is LiveDetail.Navigation -> Compact(null, Trailing.Words(c.text, true))
-    is LiveDetail.Progress ->
-        Compact(null, Trailing.Words(l.fraction?.let { "${(it * 100).roundToInt()}%" } ?: c.text, true))
-    is LiveDetail.Charging -> Compact(null, Trailing.Words(c.text, true))
-    is LiveDetail.Volume -> Compact(null, Trailing.Level(l.fraction, l.set))
-    null -> when {
-        activity -> Compact(null, Trailing.Words(c.text, false))
-        c.detail != null -> Compact(c.text, Trailing.Words(c.detail, c.image == null))
-        else -> Compact(null, Trailing.Words(c.text, false))
+private fun compactOf(c: IslandContent, activity: Boolean): Compact {
+    // The app's own short form ("5 min", "250 m") reads best in a chip; the card has the rest.
+    val short = c.short?.oneLine()
+    val text = c.text.oneLine()
+    return when (val l = c.live) {
+        is LiveDetail.Media -> Compact(null, Trailing.Bars(l.playing))
+        is LiveDetail.Clock -> Compact(null, l.base?.let { Trailing.Ticking(it, l.countDown) } ?: Trailing.Words(short ?: text, false))
+        is LiveDetail.Call ->
+            if (!l.incoming && l.base != null) Compact(null, Trailing.Ticking(l.base, false)) else Compact(null, Trailing.Words(text, false))
+        is LiveDetail.Navigation -> Compact(null, Trailing.Words(short ?: text, true))
+        is LiveDetail.Progress ->
+            Compact(null, Trailing.Words(short ?: l.fraction?.let { "${(it * 100).roundToInt()}%" } ?: text, true))
+        is LiveDetail.Charging -> Compact(null, Trailing.Words(text, true))
+        is LiveDetail.Volume -> Compact(null, Trailing.Level(l.fraction, l.set))
+        null -> when {
+            activity -> Compact(null, Trailing.Words(short ?: text, false))
+            c.detail != null -> Compact(text, Trailing.Words(c.detail.oneLine(), c.image == null))
+            else -> Compact(null, Trailing.Words(text, false))
+        }
     }
 }
+
+/** A message's lines run together for a one-line pill. */
+private fun String.oneLine(): String = replace(Regex("\\s*\\n\\s*"), " ").trim()
 
 /** A clock's text at a given moment; count-downs round up so "0:01" shows until the very end. */
 private fun clockText(base: Long, countDown: Boolean, now: Long): String {
@@ -205,7 +220,10 @@ internal fun IslandUi(view: IslandState.View, geo: IslandGeometry, input: Island
         var height: Int
         var radius: Int
         var leadW = 0
+        var titleMax = 0
         var card = Color.Black
+        // The second activity sits in a circle to the right of the pill; keep room for it.
+        val second = view.second?.takeIf { mode is Mode.Compact && view.alert == null }
         when (mode) {
             Mode.Idle -> {
                 width = geo.idleWidth
@@ -216,7 +234,7 @@ internal fun IslandUi(view: IslandState.View, geo: IslandGeometry, input: Island
             }
             is Mode.Compact -> {
                 val spec = compactOf(mode.content, mode.activity)
-                leadW = max(geo.slot, pad + ICON_BOX.px() + (spec.title?.let { INNER_GAP.px() + textWidth(it) } ?: 0) + INNER_GAP.px())
+                val leadWant = pad + ICON_BOX.px() + (spec.title?.let { INNER_GAP.px() + textWidth(it) } ?: 0) + INNER_GAP.px()
                 val trailContent = when (val t = spec.trailing) {
                     is Trailing.Words -> textWidth(t.text)
                     // Digits are tabular, so a zeroed copy measures every value the clock will show.
@@ -227,10 +245,18 @@ internal fun IslandUi(view: IslandState.View, geo: IslandGeometry, input: Island
                     is Trailing.Bars -> BARS_WIDTH.px()
                     is Trailing.Level -> LEVEL_WIDTH.px()
                 }
-                val trailW = max(geo.slot, INNER_GAP.px() + trailContent + pad)
-                width = (leadW + gap + trailW).coerceAtMost(geo.maxWidth)
+                val trailWant = INNER_GAP.px() + trailContent + pad
+                // Balanced around the camera and never past the screen's edges: long words truncate.
+                val reserve = if (second != null) geo.slot / 2 + h else 0
+                // An activity stays up, so it leaves the status bar's clock and battery in view; a
+                // peek passes in seconds and may use the width to show more of the message.
+                val cap = if (mode.activity) minOf(geo.maxWidth, screenW * ACTIVITY_WIDTH_PERCENT / 100) else geo.maxWidth
+                val sides = pillSides(leadWant, trailWant, gap, geo.slot, geo.centerX, screenW - reserve, cap, PILL_EDGE.px())
+                leadW = sides.side
+                titleMax = sides.side - pad - ICON_BOX.px() - 2 * INNER_GAP.px()
+                width = sides.width
                 height = h
-                left = (geo.centerX - gap / 2 - leadW).coerceAtLeast(0)
+                left = sides.left
                 top = geo.centerY - h / 2
                 radius = h / 2
             }
@@ -306,7 +332,7 @@ internal fun IslandUi(view: IslandState.View, geo: IslandGeometry, input: Island
                         is Mode.Compact -> CompactContent(
                             m.content, compactOf(m.content, m.activity),
                             with(density) { pad.toDp() }, with(density) { (leadW + gap).toDp() },
-                            m.key, input,
+                            with(density) { titleMax.coerceAtLeast(0).toDp() }, m.key, input,
                         )
                         is Mode.Expanded -> ExpandedContent(m.content, m.key, with(density) { h.toDp() }, input)
                     }
@@ -324,7 +350,6 @@ internal fun IslandUi(view: IslandState.View, geo: IslandGeometry, input: Island
         }
 
         // The second activity, as a detached circle beside the pill.
-        val second = view.second?.takeIf { mode is Mode.Compact && view.alert == null }
         AnimatedVisibility(
             visible = second != null,
             enter = scaleIn(spring(dampingRatio = 0.6f, stiffness = Spring.StiffnessMedium)) + fadeIn(effects()),
@@ -459,7 +484,7 @@ private fun DrawBars(levels: List<Float>, color: Color, modifier: Modifier) {
 }
 
 @Composable
-private fun CompactContent(c: IslandContent, spec: Compact, pad: Dp, trailingStart: Dp, key: String, input: IslandInput) {
+private fun CompactContent(c: IslandContent, spec: Compact, pad: Dp, trailingStart: Dp, titleMax: Dp, key: String, input: IslandInput) {
     val style = MaterialTheme.typography.labelLarge
     val scheme = MaterialTheme.colorScheme
     val accent = c.readableAccent(scheme.primary)
@@ -471,7 +496,10 @@ private fun CompactContent(c: IslandContent, spec: Compact, pad: Dp, trailingSta
             Leading(c, ICON_BOX)
             spec.title?.let {
                 Spacer(Modifier.width(INNER_GAP))
-                Text(it, style = style, color = scheme.onSurface, maxLines = 1)
+                Text(
+                    it, style = style, color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.widthIn(max = titleMax),
+                )
             }
         }
         // Hugs the right edge, like the icon hugs the left.

@@ -200,7 +200,7 @@ class IslandSources(private val context: Context, private val island: IslandCont
                 image = large ?: appImage(l.pkg, size), app = app,
                 live = LiveDetail.Progress(l.progress), actions = actions(notif),
             )
-        }
+        }.copy(short = l.short)
         val priority = when (l.kind) {
             LiveKind.CALL_INCOMING -> IslandPriority.CALL_INCOMING
             LiveKind.CALL -> IslandPriority.CALL

@@ -21,13 +21,17 @@ class LiveParserTest {
         promoted: Boolean = false,
         title: String? = "Title",
         text: String? = "Text",
+        shortText: String? = null,
     ) = NotifSnapshot(
         key = "k", pkg = pkg, postedAt = 1000, whenMs = whenMs, category = category, ongoing = ongoing,
         groupSummary = false, importance = 3, visibility = 1, title = title, text = text, subText = null,
         usesChronometer = usesChronometer, countDown = countDown, progress = progress,
         progressMax = progressMax, indeterminate = indeterminate, callType = callType,
-        template = template, promoted = promoted, color = 0,
+        template = template, promoted = promoted, color = 0, shortText = shortText,
     )
+
+    @Test fun keepsShortText() =
+        assertEquals("250 m", parseLive(n(pkg = "com.google.android.apps.maps", shortText = "250 m"))?.short)
 
     @Test fun incomingCallStyle() = assertEquals(LiveKind.CALL_INCOMING, parseLive(n(callType = 1))?.kind)
 

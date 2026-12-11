@@ -12,6 +12,7 @@ import android.media.MediaMetadata
 import android.media.VolumeProvider
 import android.media.session.MediaSession
 import android.media.session.PlaybackState
+import android.os.Build
 import android.os.SystemClock
 import android.util.Log
 import androidx.compose.material.icons.Icons
@@ -116,6 +117,11 @@ class DebugPrefsReceiver : BroadcastReceiver() {
             timer(context(), intent.getBooleanExtra("island_timer", false))
             return true
         }
+        if (intent.hasExtra("island_live")) {
+            // --es island_live "<title>" [--es island_live_short "5 min"]; an empty title ends it.
+            live(context(), intent.getStringExtra("island_live").orEmpty(), intent.getStringExtra("island_live_short"))
+            return true
+        }
         if (intent.hasExtra("island_media")) {
             media(context(), intent.getBooleanExtra("island_media", false), remote = intent.getBooleanExtra("island_media_remote", false))
             return true
@@ -156,6 +162,24 @@ class DebugPrefsReceiver : BroadcastReceiver() {
             .setShowWhen(true)
             .build()
         nm.notify(TIMER_ID, n)
+    }
+
+    /** An ongoing notification with a progress bar, like a delivery or a download: a live activity. */
+    private fun live(context: Context, title: String, short: String?) {
+        val nm = context.getSystemService(NotificationManager::class.java)
+        if (title.isEmpty()) {
+            nm.cancel(LIVE_ID)
+            return
+        }
+        nm.createNotificationChannel(NotificationChannel("debug_island", "Island tests", NotificationManager.IMPORTANCE_LOW))
+        val b = Notification.Builder(context, "debug_island")
+            .setSmallIcon(android.R.drawable.stat_sys_download)
+            .setContentTitle(title)
+            .setContentText("On its way")
+            .setOngoing(true)
+            .setProgress(100, 40, false)
+        if (short != null && Build.VERSION.SDK_INT >= 36) b.setShortCriticalText(short)
+        nm.notify(LIVE_ID, b.build())
     }
 
     /** [remote]: the session plays "on another device", with a volume of its own (0..20), like Cast. */
@@ -214,6 +238,7 @@ class DebugPrefsReceiver : BroadcastReceiver() {
         private const val ACTION_REPLY = "com.gestura.app.DEBUG_REPLY"
         private const val REPLY_KEY = "reply"
         private const val TIMER_ID = 4242
+        private const val LIVE_ID = 4243
         private var session: MediaSession? = null
     }
 }

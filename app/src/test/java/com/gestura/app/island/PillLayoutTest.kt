@@ -1,0 +1,62 @@
+package com.gestura.app.island
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class PillLayoutTest {
+    // A 1080 px screen with a 66 px camera in the middle, 32 px edge margin, 104 px slots.
+    private val screenW = 1080
+    private val centerX = 540
+    private val gap = 66
+    private val slot = 104
+    private val edge = 32
+    private val maxWidth = 1000
+
+    private fun sides(lead: Int, trail: Int, cx: Int = centerX, w: Int = screenW, max: Int = maxWidth) =
+        pillSides(lead, trail, gap, slot, cx, w, max, edge)
+
+    @Test fun longTextStaysOnScreen() {
+        val p = sides(5000, 5000)
+        assertTrue("left ${p.left}", p.left >= edge)
+        assertTrue("right ${p.left + p.width}", p.left + p.width <= screenW - edge)
+        assertEquals(centerX, p.left + p.side + gap / 2)
+        assertEquals(2 * p.side + gap, p.width)
+    }
+
+    @Test fun smallContentUsesSlot() {
+        val p = sides(40, 60)
+        assertEquals(slot, p.side)
+        assertEquals(centerX - gap / 2 - slot, p.left)
+    }
+
+    @Test fun balancedTakesLarger() {
+        val p = sides(150, 230)
+        assertEquals(230, p.side)
+        assertEquals(centerX, p.left + p.side + gap / 2)
+    }
+
+    @Test fun maxWidthCapsBothSides() {
+        val p = sides(5000, 5000, max = 500)
+        assertEquals((500 - gap) / 2, p.side)
+    }
+
+    @Test fun offCentreCameraUsesNearerEdge() {
+        val p = sides(5000, 5000, cx = 300)
+        assertEquals(300 - gap / 2 - edge, p.side)
+        assertEquals(edge, p.left)
+        assertEquals(300, p.left + p.side + gap / 2)
+    }
+
+    @Test fun reservedRightRoomShrinksBothSides() {
+        // A detached circle beside the pill takes room on the right: pass a narrower screen.
+        val p = sides(5000, 5000, w = screenW - 150)
+        assertTrue(p.left + p.width <= screenW - 150 - edge)
+        assertEquals(centerX, p.left + p.side + gap / 2)
+    }
+
+    @Test fun tinyScreenStillGetsSlot() {
+        val p = sides(5000, 5000, w = 200, cx = 100)
+        assertEquals(slot, p.side)
+    }
+}
