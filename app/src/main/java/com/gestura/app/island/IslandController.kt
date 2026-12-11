@@ -1,10 +1,14 @@
 package com.gestura.app.island
 
+import android.content.BroadcastReceiver
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.graphics.Rect
 import android.graphics.RectF
 import android.hardware.display.DisplayManager
 import android.media.AudioManager
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
@@ -80,6 +84,17 @@ class IslandController(private val service: GesturaService) {
      * change reaching the service. Pixels also report every refresh-rate switch here, so only a
      * real change in where the island sits re-renders.
      */
+    /** An app was updated, changed or removed: its cached icon and name may be stale, and it may be the widget's. */
+    private val packages = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            val pkg = intent.data?.schemeSpecificPart ?: return
+            sources.packageChanged(pkg)
+            syncWidget()
+            render()
+        }
+    }
+    private var packagesOn = false
+
     private val displays = object : DisplayManager.DisplayListener {
         override fun onDisplayAdded(displayId: Int) = Unit
         override fun onDisplayRemoved(displayId: Int) = Unit
@@ -104,6 +119,7 @@ class IslandController(private val service: GesturaService) {
         syncEvents()
         sources.sync(on())
         syncWidget()
+        syncPackages()
         runCatching { service.getSystemService(DisplayManager::class.java).registerDisplayListener(displays, handler) }
     }
 
@@ -130,6 +146,7 @@ class IslandController(private val service: GesturaService) {
 
     fun screenOn() {
         screenOn = true
+        widget.listen(true)
         syncEvents()
         render()
     }
@@ -141,6 +158,7 @@ class IslandController(private val service: GesturaService) {
         screenOn = false
         state.screenOff()
         handler.removeCallbacks(tick)
+        widget.listen(false)
         syncEvents()
         overlay.hide()
     }
@@ -272,6 +290,7 @@ class IslandController(private val service: GesturaService) {
         }
         sources.sync(on())
         syncWidget()
+        syncPackages()
         render()
     }
 
@@ -279,6 +298,31 @@ class IslandController(private val service: GesturaService) {
     private fun syncWidget() {
         state.widget = widget.sync(on())
         overlay.setWidget(widget.view)
+    }
+
+    /** Listens for app updates while the island is on (screen on or off: they are rare). */
+    private fun syncPackages() {
+        val want = on()
+        if (want == packagesOn) return
+        if (want) {
+            val filter = IntentFilter().apply {
+                addAction(Intent.ACTION_PACKAGE_REPLACED)
+                addAction(Intent.ACTION_PACKAGE_CHANGED)
+                addAction(Intent.ACTION_PACKAGE_REMOVED)
+                addDataScheme("package")
+            }
+            // Package broadcasts come from the system, so the receiver needn't be exported.
+            packagesOn = runCatching {
+                if (Build.VERSION.SDK_INT >= 33) {
+                    service.registerReceiver(packages, filter, Context.RECEIVER_NOT_EXPORTED)
+                } else {
+                    service.registerReceiver(packages, filter)
+                }
+            }.isSuccess
+        } else {
+            runCatching { service.unregisterReceiver(packages) }
+            packagesOn = false
+        }
     }
 
     private fun syncEvents() {
@@ -292,6 +336,8 @@ class IslandController(private val service: GesturaService) {
         handler.removeCallbacksAndMessages(null)
         reply.hide()
         widget.stop()
+        if (packagesOn) runCatching { service.unregisterReceiver(packages) }
+        packagesOn = false
         runCatching { service.getSystemService(DisplayManager::class.java).unregisterDisplayListener(displays) }
         events.stop()
         sources.stop()

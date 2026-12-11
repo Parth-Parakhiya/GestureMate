@@ -39,4 +39,16 @@ class PrintCacheTest {
         c.get("x", 1) { made++; null }
         assertEquals(1, made)
     }
+
+    @Test
+    fun removeIfDropsMatchingKeys() {
+        val c = PrintCache<String, Int>(8)
+        var made = 0
+        c.get("app:a", 0) { ++made }
+        c.get("app:b", 0) { ++made }
+        c.removeIf { it == "app:a" }
+        c.get("app:a", 0) { ++made } // made again
+        c.get("app:b", 0) { ++made } // still cached
+        assertEquals(3, made)
+    }
 }

@@ -70,6 +70,12 @@ class IslandSources(private val context: Context, private val island: IslandCont
         current.forEach { posted(it, initial = true) }
     }
 
+    /** [pkg] was updated or removed: its icon and name are made again next time. */
+    fun packageChanged(pkg: String) {
+        images.removeIf { it == "app:$pkg" }
+        labels.removeIf { it == pkg }
+    }
+
     fun stop() {
         active = false
         media.stop()

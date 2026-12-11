@@ -20,5 +20,10 @@ class PrintCache<K, V>(private val max: Int) {
         return value
     }
 
+    /** Forgets the keys [pred] picks, so they are made again next time. */
+    fun removeIf(pred: (K) -> Boolean) {
+        entries.keys.removeAll { pred(it) }
+    }
+
     fun clear() = entries.clear()
 }

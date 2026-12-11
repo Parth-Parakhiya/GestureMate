@@ -128,6 +128,8 @@ object GesturePrefs {
     const val ISLAND_REPLY = "island_reply"
     /** The app widget shown in the island (an id under IslandWidget.HOST_ID); -1 for none. */
     const val ISLAND_WIDGET_ID = "island_widget_id"
+    /** The package that provides the island's widget, so an uninstall can be told from an update. */
+    const val ISLAND_WIDGET_PKG = "island_widget_pkg"
     // Live activities read from notifications and media sessions (need notification access).
     const val ISLAND_LIVE_MEDIA = "island_live_media"
     const val ISLAND_LIVE_CALLS = "island_live_calls"
