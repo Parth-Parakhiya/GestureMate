@@ -15,6 +15,11 @@ class VolumeCardTest {
         assertFalse(volumeLevelShowable(expanded = true, alertKey = "peek:x"))
     }
 
+    @Test fun volumeActionUsesTheIslandWhenItCan() {
+        assertTrue(volumeActionOpensIslandCard(islandReady = true))
+        assertFalse(volumeActionOpensIslandCard(islandReady = false)) // Android's volume panel
+    }
+
     @Test fun ringerCycles() {
         assertEquals(AudioManager.RINGER_MODE_VIBRATE, nextRinger(AudioManager.RINGER_MODE_NORMAL))
         assertEquals(AudioManager.RINGER_MODE_SILENT, nextRinger(AudioManager.RINGER_MODE_VIBRATE))

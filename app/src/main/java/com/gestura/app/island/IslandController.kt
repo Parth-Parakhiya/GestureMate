@@ -248,6 +248,20 @@ class IslandController(private val service: GesturaService) {
             // On the volume card itself, keys step its media slider.
             volumeLevelShowable(state.view.expanded, state.view.alert?.key)
 
+    /**
+     * Opens the volume card (the Volume action), when the island can show it now. Returns whether
+     * it did; if not, the caller opens Android's volume panel.
+     */
+    fun openVolumeCard(): Boolean {
+        if (!volumeActionOpensIslandCard(volumeReady())) return false
+        showVolume()
+        // Something more urgent can be showing, with the level waiting behind it.
+        if (state.view.alert?.key != VOLUME_KEY) return false
+        state.expand(SystemClock.uptimeMillis())
+        changed()
+        return volumeCardOpen()
+    }
+
     /** Is the volume card open? */
     fun volumeCardOpen(): Boolean = state.view.expanded && state.view.alert?.key == VOLUME_KEY
 

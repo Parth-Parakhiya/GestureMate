@@ -280,7 +280,7 @@ if rooted; then
   else
     result "volume card: ring slider and ringer chip, chip follows" no "card frame '$C'"
   fi
-  off island_volume; off island_on
+  pref island_volume; off island_on
 else
   echo "SKIP  volume key checks   [no root on this device]"
 fi
@@ -371,6 +371,14 @@ result "island shows an alert" $r "touch '$(itouch)'"
 sleep 3.5
 [ -z "$(itouch)" ] && r=ok || r=no
 result "island alert goes away by itself" $r "touch '$(itouch)'"
+
+# The Volume action opens the island's volume card. The island's volume is on by default.
+pref island_volume; pref triple_action --es value VOLUME_PANEL; home; clear_log
+A shell "input tap $CX $((H * 40 / 100)); input tap $CX $((H * 40 / 100)); input tap $CX $((H * 40 / 100))"; sleep 1.5
+read -r VL VT VR VB < <(itouch)
+[[ -n "${VL:-}" && $((VB - VT)) -gt $(dp 150) ]] && r=ok || r=no
+result "the Volume action opens the island's volume card" $r "touch '${VL:-} ${VT:-} ${VR:-} ${VB:-}' | $(glog | grep -E 'VOLUME_PANEL' | tail -1)"
+A shell input tap $CX $((H * 60 / 100)); sleep 1; pref triple_action
 
 ibr --ez island_charging true
 read -r IL IT IR IB < <(itouch)

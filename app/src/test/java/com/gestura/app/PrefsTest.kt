@@ -59,7 +59,11 @@ class PrefsTest {
         ).forEach { assertTrue("$it should default on", GesturePrefs.defaultOn(it)) }
         listOf(
             GesturePrefs.ISLAND_EV_WIFI, GesturePrefs.ISLAND_EV_BRIGHTNESS, GesturePrefs.ISLAND_EV_BLUETOOTH,
-            GesturePrefs.ISLAND_EV_USB, GesturePrefs.ISLAND_VOLUME, GesturePrefs.ISLAND_REPLY,
+            GesturePrefs.ISLAND_EV_USB, GesturePrefs.ISLAND_REPLY,
         ).forEach { assertFalse("$it should default off", GesturePrefs.defaultOn(it)) }
+    }
+
+    @Test fun islandVolumeOnByDefault() {
+        assertTrue(GesturePrefs.defaultOn(GesturePrefs.ISLAND_VOLUME))
     }
 }

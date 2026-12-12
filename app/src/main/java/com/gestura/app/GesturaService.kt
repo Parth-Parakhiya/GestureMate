@@ -181,7 +181,7 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
             }
         }) { island?.raise() }
         keepAwake = KeepAwake(this)
-        val actions = ActionRunner(this, { torch }, { hud }, { keepAwake })
+        val actions = ActionRunner(this, { torch }, { hud }, { keepAwake }, { island })
         runner = actions
         panel = ShortcutsPanel(this, actions::state, ::onPanelPick, ::onPanelToggle) { refresh() }
         edges = EdgeHandles(this, this)

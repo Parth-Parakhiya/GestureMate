@@ -12,6 +12,12 @@ const val VOLUME_KEY = "volume"
  */
 fun volumeLevelShowable(expanded: Boolean, alertKey: String?): Boolean = !expanded || alertKey == VOLUME_KEY
 
+/**
+ * Whether the Volume action (from the panel or any gesture) opens the island's volume card: when
+ * the island can show it. Otherwise Android's volume panel opens, as before.
+ */
+fun volumeActionOpensIslandCard(islandReady: Boolean): Boolean = islandReady
+
 /** The ringer chip's next mode: Ring, then Vibrate, then Silent, then Ring again. */
 fun nextRinger(mode: Int): Int = when (mode) {
     AudioManager.RINGER_MODE_NORMAL -> AudioManager.RINGER_MODE_VIBRATE

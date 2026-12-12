@@ -12,6 +12,7 @@ import android.os.SystemClock
 import android.provider.Settings
 import android.util.Log
 import android.view.KeyEvent
+import com.gestura.app.island.IslandController
 
 /**
  * Runs a gesture's action. Shared by every gesture so they all behave the
@@ -23,6 +24,7 @@ class ActionRunner(
     private val torch: () -> Torch?,
     private val hud: () -> Hud?,
     private val keepAwake: () -> KeepAwake?,
+    private val island: () -> IslandController?,
 ) {
     private val audio = service.getSystemService(AudioManager::class.java)
     private val notifications = service.getSystemService(NotificationManager::class.java)
@@ -70,9 +72,12 @@ class ActionRunner(
         TapAction.PREVIOUS_TRACK -> mediaKey(KeyEvent.KEYCODE_MEDIA_PREVIOUS)
         TapAction.VOLUME_PANEL -> {
             service.buzz()
-            audio.adjustSuggestedStreamVolume(
-                AudioManager.ADJUST_SAME, AudioManager.USE_DEFAULT_STREAM_TYPE, AudioManager.FLAG_SHOW_UI,
-            )
+            // The island's volume card when it can show it; Android's volume panel otherwise.
+            if (island()?.openVolumeCard() != true) {
+                audio.adjustSuggestedStreamVolume(
+                    AudioManager.ADJUST_SAME, AudioManager.USE_DEFAULT_STREAM_TYPE, AudioManager.FLAG_SHOW_UI,
+                )
+            }
             true
         }
         TapAction.DO_NOT_DISTURB -> toggleDnd()
