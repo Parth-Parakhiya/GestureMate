@@ -47,9 +47,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -68,8 +66,8 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.delay
 import kotlin.math.max
 import kotlin.math.roundToInt
 
@@ -117,7 +115,9 @@ class ShortcutsPanel(
      */
     fun open(side: Side?, y: Float?, recents: List<String>): Boolean {
         if (root != null) return true
-        val blur = GesturePrefs.on(service, GesturePrefs.PANEL_BLUR) && windowManager.isCrossWindowBlurEnabled
+        val style = GesturePrefs.panelStyle(service)
+        val blur = style == PanelStyle.CARD &&
+            GesturePrefs.on(service, GesturePrefs.PANEL_BLUR) && windowManager.isCrossWindowBlurEnabled
         val params = WindowManager.LayoutParams(
             WindowManager.LayoutParams.MATCH_PARENT,
             WindowManager.LayoutParams.MATCH_PARENT,
@@ -133,20 +133,45 @@ class ShortcutsPanel(
         }
 
         val items = GesturePrefs.panelItems(service)
-        val content = PanelContent(
-            toggles = items.mapNotNull { (it as? PanelItem.Action)?.action?.takeIf { a -> a.isPill } },
-            recents = recents.map { PanelItem.App(it) },
-            shortcuts = items.filterNot { it is PanelItem.Action && it.action.isPill },
-            columns = GesturePrefs.int(service, GesturePrefs.PANEL_COLUMNS).coerceIn(2, 6),
-            labels = GesturePrefs.on(service, GesturePrefs.PANEL_LABELS),
-        )
+        val toggles = items.mapNotNull { (it as? PanelItem.Action)?.action?.takeIf { a -> a.isPill } }
+        val shortcuts = items.filterNot { it is PanelItem.Action && it.action.isPill }
+        val labels = GesturePrefs.on(service, GesturePrefs.PANEL_LABELS)
         visible = MutableTransitionState(false).apply { targetState = true }
 
         val lifecycle = OverlayLifecycle()
         val frame = Root(service)
         val compose = ComposeView(service).apply {
-            setContent {
-                GesturaTheme { Panel(content, PanelAnchor(side, y), blur) }
+            if (style == PanelStyle.STRIP) {
+                val columns = GesturePrefs.int(service, GesturePrefs.PANEL_STRIP_COLUMNS).coerceIn(1, 2)
+                val content = StripContent(
+                    toggles = toggles,
+                    recents = stripRecents(recents, columns).map { PanelItem.App(it) },
+                    shortcuts = shortcuts,
+                    columns = columns,
+                    labels = labels,
+                )
+                setContent {
+                    GesturaTheme {
+                        PanelStrip(
+                            content, stripSide(side), y, visible, stateOf,
+                            onToggle = onToggle,
+                            onPick = ::pick,
+                            onEdit = ::edit,
+                            onClose = ::close,
+                        )
+                    }
+                }
+            } else {
+                val content = PanelContent(
+                    toggles = toggles,
+                    recents = recents.map { PanelItem.App(it) },
+                    shortcuts = shortcuts,
+                    columns = GesturePrefs.int(service, GesturePrefs.PANEL_COLUMNS).coerceIn(2, 6),
+                    labels = labels,
+                )
+                setContent {
+                    GesturaTheme { Panel(content, PanelAnchor(side, y), blur) }
+                }
             }
         }
         frame.addView(compose)
@@ -177,6 +202,11 @@ class ShortcutsPanel(
         root = null
         owner = null
         onClosed()
+    }
+
+    private fun edit() {
+        remove()
+        service.openSettings(Feature.PANEL)
     }
 
     private fun pick(item: PanelItem) {
@@ -288,10 +318,7 @@ class ShortcutsPanel(
                             .padding(start = 8.dp),
                     )
                     IconButton(
-                        onClick = {
-                            remove()
-                            service.openSettings(Feature.PANEL)
-                        },
+                        onClick = ::edit,
                         modifier = Modifier.size(36.dp),
                     ) {
                         Icon(
@@ -339,9 +366,9 @@ class ShortcutsPanel(
     }
 
     @Composable
-    private fun Grid(items: List<PanelItem>, columns: Int, labels: Boolean, tileWidth: androidx.compose.ui.unit.Dp) {
+    private fun Grid(items: List<PanelItem>, columns: Int, labels: Boolean, tileWidth: Dp) {
         items.chunked(columns).forEach { row ->
-            Row { row.forEach { item -> Tile(item, labels, tileWidth) } }
+            Row { row.forEach { item -> ShortcutTile(item, labels, tileWidth) { pick(item) } } }
         }
     }
 
@@ -351,14 +378,7 @@ class ShortcutsPanel(
      */
     @Composable
     private fun Toggles(toggles: List<TapAction>, labels: Boolean) {
-        val states = remember { mutableStateMapOf<TapAction, Boolean?>().apply { toggles.forEach { put(it, stateOf(it)) } } }
-        // Some switch a moment later (the torch), or from elsewhere (Quick Settings): keep up.
-        LaunchedEffect(toggles) {
-            while (true) {
-                toggles.forEach { states[it] = stateOf(it) }
-                delay(STATE_POLL_MS)
-            }
-        }
+        val states = rememberToggleStates(toggles, stateOf)
         Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(horizontal = 4.dp)) {
             toggles.chunked(2).forEach { row ->
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -428,69 +448,68 @@ class ShortcutsPanel(
         }
     }
 
-    @Composable
-    private fun Tile(item: PanelItem, labels: Boolean, width: androidx.compose.ui.unit.Dp) {
-        val scheme = MaterialTheme.colorScheme
-        val context = LocalContext.current
-        val label = when (item) {
-            is PanelItem.Action -> stringResource(item.action.tileLabel)
-            is PanelItem.App -> remember(item) { appLabel(context, item.packageName) }
-        }
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier
-                .width(width)
-                .clip(RoundedCornerShape(20.dp))
-                .clickable(role = Role.Button) { pick(item) }
-                .padding(vertical = 8.dp)
-                .semantics(mergeDescendants = true) { contentDescription = label },
-        ) {
-            when (item) {
-                is PanelItem.Action -> Box(
-                    Modifier
-                        .size(52.dp)
-                        .clip(CircleShape)
-                        .background(scheme.surfaceContainerHighest),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(item.action.icon, contentDescription = null, tint = scheme.onSurfaceVariant)
-                }
-                is PanelItem.App -> {
-                    val px = with(LocalDensity.current) { 52.dp.roundToPx() }
-                    val bitmap = remember(item) { InstalledApps.icon(context, item.packageName, px) }
-                    if (bitmap != null) {
-                        Image(bitmap.asImageBitmap(), contentDescription = null, modifier = Modifier.size(52.dp))
-                    } else {
-                        Box(
-                            Modifier
-                                .size(52.dp)
-                                .clip(CircleShape)
-                                .background(scheme.surfaceContainerHighest),
-                            contentAlignment = Alignment.Center,
-                        ) { Icon(TapAction.OPEN_APP.icon, contentDescription = null, tint = scheme.onSurfaceVariant) }
-                    }
-                }
-            }
-            if (labels) {
-                Spacer(Modifier.height(6.dp))
-                Text(
-                    label,
-                    style = MaterialTheme.typography.labelSmall,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(horizontal = 4.dp),
-                )
-            }
-        }
-    }
-
     companion object {
-        private const val STATE_POLL_MS = 400L
-
         fun appLabel(context: Context, packageName: String): String = runCatching {
             val pm = context.packageManager
             pm.getApplicationInfo(packageName, 0).loadLabel(pm).toString()
         }.getOrDefault(packageName)
+    }
+}
+
+/** An app or action in the panel: its icon in a circle, with its name under it if [labels]. */
+@Composable
+internal fun ShortcutTile(item: PanelItem, labels: Boolean, width: Dp, onClick: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val context = LocalContext.current
+    val label = when (item) {
+        is PanelItem.Action -> stringResource(item.action.tileLabel)
+        is PanelItem.App -> remember(item) { ShortcutsPanel.appLabel(context, item.packageName) }
+    }
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier
+            .width(width)
+            .clip(RoundedCornerShape(20.dp))
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(vertical = 8.dp)
+            .semantics(mergeDescendants = true) { contentDescription = label },
+    ) {
+        when (item) {
+            is PanelItem.Action -> Box(
+                Modifier
+                    .size(52.dp)
+                    .clip(CircleShape)
+                    .background(scheme.surfaceContainerHighest),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(item.action.icon, contentDescription = null, tint = scheme.onSurfaceVariant)
+            }
+            is PanelItem.App -> {
+                val px = with(LocalDensity.current) { 52.dp.roundToPx() }
+                val bitmap = remember(item) { InstalledApps.icon(context, item.packageName, px) }
+                if (bitmap != null) {
+                    Image(bitmap.asImageBitmap(), contentDescription = null, modifier = Modifier.size(52.dp))
+                } else {
+                    Box(
+                        Modifier
+                            .size(52.dp)
+                            .clip(CircleShape)
+                            .background(scheme.surfaceContainerHighest),
+                        contentAlignment = Alignment.Center,
+                    ) { Icon(TapAction.OPEN_APP.icon, contentDescription = null, tint = scheme.onSurfaceVariant) }
+                }
+            }
+        }
+        if (labels) {
+            Spacer(Modifier.height(6.dp))
+            Text(
+                label,
+                style = MaterialTheme.typography.labelSmall,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(horizontal = 4.dp),
+            )
+        }
     }
 }
