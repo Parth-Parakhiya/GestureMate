@@ -1,15 +1,18 @@
 package com.gestura.app
 
 import android.util.Log
+import android.view.HapticFeedbackConstants
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,7 +27,6 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -36,6 +38,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -50,6 +53,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CollectionInfo
@@ -60,6 +64,8 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.testTagsAsResourceId
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
@@ -125,6 +131,7 @@ internal fun PanelStrip(
     onToggle: (TapAction) -> Unit,
     onPick: (PanelItem) -> Unit,
     onEdit: () -> Unit,
+    onSettings: (String) -> Unit,
     onClose: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
@@ -181,7 +188,7 @@ internal fun PanelStrip(
                     )
                     .testTag("panel_strip"),
             ) {
-                StripColumn(content, stateOf, onToggle, onPick, onEdit)
+                StripColumn(content, stateOf, onToggle, onPick, onEdit, onSettings)
             }
         },
         modifier = Modifier
@@ -231,8 +238,10 @@ private fun StripColumn(
     onToggle: (TapAction) -> Unit,
     onPick: (PanelItem) -> Unit,
     onEdit: () -> Unit,
+    onSettings: (String) -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
+    val view = LocalView.current
     val cell = STRIP_COLUMN_DP.dp
     val count = content.toggles.size + content.recents.size + content.shortcuts.size
     Column(Modifier.padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -240,6 +249,7 @@ private fun StripColumn(
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier
                 .weight(1f, fill = false)
+                .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = (STRIP_PAD_DP / 2).dp)
                 .semantics { collectionInfo = CollectionInfo(rowCount = count, columnCount = 1) },
@@ -258,12 +268,23 @@ private fun StripColumn(
                 sections++
                 val states = rememberToggleStates(content.toggles, stateOf)
                 Cells(content.toggles, content.columns) { action ->
-                    StripToggle(action, states[action], content.labels, cell) {
+                    val flip = {
                         if (action.isToggle) {
+                            val was = states[action] == true
                             onToggle(action)
                             states[action] = stateOf(action)
+                            toggled(view, !was)
                         } else {
                             onPick(PanelItem.Action(action))
+                        }
+                    }
+                    StripToggle(action, states[action], content.labels, cell, flip) {
+                        val page = longPressSettings(action)
+                        if (page != null) {
+                            panelHaptic(view, HapticFeedbackConstants.LONG_PRESS)
+                            onSettings(page)
+                        } else {
+                            flip()
                         }
                     }
                 }
@@ -291,7 +312,8 @@ private fun StripColumn(
 @Composable
 private fun <T> Cells(items: List<T>, columns: Int, cell: @Composable (T) -> Unit) {
     items.chunked(columns).forEach { row ->
-        Row { row.forEach { cell(it) } }
+        // A short last row starts at the left, as in a grid.
+        Row(Modifier.fillMaxWidth()) { row.forEach { cell(it) } }
     }
 }
 
@@ -313,6 +335,7 @@ private fun StripToggle(
     labels: Boolean,
     width: Dp,
     flip: () -> Unit,
+    longPress: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
     val on = state == true
@@ -321,26 +344,37 @@ private fun StripToggle(
     val foreground by animateColorAsState(if (on) scheme.onPrimary else scheme.onSurfaceVariant, spec, label = "stripToggleIcon")
     val label = stringResource(action.tileLabel)
     val stateText = stringResource(if (on) R.string.g_on else R.string.g_off)
+    val press = remember { MutableInteractionSource() }
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
             .width(width)
             .clip(RoundedCornerShape(20.dp))
-            .then(
-                if (action.isToggle) Modifier.toggleable(value = on, role = Role.Switch) { flip() }
-                else Modifier.clickable(role = Role.Button) { flip() },
+            .combinedClickable(
+                interactionSource = press,
+                indication = null,
+                role = if (action.isToggle) Role.Switch else Role.Button,
+                hapticFeedbackEnabled = false,
+                onLongClick = longPress,
+                onClick = flip,
             )
             .padding(vertical = 6.dp)
             .semantics(mergeDescendants = true) {
                 contentDescription = label
-                if (!action.isToggle && state != null) stateDescription = stateText
+                if (action.isToggle) {
+                    toggleableState = ToggleableState(on)
+                } else if (state != null) {
+                    stateDescription = stateText
+                }
             },
     ) {
         Box(
             Modifier
+                .pressSqueeze(press)
                 .size(52.dp)
                 .clip(CircleShape)
-                .background(background),
+                .background(background)
+                .indication(press, ripple()),
             contentAlignment = Alignment.Center,
         ) {
             Icon(action.icon, contentDescription = null, tint = foreground, modifier = Modifier.size(24.dp))

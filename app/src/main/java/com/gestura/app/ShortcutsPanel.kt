@@ -2,18 +2,20 @@ package com.gestura.app
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.content.Intent
 import android.graphics.PixelFormat
 import android.os.Handler
 import android.os.Looper
+import android.util.Log
+import android.view.HapticFeedbackConstants
 import android.view.KeyEvent
 import android.view.WindowManager
 import android.widget.FrameLayout
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.MutableTransitionState
-import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -21,6 +23,7 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -35,7 +38,6 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -46,23 +48,28 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
@@ -157,6 +164,7 @@ class ShortcutsPanel(
                             onToggle = onToggle,
                             onPick = ::pick,
                             onEdit = ::edit,
+                            onSettings = ::openSettingsPage,
                             onClose = ::close,
                         )
                     }
@@ -204,6 +212,20 @@ class ShortcutsPanel(
         onClosed()
     }
 
+    /**
+     * Closes the panel and opens a settings page (a long-press on a toggle). Posted: the press
+     * handler is still running when it calls this, and must finish before its window goes.
+     */
+    private fun openSettingsPage(action: String) {
+        handler.post {
+            remove()
+            // A fresh task: an old Settings task with this page at its root would come back with
+            // whatever page was last on top of it.
+            val flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+            runCatching { service.startActivity(Intent(action).addFlags(flags)) }
+        }
+    }
+
     private fun edit() {
         remove()
         service.openSettings(Feature.PANEL)
@@ -230,7 +252,7 @@ class ShortcutsPanel(
         val scheme = MaterialTheme.colorScheme
         val noRipple = remember { MutableInteractionSource() }
         Box(Modifier.fillMaxSize()) {
-            AnimatedVisibility(visibleState = visible, enter = fadeIn(tween(180)), exit = fadeOut(tween(180))) {
+            AnimatedVisibility(visibleState = visible, enter = fadeIn(EFFECTS), exit = fadeOut(EFFECTS_FAST)) {
                 Box(
                     Modifier
                         .fillMaxSize()
@@ -251,11 +273,15 @@ class ShortcutsPanel(
                 AnimatedVisibility(
                     visibleState = visible,
                     enter = scaleIn(
-                        spring(dampingRatio = 0.75f, stiffness = Spring.StiffnessMediumLow),
-                        initialScale = 0.6f,
+                        spring(dampingRatio = 0.8f, stiffness = 380f),
+                        initialScale = 0.85f,
                         transformOrigin = origin,
-                    ) + fadeIn(tween(140)),
-                    exit = scaleOut(tween(180), targetScale = 0.8f, transformOrigin = origin) + fadeOut(tween(160)),
+                    ) + fadeIn(EFFECTS),
+                    exit = scaleOut(
+                        spring(dampingRatio = 0.6f, stiffness = 800f),
+                        targetScale = 0.85f,
+                        transformOrigin = origin,
+                    ) + fadeOut(EFFECTS_FAST),
                 ) {
                     Card(content)
                 }
@@ -287,7 +313,10 @@ class ShortcutsPanel(
                         null -> (w - p.width) / 2
                     }
                     val wanted = anchor.y?.let { (it - p.height / 2f).roundToInt() } ?: ((h - p.height) / 2)
-                    p.place(x, wanted.coerceIn(top, max(top, h - bottom - p.height)))
+                    val y = wanted.coerceIn(top, max(top, h - bottom - p.height))
+                    p.place(x, y)
+                    // uiautomator can't see accessibility overlays, so the on-device checks read this.
+                    if (BuildConfig.DEBUG) Log.d("Gestura", "panel card $x $y ${x + p.width} ${y + p.height}")
                 }
             }
         }
@@ -379,16 +408,28 @@ class ShortcutsPanel(
     @Composable
     private fun Toggles(toggles: List<TapAction>, labels: Boolean) {
         val states = rememberToggleStates(toggles, stateOf)
+        val view = LocalView.current
         Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(horizontal = 4.dp)) {
             toggles.chunked(2).forEach { row ->
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     row.forEach { action ->
-                        TogglePill(action, states[action], labels, Modifier.weight(1f)) {
+                        val flip = {
                             if (action.isToggle) {
+                                val was = states[action] == true
                                 onToggle(action)
                                 states[action] = stateOf(action)
+                                toggled(view, !was)
                             } else {
                                 pick(PanelItem.Action(action))
+                            }
+                        }
+                        TogglePill(action, states[action], labels, Modifier.weight(1f), flip) {
+                            val page = longPressSettings(action)
+                            if (page != null) {
+                                panelHaptic(view, HapticFeedbackConstants.LONG_PRESS)
+                                openSettingsPage(page)
+                            } else {
+                                flip()
                             }
                         }
                     }
@@ -399,27 +440,46 @@ class ShortcutsPanel(
     }
 
     @Composable
-    private fun TogglePill(action: TapAction, state: Boolean?, labels: Boolean, modifier: Modifier, flip: () -> Unit) {
+    private fun TogglePill(
+        action: TapAction,
+        state: Boolean?,
+        labels: Boolean,
+        modifier: Modifier,
+        flip: () -> Unit,
+        longPress: () -> Unit,
+    ) {
         val scheme = MaterialTheme.colorScheme
         val on = state == true
-        val background by animateColorAsState(if (on) scheme.primary else scheme.surfaceContainerHighest, label = "pill")
-        val foreground by animateColorAsState(if (on) scheme.onPrimary else scheme.onSurface, label = "pillText")
+        val colorSpring = spring<Color>(dampingRatio = 1f, stiffness = 1600f)
+        val background by animateColorAsState(if (on) scheme.primary else scheme.surfaceContainerHighest, colorSpring, label = "pill")
+        val foreground by animateColorAsState(if (on) scheme.onPrimary else scheme.onSurface, colorSpring, label = "pillText")
+        // Quick Settings: a pill when off, a rounded square when on.
+        val corner by animateDpAsState(if (on) 24.dp else 32.dp, spring(dampingRatio = 1f, stiffness = 1500f), label = "pillShape")
+        val press = remember { MutableInteractionSource() }
         val label = stringResource(action.tileLabel)
         val stateText = stringResource(if (on) R.string.g_on else R.string.g_off)
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = modifier
-                .height(56.dp)
-                .clip(RoundedCornerShape(20.dp))
+                .pressSqueeze(press)
+                .height(64.dp)
+                .clip(RoundedCornerShape(corner))
                 .background(background)
-                .then(
-                    if (action.isToggle) Modifier.toggleable(value = on, role = Role.Switch) { flip() }
-                    else Modifier.clickable(role = Role.Button) { flip() },
+                .combinedClickable(
+                    interactionSource = press,
+                    indication = ripple(),
+                    role = if (action.isToggle) Role.Switch else Role.Button,
+                    // The long-press haptic is ours, so it follows the app's haptics switch.
+                    hapticFeedbackEnabled = false,
+                    onLongClick = longPress,
+                    onClick = flip,
                 )
-                .padding(horizontal = 14.dp)
+                .padding(horizontal = 18.dp)
                 .semantics {
                     contentDescription = label
-                    if (!action.isToggle && state != null) {
+                    if (action.isToggle) {
+                        toggleableState = ToggleableState(on)
+                    } else if (state != null) {
                         stateDescription = stateText
                     }
                 },
@@ -449,6 +509,10 @@ class ShortcutsPanel(
     }
 
     companion object {
+        /** The expressive effects springs: default for appearing, fast for going. */
+        private val EFFECTS = spring<Float>(dampingRatio = 1f, stiffness = 1600f)
+        private val EFFECTS_FAST = spring<Float>(dampingRatio = 1f, stiffness = 3800f)
+
         fun appLabel(context: Context, packageName: String): String = runCatching {
             val pm = context.packageManager
             pm.getApplicationInfo(packageName, 0).loadLabel(pm).toString()

@@ -122,7 +122,7 @@ result "tapping outside closes the shortcuts panel" $r "$(fullscreen) panel wind
 # uiautomator can't see accessibility overlays: the debug build logs where it put the strip.
 strip_at() { glog | grep "panel strip" | tail -1 | sed 's/.*panel strip //'; }
 hold_open() { M DOWN $EX $EY; M MOVE $((W - $(dp 30))) $EY; M MOVE $((W - $(dp 60))) $EY; sleep 1; M UP $((W - $(dp 60))) $EY; sleep 1.5; }
-pref panel_style --es value STRIP; pref panel_items --es value "a:DO_NOT_DISTURB|a:CAMERA"
+pref panel_style --es value STRIP; pref panel_items --es value "'a:DO_NOT_DISTURB|a:CAMERA'"
 A shell cmd notification set_dnd off >/dev/null; A shell settings put global zen_mode 0
 A shell am start -a android.settings.SETTINGS >/dev/null; sleep 2; F0=$(focus); clear_log
 hold_open
@@ -131,7 +131,8 @@ read -r PL PT PR PB < <(strip_at)
 result "edge strip opens against the right edge" $r "strip ${PL:-none} ${PT:-} ${PR:-} ${PB:-} on ${W}x${H}"
 # Do Not Disturb is the first toggle: 8 dp padding, then a 72 dp cell with its 52 dp circle 6 dp down.
 if [ -n "${PL:-}" ]; then A shell input tap $((PL + $(dp 44))) $((PT + $(dp 40))); sleep 1.5; fi
-Z=$(A shell settings get global zen_mode | tr -d '')
+Z=$(A shell settings get global zen_mode | tr -d '
+')
 [ "$Z" != 0 ] && r=ok || r=no
 result "a toggle in the edge strip flips it" $r "zen $Z"
 A shell cmd notification set_dnd off >/dev/null; A shell settings put global zen_mode 0
@@ -144,6 +145,17 @@ hold_open
 [[ "$(fullscreen)" = 1 && -z "$(strip_at)" ]] && r=ok || r=no
 result "card style still opens the card" $r "$(fullscreen) panel windows, strip '$(strip_at)'"
 A shell input keyevent KEYCODE_BACK; sleep 1; pref panel_style; pref panel_items
+# Long-press Wi-Fi (the first toggle: 12 dp padding, a 36 dp title row, 4 dp, then a 64 dp pill).
+pref panel_items --es value "'a:WIFI|a:CAMERA'"; clear_log
+hold_open
+read -r CL CT CR CB < <(glog | grep "panel card" | tail -1 | sed 's/.*panel card //')
+if [ -n "${CL:-}" ]; then
+  X=$((CL + $(dp 48))); Y=$((CT + $(dp 84))); A shell input swipe $X $Y $X $Y 700; sleep 2
+fi
+F=$(focus)
+[[ "$F" == *[Ww]ifi* && "$(fullscreen)" = 0 ]] && r=ok || r=no
+result "long-press Wi-Fi in the panel opens Wi-Fi settings" $r "card ${CL:-none} ${CT:-} | $F"
+home; pref panel_items
 
 home; A shell input keyevent KEYCODE_SLEEP; sleep 2; A shell input keyevent KEYCODE_WAKEUP; sleep 2.5
 A shell dumpsys window | grep -q "isKeyguardShowing=true" || echo "  (no lock screen showed)"
