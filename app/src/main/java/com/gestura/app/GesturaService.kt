@@ -517,7 +517,7 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
 
     override fun onEdgeDrag(side: Side, y: Float, pull: Float, move: EdgeMove?, armed: Boolean) {
         edgeY = y
-        edgeBubble?.drag(y, pull, move?.let { edgeIcon(side, it) })
+        edgeBubble?.drag(y, pull, move?.let { edgeIcon(side, it) }, armed)
     }
 
     override fun onEdgeRelease(side: Side) {
