@@ -84,6 +84,12 @@ sealed interface LiveDetail {
  * What the island shows for an activity or alert. [accent] is an ARGB colour; null uses the theme.
  * [image] is a picture that stands for the item (album art, a caller's photo, an app icon).
  */
+/** The most buttons a card shows: the music card's previous, play and next, and two of the app's own. */
+const val MAX_CARD_ACTIONS = 5
+
+/** How many of a music app's own buttons (like, shuffle) its card shows. */
+const val MAX_CUSTOM_MEDIA_ACTIONS = 2
+
 data class IslandContent(
     val icon: ImageVector?,
     val text: String,

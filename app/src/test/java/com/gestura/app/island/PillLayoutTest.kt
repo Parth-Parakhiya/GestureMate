@@ -67,4 +67,17 @@ class PillLayoutTest {
         assertTrue(rubberBand(10_000f, 80f) < 80f) // never past the limit
         assertTrue(rubberBand(200f, 80f) > rubberBand(100f, 80f))
     }
+
+    @Test fun aSliderSqueezedNarrowerThanItsThumbStillDraws() {
+        assertEquals(21f, thumbX(fill = 0f, width = 10f, radius = 21f), 0f) // a closing card: no crash
+        assertEquals(21f, thumbX(fill = 0f, width = 300f, radius = 21f), 0f)
+        assertEquals(150f, thumbX(fill = 150f, width = 300f, radius = 21f), 0f)
+        assertEquals(279f, thumbX(fill = 300f, width = 300f, radius = 21f), 0f)
+    }
+
+    @Test fun numbersMeasureAsZeros() {
+        assertEquals("000 m", zeroDigits("250 m"))
+        assertEquals("0.0 km · 00%", zeroDigits("1.2 km · 45%"))
+        assertEquals("Turn left", zeroDigits("Turn left"))
+    }
 }

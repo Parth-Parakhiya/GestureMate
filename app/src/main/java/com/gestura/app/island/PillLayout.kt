@@ -36,3 +36,14 @@ fun rubberBand(d: Float, limit: Float): Float {
     val a = kotlin.math.abs(d)
     return kotlin.math.sign(d) * limit * a / (a + limit)
 }
+
+private val DIGIT = Regex("""\d""")
+
+/** [s] with every digit a zero: with tabular digits, as wide as any number it will show. */
+fun zeroDigits(s: String): String = s.replace(DIGIT, "0")
+
+/**
+ * Where a slider's thumb of [radius] sits for a fill of [fill] px on a track [width] px wide. A card
+ * that is closing squeezes its sliders narrower than the thumb; then it rests at the start.
+ */
+fun thumbX(fill: Float, width: Float, radius: Float): Float = fill.coerceIn(radius, max(radius, width - radius))

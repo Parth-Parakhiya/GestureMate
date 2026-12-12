@@ -2,7 +2,8 @@ package com.gestura.app.island
 
 import kotlin.math.abs
 
-enum class IslandGesture { TAP, LONG_PRESS, SWIPE_UP, SWIPE_DOWN, SWIPE_LEFT, SWIPE_RIGHT, NONE }
+/** [NEXT_ACTIVITY] and [PREVIOUS_ACTIVITY] come from the circle beside the pill and TalkBack's actions. */
+enum class IslandGesture { TAP, LONG_PRESS, SWIPE_UP, SWIPE_DOWN, SWIPE_LEFT, SWIPE_RIGHT, NEXT_ACTIVITY, PREVIOUS_ACTIVITY, NONE }
 
 /**
  * Names a finished touch on the island. [dx]/[dy] run from the down point to the up point,
@@ -49,6 +50,12 @@ fun islandMove(g: IslandGesture, v: IslandState.View): IslandMove {
         }
         IslandGesture.SWIPE_DOWN -> IslandMove.EXPAND
         IslandGesture.SWIPE_UP -> if (v.expanded) IslandMove.COLLAPSE else IslandMove.DISMISS
+        // Only ever a switch: an alert that arrived meanwhile is left alone.
+        IslandGesture.NEXT_ACTIVITY, IslandGesture.PREVIOUS_ACTIVITY -> when {
+            v.alert != null || v.widgetOpen || v.count < 2 -> IslandMove.NONE
+            g == IslandGesture.NEXT_ACTIVITY -> IslandMove.NEXT
+            else -> IslandMove.PREVIOUS
+        }
         IslandGesture.SWIPE_LEFT, IslandGesture.SWIPE_RIGHT -> {
             val left = g == IslandGesture.SWIPE_LEFT
             when {

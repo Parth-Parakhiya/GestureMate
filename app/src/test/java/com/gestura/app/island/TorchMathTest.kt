@@ -1,6 +1,8 @@
 package com.gestura.app.island
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class TorchMathTest {
@@ -32,5 +34,15 @@ class TorchMathTest {
     @Test fun percentOfFull() {
         assertEquals(20, torchPercent(1, 5))
         assertEquals(100, torchPercent(5, 5))
+    }
+
+    @Test fun aStepAfterAChangeElsewhereStillReachesTheFlash() {
+        val steps = TorchSteps()
+        assertTrue(steps.take(5))
+        assertFalse(steps.take(5)) // the same step again changes nothing
+        steps.reported(2) // dimmed from Quick Settings
+        assertTrue(steps.take(5))
+        steps.reported(null) // off
+        assertTrue(steps.take(1))
     }
 }

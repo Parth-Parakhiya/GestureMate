@@ -1,6 +1,9 @@
 package com.gestura.app.island
 
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.graphics.Bitmap
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
@@ -12,6 +15,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.util.Log
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Pause
@@ -19,6 +23,7 @@ import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.ui.graphics.ImageBitmap
+import com.gestura.app.BuildConfig
 import com.gestura.app.R
 import com.gestura.app.RemoteVolume
 import com.gestura.app.VolumeKind
@@ -58,6 +63,13 @@ class MediaTracker(
     private val sessions = MediaSessionManager.OnActiveSessionsChangedListener { update(it) }
     private val recheck = Runnable { publish() }
 
+    /** The phone's media volume changed (a key, a slider, another app): the music card's slider follows. */
+    private val volumeChanged = object : BroadcastReceiver() {
+        override fun onReceive(c: Context, intent: Intent) {
+            if (shownId != null && isMediaStream(intent.getIntExtra(EXTRA_VOLUME_STREAM_TYPE, -1))) publish()
+        }
+    }
+
     fun start() {
         if (started) return
         started = runCatching {
@@ -65,10 +77,23 @@ class MediaTracker(
             manager.addOnActiveSessionsChangedListener(sessions, component, handler)
             update(manager.getActiveSessions(component))
         }.isSuccess
+        if (started) {
+            val filter = IntentFilter(VOLUME_CHANGED_ACTION)
+            runCatching {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    context.registerReceiver(volumeChanged, filter, null, handler, Context.RECEIVER_NOT_EXPORTED)
+                } else {
+                    context.registerReceiver(volumeChanged, filter, null, handler)
+                }
+            }
+        }
     }
 
     fun stop() {
-        if (started) runCatching { manager.removeOnActiveSessionsChangedListener(sessions) }
+        if (started) {
+            runCatching { manager.removeOnActiveSessionsChangedListener(sessions) }
+            runCatching { context.unregisterReceiver(volumeChanged) }
+        }
         started = false
         tracked.values.forEach { t -> runCatching { t.controller.unregisterCallback(t.callback) } }
         tracked.clear()
@@ -123,6 +148,9 @@ class MediaTracker(
 
                 override fun onMetadataChanged(metadata: MediaMetadata?) = publish()
 
+                // A Cast session's volume (or where it plays) changed.
+                override fun onAudioInfoChanged(info: MediaController.PlaybackInfo) = publish()
+
                 override fun onSessionDestroyed() {
                     runCatching { c.unregisterCallback(this) }
                     tracked.remove(t.id)
@@ -173,7 +201,7 @@ class MediaTracker(
         val custom = state?.customActions.orEmpty().mapNotNull { ca ->
             val icon = customIcon(c.packageName, ca.icon) ?: return@mapNotNull null
             IslandAction(ca.name.toString(), null, icon) { runCatching { controls.sendCustomAction(ca, ca.extras) } }
-        }.take(2)
+        }.take(MAX_CUSTOM_MEDIA_ACTIONS)
         val buttons = buildList {
             custom.getOrNull(0)?.let(::add)
             if (actions and PlaybackState.ACTION_SKIP_TO_PREVIOUS != 0L) {
@@ -240,6 +268,7 @@ class MediaTracker(
         val max = runCatching { audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC) }.getOrDefault(0)
         if (max <= min) return null
         val now = runCatching { audio.getStreamVolume(AudioManager.STREAM_MUSIC) }.getOrDefault(min)
+        if (BuildConfig.DEBUG) Log.d("Gestura", "island media volume $now/$max")
         return VolumeLevel((now - min).toFloat() / (max - min), remote = false) { f ->
             runCatching { audio.setStreamVolume(AudioManager.STREAM_MUSIC, min + (f * (max - min)).roundToInt(), 0) }
         }
@@ -304,3 +333,7 @@ private val EXTERNAL_OUTPUTS = setOf(
     AudioDeviceInfo.TYPE_USB_HEADSET,
     AudioDeviceInfo.TYPE_HEARING_AID,
 )
+
+// Android's volume-change broadcast and its stream extra (not in the public SDK, sent since Android 1).
+private const val VOLUME_CHANGED_ACTION = "android.media.VOLUME_CHANGED_ACTION"
+private const val EXTRA_VOLUME_STREAM_TYPE = "android.media.EXTRA_VOLUME_STREAM_TYPE"

@@ -28,6 +28,16 @@ class VolumeCardTest {
         assertEquals(RingerReaction.NONE, ringerReaction(cardOpen = false, alertOn = false))
     }
 
+    @Test fun onlyMediaVolumeChangesMoveTheMusicCard() {
+        assertTrue(isMediaStream(AudioManager.STREAM_MUSIC))
+        assertFalse(isMediaStream(AudioManager.STREAM_RING))
+        assertFalse(isMediaStream(-1))
+    }
+
+    @Test fun everyStreamHasItsOwnName() {
+        assertEquals(StreamKind.entries.size, StreamKind.entries.map(::streamLabel).toSet().size)
+    }
+
     @Test fun volumeCardIsTallerWithItsSliders() {
         val level = LiveDetail.Volume(0.5f, {})
         val card = LiveDetail.Volume(

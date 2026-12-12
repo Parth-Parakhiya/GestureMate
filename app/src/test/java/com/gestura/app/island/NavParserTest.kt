@@ -53,6 +53,53 @@ class NavParserTest {
         val n = navInfo("Turn left onto Main St", "toward Centre", null, "250 m")
         assertEquals("250 m", n.distance)
         assertEquals("Turn left onto Main St", n.instruction)
+        assertEquals("toward Centre", n.detail)
+    }
+
+    @Test fun leftoverTextIsKeptAsDetail() {
+        val n = navInfo("Head north", "Main St toward 5th Ave", null, null)
+        assertEquals("Head north", n.instruction)
+        assertEquals("Main St toward 5th Ave", n.detail)
+        assertEquals(null, navInfo("250 m", "Turn left", "12 min", null).detail)
+    }
+
+    @Test fun aSpacedDashInsideAnInstructionIsKept() {
+        assertEquals("Turn left onto A1 - Great North Rd", navInfo("Turn left onto A1 - Great North Rd", null, null, null).instruction)
+        val n = navInfo("Turn left", null, "12 min - 3.4 km", null)
+        assertEquals("12 min", n.left)
+    }
+
+    @Test fun theAppsLanguagesParse() {
+        // German
+        val de = navInfo("In 250 m", "Links abbiegen auf Hauptstraße", "12 Min. · 3,4 km · Ankunft 10:42", null)
+        assertEquals("250 m", de.distance)
+        assertEquals("Links abbiegen auf Hauptstraße", de.instruction)
+        assertEquals("12 Min.", de.left)
+        assertNull(de.detail)
+        assertEquals("1 Std. 5 Min.", navInfo("Rechts", null, "1 Std. 5 Min.", null).left)
+        // French, Spanish, Portuguese
+        assertEquals("250 m", navInfo("Dans 250 m", "Tourner à gauche", null, null).distance)
+        assertEquals("1 h 05", navInfo("Tourner à gauche", null, "1 h 05 · 12 km", null).left)
+        assertEquals("1,2 km", navInfo("En 1,2 km", "Gira a la izquierda", null, null).distance)
+        assertEquals("15 minutos", navInfo("Vire à esquerda", null, "15 minutos", null).left)
+        assertEquals("1,2 km", navInfo("Em 1,2 km", "Vire à esquerda", null, null).distance)
+        // Hindi and Japanese
+        val hi = navInfo("250 मी", "बाएं मुड़ें", "12 मिनट", null)
+        assertEquals("250 मी", hi.distance)
+        assertEquals("बाएं मुड़ें", hi.instruction)
+        assertEquals("12 मिनट", hi.left)
+        assertEquals("1 घंटा 5 मिनट", navInfo("दाएं मुड़ें", null, "1 घंटा 5 मिनट", null).left)
+        val ja = navInfo("250 m", "左方向です", "12 分 · 1 時間 5 分", null)
+        assertEquals("左方向です", ja.instruction)
+        assertEquals("12 分", ja.left)
+        assertNull(ja.detail)
+    }
+
+    @Test fun noBreakSpacesParse() {
+        val n = navInfo("250\u00A0m", "Turn left", "Arrive 3:05\u202FPM · 12\u00A0min", null)
+        assertEquals("250 m", n.distance)
+        assertEquals("3:05 PM", n.arrive)
+        assertEquals("12 min", n.left)
     }
 
     @Test fun missingPartsAreNull() {

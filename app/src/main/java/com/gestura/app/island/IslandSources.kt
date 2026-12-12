@@ -242,6 +242,7 @@ class IslandSources(private val context: Context, private val island: IslandCont
                     info.instruction ?: fromView.instruction,
                     info.arrive ?: fromView.arrive,
                     info.left ?: fromView.left,
+                    info.detail ?: fromView.detail,
                 )
                 image = image ?: v.icon?.image()
                 fromViews = true
@@ -256,7 +257,7 @@ class IslandSources(private val context: Context, private val island: IslandCont
             )
         }
         return IslandContent(
-            Icons.Rounded.Navigation, info.instruction ?: title ?: app, image = image, app = app,
+            Icons.Rounded.Navigation, info.instruction ?: title ?: app, info.detail, image = image, app = app,
             live = LiveDetail.Navigation(image, info.distance, info.instruction, info.arrive, info.left),
             actions = actions(notif), short = info.distance,
         )

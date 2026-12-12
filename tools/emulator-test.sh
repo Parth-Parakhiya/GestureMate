@@ -90,6 +90,15 @@ for k in double_action triple_action status_bar_in_apps; do pref $k; done   # ba
 pref debug_dump --ez value true
 snooze_all
 sleep 6
+# Writing the same value again doesn't always rebind a service the install stopped: make sure it's running.
+bound() { A shell dumpsys accessibility | grep "Bound services" | grep -q "label=Gestura"; }
+for _ in 1 2 3; do
+  bound && break
+  echo "note: Gestura's service wasn't bound, enabling it again"
+  A shell settings put secure enabled_accessibility_services null; sleep 2
+  A shell settings put secure enabled_accessibility_services com.gestura.app/com.gestura.app.GesturaService; sleep 6
+done
+bound || { echo "FAIL Gestura's accessibility service won't start"; exit 1; }
 
 read -r W H < <(A shell wm size | tail -1 | sed 's/.*: //; s/x/ /' | tr -d '\r')
 CX=$((W / 2)); CY=$((H * 40 / 100)); SB=$((H / 70)); LY=$((H * 22 / 100))
@@ -158,6 +167,8 @@ if lockscreen && shade_open; then
   L=$(log); S=$(wake); [[ "$L" != *"run LOCK on LOCK_SCREEN"* && "$S" == Awake ]] && r=ok || r=no
   result "lock screen with shade open is ignored" $r "$S | $L"
   A shell input keyevent KEYCODE_BACK; sleep 1
+  # Those taps can land on the Modes tile and turn on Do Not Disturb, which later checks need off.
+  A shell cmd notification set_dnd off >/dev/null
 else skip "lock screen with shade open is ignored" "lock screen or shade never appeared"; fi
 
 unlock; open_drawer

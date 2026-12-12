@@ -1,6 +1,7 @@
 package com.gestura.app.island
 
 import android.media.AudioManager
+import com.gestura.app.R
 
 /** The volume level's alert key; while its card is open, volume keys step the card. */
 const val VOLUME_KEY = "volume"
@@ -29,4 +30,15 @@ fun ringerReaction(cardOpen: Boolean, alertOn: Boolean): RingerReaction = when {
     cardOpen -> RingerReaction.REFRESH_CARD
     alertOn -> RingerReaction.ALERT
     else -> RingerReaction.NONE
+}
+
+/** Is a volume change for [streamType] the one the music card's slider shows? */
+fun isMediaStream(streamType: Int): Boolean = streamType == AudioManager.STREAM_MUSIC
+
+/** A volume card row's name. */
+fun streamLabel(kind: StreamKind): Int = when (kind) {
+    StreamKind.MEDIA -> R.string.island_stream_media
+    StreamKind.CAST -> R.string.island_stream_cast
+    StreamKind.RING -> R.string.island_stream_ring
+    StreamKind.ALARM -> R.string.island_stream_alarm
 }

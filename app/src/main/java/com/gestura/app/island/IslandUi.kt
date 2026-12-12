@@ -258,10 +258,11 @@ internal fun IslandUi(view: IslandState.View, geo: IslandGeometry, input: Island
                 val spec = compactOf(mode.content, mode.activity)
                 val leadWant = pad + ICON_BOX.px() + (spec.title?.let { INNER_GAP.px() + textWidth(it) } ?: 0) + INNER_GAP.px()
                 val trailContent = when (val t = spec.trailing) {
-                    is Trailing.Words -> textWidth(t.text)
-                    // Digits are tabular, so a zeroed copy measures every value the clock will show.
+                    // Digits are tabular, so a zeroed copy measures every value a number will take:
+                    // the pill keeps its width as a distance, a percentage or a clock changes.
+                    is Trailing.Words -> textWidth(zeroDigits(t.text), style.merge(Tabular))
                     is Trailing.Ticking -> textWidth(
-                        clockText(t.base, t.countDown, System.currentTimeMillis()).replace(Regex("\\d"), "0"),
+                        zeroDigits(clockText(t.base, t.countDown, System.currentTimeMillis())),
                         style.merge(Tabular),
                     ) + 2.dp.px()
                     is Trailing.Bars -> BARS_WIDTH.px()
@@ -623,7 +624,7 @@ private fun CompactContent(c: IslandContent, spec: Compact, pad: Dp, trailingSta
         when (val t = spec.trailing) {
             is Trailing.Words -> Text(
                 t.text,
-                style = style,
+                style = style.merge(Tabular),
                 color = if (t.accent) accent else scheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -766,18 +767,28 @@ private fun ColumnScope.GeneralCard(c: IslandContent, l: LiveDetail?, key: Strin
 private fun VolumeCard(v: LiveDetail.Volume, key: String, input: IslandInput) {
     val scheme = MaterialTheme.colorScheme
     val type = MaterialTheme.typography
+    // One label column, as wide as this card's widest label in this language, so the sliders line up.
+    val labels = v.streams.map { stringResource(streamLabel(it.kind)) }
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val labelWidth = with(density) {
+        (labels.maxOfOrNull { measurer.measure(it, type.labelLarge, maxLines = 1).size.width } ?: 0).toDp()
+    }.coerceIn(56.dp, 112.dp)
     Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 4.dp)) {
         v.streams.forEachIndexed { i, st ->
             Row(Modifier.fillMaxWidth().height(44.dp), verticalAlignment = Alignment.CenterVertically) {
-                val (icon, label) = when (st.kind) {
-                    StreamKind.MEDIA -> Icons.Rounded.MusicNote to R.string.island_stream_media
-                    StreamKind.CAST -> Icons.Rounded.Cast to R.string.island_stream_cast
-                    StreamKind.RING -> Icons.Rounded.NotificationsActive to R.string.island_stream_ring
-                    StreamKind.ALARM -> Icons.Rounded.Alarm to R.string.island_stream_alarm
+                val icon = when (st.kind) {
+                    StreamKind.MEDIA -> Icons.Rounded.MusicNote
+                    StreamKind.CAST -> Icons.Rounded.Cast
+                    StreamKind.RING -> Icons.Rounded.NotificationsActive
+                    StreamKind.ALARM -> Icons.Rounded.Alarm
                 }
                 Icon(icon, contentDescription = null, tint = scheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.width(10.dp))
-                Text(stringResource(label), style = type.labelLarge, color = scheme.onSurface, maxLines = 1, modifier = Modifier.width(64.dp))
+                Text(
+                    labels[i], style = type.labelLarge, color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.width(labelWidth),
+                )
                 Spacer(Modifier.width(8.dp))
                 LevelSlider("$key:stream:$i", st.fraction, st.set, scheme.primary, input, Modifier.weight(1f).height(28.dp))
             }
@@ -824,9 +835,13 @@ private fun ColumnScope.NavCard(c: IslandContent, nav: LiveDetail.Navigation, ke
                 nav.instruction ?: c.text,
                 style = if (nav.distance != null) type.bodyLarge else type.titleMedium,
                 color = scheme.onSurface,
-                maxLines = 2,
+                maxLines = if (c.detail != null) 1 else 2,
                 overflow = TextOverflow.Ellipsis,
             )
+            // The rest of the app's words (the street, "toward Centre"), so nothing it wrote is lost.
+            c.detail?.let {
+                Text(it, style = type.bodyMedium, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
         }
     }
     val trip = listOfNotNull(nav.arrive?.let { stringResource(R.string.island_nav_arrive, it) }, nav.left).joinToString(" · ")
@@ -1095,7 +1110,7 @@ private fun LevelSlider(id: String, fraction: Float, onSet: (Float) -> Unit, col
         drawRoundRect(Color.White.copy(alpha = 0.22f), topLeft = Offset(0f, top), size = androidx.compose.ui.geometry.Size(size.width, bh), cornerRadius = r)
         val w = (size.width * shown).coerceAtLeast(if (shown > 0f) bh else 0f)
         if (w > 0f) drawRoundRect(color, topLeft = Offset(0f, top), size = androidx.compose.ui.geometry.Size(w, bh), cornerRadius = r)
-        drawCircle(Color.White, radius = 8.dp.toPx(), center = Offset(w.coerceIn(8.dp.toPx(), size.width - 8.dp.toPx()), size.height / 2))
+        drawCircle(Color.White, radius = 8.dp.toPx(), center = Offset(thumbX(w, size.width, 8.dp.toPx()), size.height / 2))
     }
 }
 

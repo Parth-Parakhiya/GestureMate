@@ -23,6 +23,11 @@ class IslandCardsTest {
         assertTrue(cardBodyDp(call) <= MAX_CARD_BODY_DP)
     }
 
+    @Test fun talkBackCanReachEveryMusicButton() {
+        // Previous, play and next plus the app's own: the spoken list and the card agree.
+        assertTrue(3 + MAX_CUSTOM_MEDIA_ACTIONS <= MAX_CARD_ACTIONS)
+    }
+
     @Test fun onlyTheClosedPillSqueezesUnderAFinger() {
         assertEquals(0.96f, pressScale(held = true, compact = true), 0f)
         assertEquals(1f, pressScale(held = false, compact = true), 0f)

@@ -67,7 +67,7 @@ class IslandOverlay(
     private var geo by mutableStateOf<IslandGeometry?>(null)
     private var haptics = true
     private val input = IslandInput().apply {
-        cycle = { step -> onGesture(if (step > 0) IslandGesture.SWIPE_LEFT else IslandGesture.SWIPE_RIGHT) }
+        cycle = { step -> onGesture(if (step > 0) IslandGesture.NEXT_ACTIVITY else IslandGesture.PREVIOUS_ACTIVITY) }
     }
     private val settle = Runnable { input.switchDir = 0 }
 
@@ -256,7 +256,8 @@ class IslandOverlay(
         private val targetSlop = (8 * context.resources.displayMetrics.density).roundToInt()
         private var target: HitTargets.Target? = null
         private var actions: List<IslandAction> = emptyList()
-        private val actionIds = IntArray(4) { generateViewId() }
+        // TalkBack lists every button a card can show.
+        private val actionIds = IntArray(MAX_CARD_ACTIONS) { generateViewId() }
         private val nextId = generateViewId()
         private val previousId = generateViewId()
         /** Two or more activities and nothing in front of them: next and previous make sense. */
@@ -330,7 +331,7 @@ class IslandOverlay(
                 return true
             }
             if (canCycle && (action == nextId || action == previousId)) {
-                onGesture(if (action == nextId) IslandGesture.SWIPE_LEFT else IslandGesture.SWIPE_RIGHT)
+                onGesture(if (action == nextId) IslandGesture.NEXT_ACTIVITY else IslandGesture.PREVIOUS_ACTIVITY)
                 return true
             }
             return super.performAccessibilityAction(action, arguments)

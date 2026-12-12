@@ -77,7 +77,7 @@ class TorchActivity(private val context: Context, private val sink: IslandContro
     private var fake: TorchControl? = null
     private val control: TorchControl get() = fake ?: camera
     private var shownSince = 0L
-    private var lastSet = 0
+    private val steps = TorchSteps()
 
     fun enabled() = GesturePrefs.on(context, GesturePrefs.ISLAND_LIVE_TORCH)
 
@@ -92,8 +92,9 @@ class TorchActivity(private val context: Context, private val sink: IslandContro
         }
         if (shownSince == 0L) shownSince = SystemClock.uptimeMillis()
         val c = control
-        val max = c.maxLevel
+        val max = c.maxLevel.coerceAtLeast(1)
         val current = (level ?: c.level())?.coerceIn(1, max)
+        steps.reported(current)
         val dims = max > 1 && current != null
         val percent = current?.let { torchPercent(it, max) }
         sink.upsert(
@@ -118,15 +119,14 @@ class TorchActivity(private val context: Context, private val sink: IslandContro
     fun hide() {
         if (shownSince == 0L) return
         shownSince = 0L
-        lastSet = 0
+        steps.reported(null)
         sink.remove(KEY)
     }
 
     private fun set(fraction: Float) {
         val c = control
         val level = torchLevel(fraction, c.maxLevel)
-        if (level == lastSet) return
-        lastSet = level
+        if (!steps.take(level)) return
         c.setLevel(level)
         // The real flash reports the change through its callback; a fake doesn't.
         if (fake != null) update(true, level)
@@ -146,5 +146,25 @@ class TorchActivity(private val context: Context, private val sink: IslandContro
 
     companion object {
         const val KEY = "torch"
+    }
+}
+
+/**
+ * Skips a slider step that wouldn't change the flash. Every level the flash reports counts, so a
+ * change made elsewhere (Quick Settings) doesn't leave the slider unable to go back.
+ */
+class TorchSteps {
+    private var last = 0
+
+    /** The flash says it's at [level] (null: off). */
+    fun reported(level: Int?) {
+        last = level ?: 0
+    }
+
+    /** Should the flash go to [level]? Yes unless it's already there. */
+    fun take(level: Int): Boolean {
+        if (level == last) return false
+        last = level
+        return true
     }
 }

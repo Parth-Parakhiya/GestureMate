@@ -30,6 +30,7 @@ import com.gestura.app.RemoteVolume
 import com.gestura.app.steppedIndex
 import com.gestura.app.volumeFraction
 import com.gestura.app.volumeIndex
+import kotlin.math.max
 import kotlin.math.roundToInt
 
 /** Offers a HUD message to the island; true means the island took it and the HUD stays quiet. */
@@ -272,7 +273,7 @@ class IslandController(private val service: GesturaService) {
      */
     fun showVolume(remote: RemoteVolume? = sources.remoteVolume(), remoteIndex: Int? = null) {
         if (remote != null) {
-            val index = (remoteIndex ?: remote.current).coerceIn(0, remote.max)
+            val index = (remoteIndex ?: remote.current).coerceIn(0, max(0, remote.max))
             val fraction = volumeFraction(index, 0, remote.max)
             val set: (Float) -> Unit = { f ->
                 val next = volumeIndex(f, 0, remote.max)
@@ -319,7 +320,8 @@ class IslandController(private val service: GesturaService) {
         val ringer = runCatching { audio.ringerMode }.getOrNull()?.let { mode ->
             // A change that needs Do Not Disturb access quietly does nothing, as Android allows.
             Ringer(mode) {
-                runCatching { audio.ringerMode = nextRinger(mode) }
+                // From the mode now, not when the card was drawn: a Ring drag changes it a moment later.
+                runCatching { audio.ringerMode = nextRinger(audio.ringerMode) }
                 showVolume()
             }
         }

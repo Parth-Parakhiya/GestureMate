@@ -50,6 +50,15 @@ class IslandMoveTest {
         IslandState.View(main, nav, alert, expanded, count = count, index = 0)
 
     @Test
+    fun theCircleOnlyEverSwitchesActivities() {
+        assertEquals(IslandMove.NEXT, islandMove(IslandGesture.NEXT_ACTIVITY, many(song)))
+        assertEquals(IslandMove.PREVIOUS, islandMove(IslandGesture.PREVIOUS_ACTIVITY, many(song)))
+        // A peek that arrived mid-tap, or the second activity that just ended: nothing, never clear or skip.
+        assertEquals(IslandMove.NONE, islandMove(IslandGesture.NEXT_ACTIVITY, many(song, alert = peek)))
+        assertEquals(IslandMove.NONE, islandMove(IslandGesture.NEXT_ACTIVITY, many(song, count = 1)))
+    }
+
+    @Test
     fun sidewaysSwipeTable() {
         // A showing alert or peek is cleared.
         assertEquals(IslandMove.CLEAR, islandMove(IslandGesture.SWIPE_LEFT, many(song, alert = plain)))

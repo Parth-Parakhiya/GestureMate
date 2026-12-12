@@ -45,6 +45,11 @@ collapse() { A shell cmd statusbar collapse; sleep 1; }
 frames() { A shell dumpsys input | grep "com.gestura.app, id" | grep -v "NOT_TOUCHABLE" | grep -oE "frame=\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]" | tr -c '0-9\n' ' '; }
 # The shortcuts panel is Gestura's only full-screen touchable window.
 fullscreen() { frames | awk -v w=$W -v h=$H '$1 == 0 && $2 == 0 && $3 == w && $4 == h' | wc -l | tr -d ' '; }
+# The camera service lists flashlight changes newest first.
+torch_on()  { A shell dumpsys media.camera | grep -E "Torch for camera id [0-9]+ turned (on|off)" | head -1 | grep -q "turned on"; }
+# A check that toggles the flashlight can leave it on (a key hold that comes out short is just a
+# volume press): turn it off so the next checks start from a dark flashlight.
+torch_off() { torch_on && { pref debug_fire --es value CHOP; sleep 2; }; true; }
 M() { A shell input motionevent "$@"; }
 sensor() { A emu sensor set "$@" >/dev/null; }
 upright()  { sensor acceleration 0:9.81:0; }
@@ -170,6 +175,7 @@ if rooted; then
   [[ $(ran FLASHLIGHT) -ge 1 ]] && r=ok || r=no
   result "holding volume up runs its action" $r "$(glog | grep action | tail -1)"
   key 115 1.0  # flashlight back off
+  torch_off
   # Android's first press only brings up the volume panel; the next one changes the volume.
   key 115 0.08; V0=$(vol); key 115 0.08; V1=$(vol)
   [[ -n "$V0" && "$V1" -gt "$V0" ]] && r=ok || r=no
@@ -189,19 +195,29 @@ if rooted; then
   sleep 1.5; V1=$(vol)
   [[ -n "$V0" && "$V1" = $((V0 + 1)) && -n "$T" ]] && r=ok || r=no
   result "volume in the island: one press, one step, level shown" $r "$V0 -> $V1, touch '$T'"
-  key 115 1.0; V2=$(vol)
+  key 115 1.5; V2=$(vol)   # 1.5 s: a freshly booted emulator can be slow to repeat
   [[ -n "$V2" && "$V2" -ge $((V1 + 3)) ]] && r=ok || r=no
   result "volume in the island: holding the key ramps" $r "$V1 -> $V2"
   # The volume card: a tap on the level pill opens it (the pill only stays 1.8 s, so the phone's
   # shell reads its frame and taps). Ring up first for a known mode, the chip to Vibrate, then Ring
   # up again: Android goes back to Ring a moment later and the open card's chip follows.
   sleep 3
-  rmode() { A shell settings get global mode_ringer | tr -d '\r'; }
+  # The mode apps see (and the chip steps from): Android's own setting can still say Vibrate while
+  # apps see Silent. 2 Ring, 1 Vibrate, 0 Silent.
+  rmode() { A shell dumpsys audio | grep -m1 "mode (external)" | grep -oE "NORMAL|VIBRATE|SILENT" | sed 's/NORMAL/2/; s/VIBRATE/1/; s/SILENT/0/'; }
+  # A known start: Do Not Disturb off (the shade check's taps can land on its Quick Settings tile)
+  # and the ringer on. Changing either shows an island alert, so let that go before the card opens.
+  if [[ "$(A shell settings get global zen_mode | tr -d '\r')" != 0 || "$(rmode)" != 2 ]]; then
+    A shell cmd notification set_dnd off >/dev/null; A shell cmd audio set-ringer-mode NORMAL >/dev/null; sleep 4.5
+  fi
   rvol() { A shell cmd media_session volume --stream 2 --get 2>/dev/null | grep -oE "volume is [0-9]+" | grep -oE "[0-9]+"; }
   C=$(A shell "sendevent $DEV 1 115 1; sendevent $DEV 0 0 0; sleep 0.08; sendevent $DEV 1 115 0; sendevent $DEV 0 0 0; sleep 1.1;
     set -- \$(dumpsys input | grep GesturaIslandTouch | grep -oE 'frame=[^ ]*' | grep -oE '[0-9]+');
-    input tap \$((\$1 + $(dp 40))) \$(((\$2 + \$4) / 2)); sleep 1.2;
-    dumpsys input | grep GesturaIslandTouch | grep -oE 'frame=[^ ]*' | head -1" | grep -oE '[0-9]+' | tr '\n' ' ')
+    input tap \$((\$1 + $(dp 40))) \$(((\$2 + \$4) / 2)); sleep 0.8; P=;
+    for i in 1 2 3 4 5 6 7 8 9 10; do
+      F=\$(dumpsys input | grep GesturaIslandTouch | grep -oE 'frame=[^ ]*' | head -1);
+      [ -n \"\$F\" ] && [ \"\$F\" = \"\$P\" ] && break; P=\$F; sleep 0.4;
+    done; echo \$F" | grep -oE '[0-9]+' | tr '\n' ' ')
   read -r CL CT CR CB <<<"$C"
   if [[ -n "$CB" && $((CB - CT)) -gt $(dp 150) ]]; then
     ring_up() { A shell input swipe $((CL + $(dp 132))) $((CT + $(dp 104))) $((CR - $(dp 25))) $((CT + $(dp 104))) 400; sleep 1.2; }
@@ -209,8 +225,11 @@ if rooted; then
     A shell input tap $((CL + $(dp 63))) $((CT + $(dp 198))); sleep 1; M1=$(rmode)
     clear_log; ring_up; M2=$(rmode); R2=$(rvol)
     LAST=$(glog | tr -d '\r' | grep "island volume ringer" | tail -1 | grep -oE "[0-9]+$")
-    [[ "$M0" = 2 && "$M1" = 1 && "$M2" = 2 && "$R2" -gt 0 && "$LAST" = 2 ]] && r=ok || r=no
-    result "volume card: ring slider and ringer chip, chip follows" $r "modes $M0 -> $M1 -> $M2, ring $R2, card ringer $LAST"
+    # Straight after that drag, the chip goes on from Ring (never from the Vibrate it was drawn with).
+    A shell input tap $((CL + $(dp 63))) $((CT + $(dp 198))); sleep 1; M3=$(rmode)
+    ring_up
+    [[ "$M0" = 2 && "$M1" = 1 && "$M2" = 2 && "$R2" -gt 0 && "$LAST" = 2 && "$M3" = 1 ]] && r=ok || r=no
+    result "volume card: ring slider and ringer chip, chip follows" $r "modes $M0 -> $M1 -> $M2 -> $M3, ring $R2, card ringer $LAST, zen $(A shell settings get global zen_mode | tr -d '\r')"
   else
     result "volume card: ring slider and ringer chip, chip follows" no "card frame '$C'"
   fi
@@ -221,7 +240,7 @@ fi
 
 # ---- flip to silence ----------------------------------------------------------------
 A shell cmd notification allow_dnd com.gestura.app
-A shell settings put global zen_mode 0
+A shell cmd notification set_dnd off >/dev/null; A shell settings put global zen_mode 0
 on flip_on; home; sleep 1
 facedown; sleep 4
 Z1=$(A shell settings get global zen_mode | tr -d '\r')
@@ -286,6 +305,7 @@ A shell input keyevent KEYCODE_SLEEP; sleep 2; A shell input keyevent KEYCODE_WA
 fire CHOP; [[ $(ran FLASHLIGHT) = 0 ]] && r=ok || r=no
 result "motion gestures stay off on the lock screen unless allowed" $r "$(glog | grep action | tail -1)"
 pref motion_lock_screen
+home; torch_off
 
 # ---- island around the camera -------------------------------------------------------
 # A centred punch-hole like a Pixel's, so the island has a camera to grow from.
@@ -371,13 +391,19 @@ else
   read -r EL ET ER EB < <(itouch)
   [[ -n "${EB:-}" && $((EB - ET)) -gt $(dp 170) ]] && r=ok || r=no
   result "holding music opens the player card" $r "${EL:-?},${ET:-?},${ER:-?},${EB:-?}"
-  A shell input tap $(((EL + ER) / 2)) $((EB - $(dp 43))); sleep 0.8
+  # Pause is in the middle of the button row, above the volume row.
+  A shell input tap $(((EL + ER) / 2)) $((EB - $(dp 80))); sleep 0.8
   A shell input tap $((EL + (ER - EL) * 2 / 3)) $((ET + $(dp 120))); sleep 0.8
   L=$(A shell logcat -d -s Gestura:D | grep "debug media")
   echo "$L" | grep -q paused && r=ok || r=no
   result "the card's pause button pauses the music" $r "$L"
   echo "$L" | grep -q seek && r=ok || r=no
   result "tapping the seek bar seeks" $r "$L"
+  # A volume change made elsewhere (keys, another app) moves the music card's slider too.
+  A logcat -c; A shell cmd media_session volume --stream 3 --set 4 >/dev/null 2>&1; sleep 1.5
+  V=$(A logcat -d -s Gestura:D | grep -oE "island media volume 4/[0-9]+" | tail -1)
+  [[ -n "$V" ]] && r=ok || r=no
+  result "the music card's volume follows a change made elsewhere" $r "${V:-no refresh}"
 fi
 ibr --ez island_media false; home; sleep 6
 
@@ -466,7 +492,8 @@ else
   # How wide the pill is drawn on row Y of a raw screenshot: from just outside the touch frame
   # [L, R], inward to the first near-black pixel on each side.
   pillw() {
-    A exec-out "cat /sdcard/$1.raw" | python -c "
+    # Straight from adb: A() keeps output in a shell variable, which drops the image's zero bytes.
+    "$ADB" -s "$SERIAL" exec-out "cat /sdcard/$1.raw" | python -c "
 import sys
 d = sys.stdin.buffer.read(); y, l, r = $2, $3, $4
 w = int.from_bytes(d[0:4], 'little'); h = int.from_bytes(d[4:8], 'little'); off = len(d) - w * h * 4
@@ -611,8 +638,11 @@ PY
   A push tb_down.bin /data/local/tmp/tb_down.bin >/dev/null; A push tb_up.bin /data/local/tmp/tb_up.bin >/dev/null; rm -f tb_down.bin tb_up.bin
   A shell settings put secure enabled_accessibility_services "com.gestura.app/com.gestura.app.GesturaService:$TB"; sleep 6
   home; sleep 3
-  F=$(A shell "am broadcast -n com.gestura.app/.DebugPrefsReceiver --es island_gesture TAP >/dev/null; sleep 1.2; t() { cat /data/local/tmp/tb_down.bin > $TDEV; sleep 0.05; cat /data/local/tmp/tb_up.bin > $TDEV; }; t; sleep 1; t; sleep 0.08; t; sleep 2; dumpsys window | grep -oE 'mCurrentFocus=[^}]+' | head -1")
-  [[ "$F" == *deskclock* ]] && r=ok || r=no
+  F=$(A shell "am broadcast -n com.gestura.app/.DebugPrefsReceiver --es island_gesture TAP >/dev/null; sleep 1.2; t() { cat /data/local/tmp/tb_down.bin > $TDEV; sleep 0.05; cat /data/local/tmp/tb_up.bin > $TDEV; }; t; sleep 1; t; sleep 0.08; t;
+    for i in 1 2 3 4 5 6 7 8 9 10 11 12; do sleep 0.5; f=\$(dumpsys window | grep -oE 'mCurrentFocus=[^}]+' | head -1);
+      case \$f in *deskclock*|*calendar*) break;; esac; done; echo \$f")
+  # The clock widget's time opens Clock and its date opens Calendar: either is the widget's own view.
+  [[ "$F" == *deskclock* || "$F" == *calendar* ]] && r=ok || r=no
   result "TalkBack reaches into the widget card (focus, double tap opens it)" $r "$F"
   A shell settings put secure enabled_accessibility_services com.gestura.app/com.gestura.app.GesturaService; sleep 3
   pref island_widget_id --ei value -1; pref island_widget_pkg
