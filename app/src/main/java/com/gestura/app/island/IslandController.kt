@@ -381,6 +381,9 @@ class IslandController(private val service: GesturaService) {
         if (current === this) current = null
     }
 
+    /** Debug builds: a fake flashlight for the torch activity (the emulator has none); null for the real one. */
+    fun debugTorch(control: TorchControl?) = events.debugTorch(control)
+
     /** Debug builds: lets on-device tests act as if the island was touched. */
     fun debugGesture(g: IslandGesture) = gesture(g)
 
@@ -502,6 +505,6 @@ class IslandController(private val service: GesturaService) {
  * look-and-feel settings (fit, size, volume, widget…) don't.
  */
 fun restartsEvents(key: String?): Boolean =
-    key == null || key == GesturePrefs.ISLAND_ON || key.startsWith("island_ev_")
+    key == null || key == GesturePrefs.ISLAND_ON || key.startsWith("island_ev_") || key == GesturePrefs.ISLAND_LIVE_TORCH
 
 private fun RectF.toPixels(): Rect = Rect().also { round(it) }

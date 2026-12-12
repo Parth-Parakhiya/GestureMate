@@ -392,6 +392,28 @@ A shell input swipe $((${SL:-0} + 150)) $SY $((${SL:-0} + 20)) $SY 200; sleep 1
 result "with only music playing, a sideways swipe skips the track" $r "$(A logcat -d | grep -oE 'island SWIPE_LEFT -> [A-Z_]+' | tail -1)"
 ibr --ez island_media false; home
 
+# The flashlight as a live activity, with a fake flash (the emulator has none): its card's slider
+# sets the brightness as the finger drags, and its off button ends it.
+dp() { echo $(($1 * DENSITY / 160)); }
+A logcat -c
+ibr --ez island_torch true
+read -r QL QT QR QB < <(itouch)
+if [ -z "${QL:-}" ]; then
+  result "the flashlight shows on the island" no "no pill"
+else
+  A shell input tap $(((QL + QR) / 2)) $(((QT + QB) / 2)); sleep 1
+  read -r QL QT QR QB < <(itouch); QY=$((QB - $(dp 48)))
+  A shell input swipe $((QL + $(dp 57))) $QY $((QR - $(dp 76))) $QY 400; sleep 0.6
+  Q=$(A logcat -d | grep -oE "debug torch level [0-9]+" | tail -1)
+  [[ "$Q" == "debug torch level 5" ]] && r=ok || r=no
+  result "dragging the flashlight card's slider sets the brightness" $r "${Q:-no level set}, card $QL,$QT,$QR,$QB"
+  A shell input tap $((QR - $(dp 48))) $QY; sleep 1.5
+  O=$(A logcat -d | grep -c "debug torch off")
+  [[ "$O" -gt 0 && -z "$(itouch)" ]] && r=ok || r=no
+  result "the flashlight card's button turns it off and the island lets go" $r "off $O, touch '$(itouch)'"
+fi
+ibr --ez island_torch false; home
+
 pref island_peek_all --ez value true
 TAG=peek$RANDOM   # a new key each run: an unchanged repost rightly doesn't peek again
 # Post as the shell user: with adb running as root (for the volume key checks) Android rejects

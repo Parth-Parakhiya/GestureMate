@@ -55,6 +55,7 @@ class IslandEvents(private val context: Context, private val sink: IslandControl
     private var charging: IslandContent? = null
     private val torchSeen = mutableSetOf<String>()
     private val system = SystemEvents(context, sink)
+    private val torchLive = TorchActivity(context, sink)
 
     private fun on(key: String) = GesturePrefs.on(context, key)
 
@@ -75,9 +76,12 @@ class IslandEvents(private val context: Context, private val sink: IslandControl
 
     private val torch = object : CameraManager.TorchCallback() {
         override fun onTorchModeChanged(cameraId: String, enabled: Boolean) {
+            if (torchLive.drives(cameraId)) torchLive.update(enabled)
             // The first call per camera just reports the current state.
             if (torchSeen.add(cameraId)) return
             if (!on(GesturePrefs.ISLAND_EV_TORCH)) return
+            // While the flashlight is a live activity, the activity says it's on; "off" still shows.
+            if (enabled && torchLive.enabled()) return
             sink.postUnlessShowing(
                 IslandAlert(
                     "torch",
@@ -89,7 +93,14 @@ class IslandEvents(private val context: Context, private val sink: IslandControl
                 ),
             )
         }
+
+        override fun onTorchStrengthLevelChanged(cameraId: String, newStrengthLevel: Int) {
+            if (torchLive.drives(cameraId)) torchLive.update(true, newStrengthLevel)
+        }
     }
+
+    /** Debug builds: see [TorchActivity.debug]. */
+    fun debugTorch(control: TorchControl?) = torchLive.debug(control)
 
     fun start() {
         if (running) return
@@ -120,6 +131,8 @@ class IslandEvents(private val context: Context, private val sink: IslandControl
         runCatching { context.unregisterReceiver(receiver) }
         runCatching { audio.unregisterAudioDeviceCallback(devices) }
         runCatching { camera.unregisterTorchCallback(torch) }
+        // Starting again, the torch callback reports the current state and brings it back if still on.
+        torchLive.hide()
         system.stop()
     }
 

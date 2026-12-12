@@ -65,7 +65,7 @@ class Torch(context: Context) {
     }
 
     companion object {
-        private fun findCamera(cameras: CameraManager): String? = runCatching {
+        internal fun findCamera(cameras: CameraManager): String? = runCatching {
             cameras.cameraIdList.firstOrNull { id ->
                 val c = cameras.getCameraCharacteristics(id)
                 c.get(CameraCharacteristics.FLASH_INFO_AVAILABLE) == true &&
@@ -73,7 +73,7 @@ class Torch(context: Context) {
             }
         }.getOrNull()
 
-        private fun maxLevel(cameras: CameraManager, id: String?): Int {
+        internal fun maxLevel(cameras: CameraManager, id: String?): Int {
             if (id == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return 1
             return runCatching {
                 cameras.getCameraCharacteristics(id).get(CameraCharacteristics.FLASH_INFO_STRENGTH_MAXIMUM_LEVEL)

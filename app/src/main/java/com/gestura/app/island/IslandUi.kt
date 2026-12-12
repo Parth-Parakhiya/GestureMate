@@ -57,6 +57,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Bolt
+import androidx.compose.material.icons.rounded.FlashlightOff
+import androidx.compose.material.icons.rounded.FlashlightOn
+import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.CircularProgressIndicator
@@ -94,6 +97,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
@@ -101,6 +105,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import com.gestura.app.R
 import kotlin.math.PI
 import kotlin.math.max
 import kotlin.math.roundToInt
@@ -180,6 +185,7 @@ private fun compactOf(c: IslandContent, activity: Boolean): Compact {
             Compact(null, Trailing.Words(short ?: l.fraction?.let { "${(it * 100).roundToInt()}%" } ?: text, true))
         is LiveDetail.Charging -> Compact(null, Trailing.Words(text, true))
         is LiveDetail.Volume -> Compact(null, Trailing.Level(l.fraction, l.set))
+        is LiveDetail.Torch -> Compact(null, Trailing.Words(short ?: text, true))
         null -> when {
             activity -> Compact(null, Trailing.Words(short ?: text, false))
             c.detail != null -> Compact(text, Trailing.Words(c.detail.oneLine(), c.image == null))
@@ -636,6 +642,7 @@ private fun ExpandedContent(c: IslandContent, key: String, band: Dp, input: Isla
         when (val l = c.live) {
             is LiveDetail.Media -> MediaCard(c, l, key, input)
             is LiveDetail.Charging -> ChargingCard(l)
+            is LiveDetail.Torch -> TorchCard(c, l, key, input)
             else -> GeneralCard(c, l, key, input)
         }
     }
@@ -725,6 +732,86 @@ private fun ColumnScope.GeneralCard(c: IslandContent, l: LiveDetail?, key: Strin
         Spacer(Modifier.weight(1f))
         ActionRow(c, l, key, input)
         Spacer(Modifier.height(14.dp))
+    }
+}
+
+/** The flashlight: its brightness on a thick slider that follows the finger, and a button to turn it off. */
+@Composable
+private fun TorchCard(c: IslandContent, t: LiveDetail.Torch, key: String, input: IslandInput) {
+    val scheme = MaterialTheme.colorScheme
+    val type = MaterialTheme.typography
+    val warm = c.readableAccent(scheme.primary)
+    val sliderId = "$key:torch"
+    val dragging = input.seeking?.takeIf { it.first == sliderId }?.second
+    val percent = (dragging ?: t.level)?.let { torchPercent(torchLevel(it, t.max), t.max) }
+    Row(
+        Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Icons.Rounded.FlashlightOn, contentDescription = null, tint = warm, modifier = Modifier.size(22.dp))
+        Spacer(Modifier.width(10.dp))
+        Text(c.text, style = type.titleMedium, color = scheme.onSurface, maxLines = 1, modifier = Modifier.weight(1f))
+        Text(
+            percent?.let { stringResource(R.string.island_torch_level, it) } ?: c.short.orEmpty(),
+            style = type.titleMedium.merge(Tabular),
+            color = warm,
+        )
+    }
+    Spacer(Modifier.height(12.dp))
+    Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
+        val set = t.set
+        val level = t.level
+        if (set != null && level != null) {
+            TorchSlider(sliderId, level, set, warm, input, Modifier.weight(1f).height(56.dp))
+        } else {
+            // A flash that only turns on and off: its state, and the button.
+            Box(
+                Modifier.weight(1f).height(56.dp).clip(RoundedCornerShape(28.dp)).background(warm.copy(alpha = 0.22f)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(c.short.orEmpty(), style = type.titleMedium, color = warm)
+            }
+        }
+        Spacer(Modifier.width(12.dp))
+        CardButton(
+            "$key:off",
+            IslandAction(stringResource(R.string.island_torch_turn_off), Icons.Rounded.FlashlightOff) { t.off() },
+            input,
+            Modifier.size(56.dp),
+            container = scheme.surfaceContainerHighest,
+            content = scheme.onSurface,
+            iconOnly = true,
+        )
+    }
+}
+
+/** A thick rounded slider, filled from the left; the flash follows the finger as it drags. */
+@Composable
+private fun TorchSlider(id: String, level: Float, set: (Float) -> Unit, color: Color, input: IslandInput, modifier: Modifier) {
+    val setNow by rememberUpdatedState(set)
+    DisposableEffect(id) { onDispose { input.targets.remove(id) } }
+    val dragging = input.seeking?.takeIf { it.first == id }?.second
+    val shown by animateFloatAsState(dragging ?: level, spring(stiffness = 1500f), label = "torch")
+    Box(
+        modifier
+            .clip(RoundedCornerShape(28.dp))
+            .onGloballyPositioned { coords -> input.targets.set(HitTargets.Seek(id, coords.box(), live = true) { f -> setNow(f) }) },
+    ) {
+        Canvas(Modifier.fillMaxSize()) {
+            drawRect(color.copy(alpha = 0.22f))
+            val w = max(size.height, size.width * shown)
+            drawRoundRect(
+                color,
+                size = androidx.compose.ui.geometry.Size(w, size.height),
+                cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.height / 2),
+            )
+        }
+        Icon(
+            Icons.Rounded.LightMode,
+            contentDescription = null,
+            tint = Color.Black.copy(alpha = 0.72f),
+            modifier = Modifier.align(Alignment.CenterStart).padding(start = 18.dp).size(20.dp),
+        )
     }
 }
 

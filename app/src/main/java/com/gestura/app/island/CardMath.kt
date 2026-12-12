@@ -15,6 +15,7 @@ fun cardBodyDp(c: IslandContent): Int {
     val body = when (c.live) {
         is LiveDetail.Media -> 176
         is LiveDetail.Charging -> 120
+        is LiveDetail.Torch -> 116
         null -> if (c.detail != null) 96 else 80
         else -> 88
     }

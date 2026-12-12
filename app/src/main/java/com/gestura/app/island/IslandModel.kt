@@ -5,7 +5,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 
 /** Live activities, most important first: the first one present takes the island. */
-enum class IslandPriority { CALL_INCOMING, CALL, TIMER, NAVIGATION, LIVE, MEDIA, CHARGING }
+enum class IslandPriority { CALL_INCOMING, CALL, TIMER, NAVIGATION, TORCH, LIVE, MEDIA, CHARGING }
 
 /** A button on an expanded card. */
 class IslandAction(val label: String, val icon: ImageVector?, val run: () -> Unit)
@@ -39,6 +39,12 @@ sealed interface LiveDetail {
 
     data class Charging(val level: Int, val watts: Double?, val volts: Double?, val celsius: Double?, val fullIn: String?) :
         LiveDetail
+
+    /**
+     * The flashlight is on. [level] is the slider's place (0..1) among [max] brightness steps, null
+     * when the flash only turns on and off; [set] moves it while the slider is dragged.
+     */
+    data class Torch(val level: Float?, val max: Int, val set: ((Float) -> Unit)?, val off: () -> Unit) : LiveDetail
 
     /** Media volume, 0..1; [set] moves it while the level bar is dragged. */
     data class Volume(val fraction: Float, val set: (Float) -> Unit) : LiveDetail

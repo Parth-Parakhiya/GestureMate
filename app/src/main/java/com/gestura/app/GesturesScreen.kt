@@ -918,6 +918,8 @@ private fun IslandOptions(status: AppStatus) {
         PrefSwitch(stringResource(R.string.island_live_timers), null, GesturePrefs.ISLAND_LIVE_TIMERS, enabled = access)
         PrefSwitch(stringResource(R.string.island_live_nav), null, GesturePrefs.ISLAND_LIVE_NAV, enabled = access)
         PrefSwitch(stringResource(R.string.island_live_updates), stringResource(R.string.island_live_updates_sub), GesturePrefs.ISLAND_LIVE_UPDATES, enabled = access)
+        // The flashlight needs no notification access: the island sees it directly.
+        PrefSwitch(stringResource(R.string.island_live_torch), stringResource(R.string.island_live_torch_sub), GesturePrefs.ISLAND_LIVE_TORCH)
         val timeout = prefInt(GesturePrefs.ISLAND_MEDIA_TIMEOUT_S)
         OptionsRow(
             stringResource(R.string.island_media_timeout),

@@ -140,6 +140,7 @@ object GesturePrefs {
     const val ISLAND_LIVE_TIMERS = "island_live_timers"
     const val ISLAND_LIVE_NAV = "island_live_nav"
     const val ISLAND_LIVE_UPDATES = "island_live_updates"
+    const val ISLAND_LIVE_TORCH = "island_live_torch"
     const val ISLAND_PEEKS = "island_peeks"
     /** On (default): every notification peeks. Off: only ones that don't already pop up on their own. */
     const val ISLAND_PEEK_ALL = "island_peek_all"
@@ -231,7 +232,7 @@ object GesturePrefs {
         ISLAND_LOCK_SCREEN, ISLAND_ACTIONS, ISLAND_HAPTICS,
         ISLAND_EV_CHARGING, ISLAND_EV_BATTERY, ISLAND_EV_HEADPHONES,
         ISLAND_EV_RINGER, ISLAND_EV_DND, ISLAND_EV_TORCH,
-        ISLAND_LIVE_MEDIA, ISLAND_LIVE_CALLS, ISLAND_LIVE_TIMERS, ISLAND_LIVE_NAV, ISLAND_LIVE_UPDATES,
+        ISLAND_LIVE_MEDIA, ISLAND_LIVE_CALLS, ISLAND_LIVE_TIMERS, ISLAND_LIVE_NAV, ISLAND_LIVE_UPDATES, ISLAND_LIVE_TORCH,
         ISLAND_PEEKS, ISLAND_PEEK_ALL, ISLAND_KEEP_CHARGING,
         ISLAND_EV_AIRPLANE, ISLAND_EV_VPN, ISLAND_EV_ROTATE, ISLAND_EV_DARK -> true
         else -> false

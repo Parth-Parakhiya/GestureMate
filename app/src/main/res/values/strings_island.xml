@@ -68,4 +68,9 @@
     <string name="island_volume_cast">Cast volume %1$d%%</string>
     <string name="island_next">Next activity</string>
     <string name="island_previous">Previous activity</string>
+    <string name="island_live_torch">Flashlight</string>
+    <string name="island_live_torch_sub">While it is on, set its brightness or turn it off from the island</string>
+    <string name="island_torch_turn_off">Turn off</string>
+    <string name="island_torch_level">%1$d%%</string>
+    <string name="island_torch_on_short">On</string>
 </resources>

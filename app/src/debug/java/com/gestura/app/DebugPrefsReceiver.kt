@@ -117,6 +117,12 @@ class DebugPrefsReceiver : BroadcastReceiver() {
             timer(context(), intent.getBooleanExtra("island_timer", false))
             return true
         }
+        if (intent.hasExtra("island_torch")) {
+            // A fake flash with 5 steps, starting at 3: the emulator has no flashlight.
+            c?.debugTorch(if (intent.getBooleanExtra("island_torch", false)) FakeTorch() else null)
+            Log.d("Gestura", "debug torch ${intent.getBooleanExtra("island_torch", false)} (controller=${c != null})")
+            return true
+        }
         if (intent.hasExtra("island_live")) {
             // --es island_live "<title>" [--es island_live_short "5 min"]; an empty title ends it.
             live(context(), intent.getStringExtra("island_live").orEmpty(), intent.getStringExtra("island_live_short"))
@@ -162,6 +168,20 @@ class DebugPrefsReceiver : BroadcastReceiver() {
             .setShowWhen(true)
             .build()
         nm.notify(TIMER_ID, n)
+    }
+
+    /** A flashlight that only logs what the island asks of it. */
+    private class FakeTorch : com.gestura.app.island.TorchControl {
+        private var level = 3
+        override val maxLevel = 5
+        override fun level() = level
+        override fun setLevel(level: Int) {
+            this.level = level
+            Log.d("Gestura", "debug torch level $level")
+        }
+        override fun off() {
+            Log.d("Gestura", "debug torch off")
+        }
     }
 
     /** An ongoing notification with a progress bar, like a delivery or a download: a live activity. */
