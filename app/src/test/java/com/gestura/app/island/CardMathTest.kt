@@ -39,6 +39,18 @@ class CardMathTest {
     }
 
     @Test
+    fun musicCardGrowsForVolumeAndOutput() {
+        val base = LiveDetail.Media("Song", "Artist", null, null, true, 0, 1f, 0, 1000, null)
+        val plain = IslandContent(null, "Song", live = base)
+        val volume = IslandContent(null, "Song", live = base.copy(volume = VolumeLevel(0.5f, remote = false) {}))
+        val both = IslandContent(null, "Song", live = base.copy(volume = VolumeLevel(0.5f, remote = false) {}, output = "Pixel Buds"))
+        assertTrue(cardBodyDp(volume) > cardBodyDp(plain))
+        assertTrue(cardBodyDp(both) > cardBodyDp(volume))
+        assertTrue(cardBodyDp(both) <= MAX_CARD_BODY_DP)
+        assertEquals(232, MAX_CARD_BODY_DP)
+    }
+
+    @Test
     fun cardsFitTheWindowAndGrowForButtons() {
         val media = IslandContent(null, "Song", live = LiveDetail.Media("Song", "Artist", null, null, true, 0, 1f, 0, 1000, null))
         val plain = IslandContent(null, "Timer", live = LiveDetail.Clock(LiveKind.TIMER, 0, true))

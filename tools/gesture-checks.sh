@@ -394,7 +394,6 @@ ibr --ez island_media false; home
 
 # The flashlight as a live activity, with a fake flash (the emulator has none): its card's slider
 # sets the brightness as the finger drags, and its off button ends it.
-dp() { echo $(($1 * DENSITY / 160)); }
 A logcat -c
 ibr --ez island_torch true
 read -r QL QT QR QB < <(itouch)
@@ -434,6 +433,28 @@ N=$(A logcat -d | grep -oE "island nav distance=true instruction=true arrive=tru
 [[ -n "$N" && -n "$(itouch)" ]] && r=ok || r=no
 result "navigation drawn in an app's own view is read too" $r "${N:-$(A logcat -d | grep -oE 'island nav [a-z=]+.*' | tail -1)}"
 ibr --es island_nav "''"; home
+
+# The music card: its volume row sets media volume as it is dragged, and the app's own buttons work.
+A shell cmd media_session volume --stream 3 --set 5 >/dev/null 2>&1
+A logcat -c
+ibr --ez island_media true; sleep 1
+read -r UL UT UR UB < <(itouch)
+A shell input tap $(((${UL:-0} + ${UR:-0}) / 2)) $(((${UT:-0} + ${UB:-0}) / 2)); sleep 1
+read -r UL UT UR UB < <(itouch)
+if [ -z "${UB:-}" ]; then
+  result "the music card opens" no "no card"
+else
+  UY=$((UB - $(dp 32)))
+  A shell input swipe $((UL + $(dp 76))) $UY $((UR - $(dp 38))) $UY 400; sleep 0.5
+  V=$(A shell cmd media_session volume --stream 3 --get 2>&1 | grep -oE "volume is [0-9]+ in range \[[0-9]+\.\.[0-9]+\]" | tail -1)
+  [[ "$V" =~ volume\ is\ ([0-9]+)\ in\ range\ \[[0-9]+\.\.([0-9]+)\] && "${BASH_REMATCH[1]}" = "${BASH_REMATCH[2]}" ]] && r=ok || r=no
+  result "dragging the music card's volume row sets media volume" $r "${V:-no volume}, card $UL,$UT,$UR,$UB"
+  A shell input tap $((UL + $(dp 38))) $((UB - $(dp 80))); sleep 0.6
+  [[ "$(A logcat -d | grep -c 'debug media custom like')" -gt 0 ]] && r=ok || r=no
+  result "the music app's own button (like) on the card works" $r "$(A logcat -d | grep -oE 'debug media custom [a-z]+' | tail -1)"
+fi
+A shell cmd media_session volume --stream 3 --set 5 >/dev/null 2>&1
+ibr --ez island_media false; home
 
 pref island_peek_all --ez value true
 TAG=peek$RANDOM   # a new key each run: an unchanged repost rightly doesn't peek again

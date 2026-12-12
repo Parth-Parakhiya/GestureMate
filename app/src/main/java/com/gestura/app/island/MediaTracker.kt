@@ -2,10 +2,13 @@ package com.gestura.app.island
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.media.AudioDeviceInfo
+import android.media.AudioManager
 import android.media.MediaMetadata
 import android.media.session.MediaController
 import android.media.session.MediaSessionManager
 import android.media.session.PlaybackState
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
@@ -15,11 +18,13 @@ import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.SkipPrevious
+import androidx.compose.ui.graphics.ImageBitmap
 import com.gestura.app.R
 import com.gestura.app.RemoteVolume
 import com.gestura.app.VolumeKind
 import com.gestura.app.volumeKind
 import com.gestura.app.island.IslandImages.image
+import kotlin.math.roundToInt
 
 /**
  * Follows the phone's media sessions (needs notification access) and keeps one MEDIA activity
@@ -38,6 +43,7 @@ class MediaTracker(
     }
 
     private val manager = context.getSystemService(MediaSessionManager::class.java)
+    private val audio = context.getSystemService(AudioManager::class.java)
     private val handler = Handler(Looper.getMainLooper())
     private val tracked = LinkedHashMap<String, Tracked>()
     private var nextId = 0
@@ -163,7 +169,13 @@ class MediaTracker(
         val duration = meta?.getLong(MediaMetadata.METADATA_KEY_DURATION) ?: 0L
         val actions = state?.actions ?: 0L
         val controls = c.transportControls
+        // The app's own buttons (like, shuffle, repeat…), up to two, either side of the transport controls.
+        val custom = state?.customActions.orEmpty().mapNotNull { ca ->
+            val icon = customIcon(c.packageName, ca.icon) ?: return@mapNotNull null
+            IslandAction(ca.name.toString(), null, icon) { runCatching { controls.sendCustomAction(ca, ca.extras) } }
+        }.take(2)
         val buttons = buildList {
+            custom.getOrNull(0)?.let(::add)
             if (actions and PlaybackState.ACTION_SKIP_TO_PREVIOUS != 0L) {
                 add(IslandAction(context.getString(R.string.island_media_previous), Icons.Rounded.SkipPrevious) { controls.skipToPrevious() })
             }
@@ -175,6 +187,7 @@ class MediaTracker(
             if (actions and PlaybackState.ACTION_SKIP_TO_NEXT != 0L) {
                 add(IslandAction(context.getString(R.string.island_media_next), Icons.Rounded.SkipNext) { controls.skipToNext() })
             }
+            custom.getOrNull(1)?.let(::add)
         }
         val seek: ((Long) -> Unit)? =
             if (duration > 0 && actions and PlaybackState.ACTION_SEEK_TO != 0L) { ms -> controls.seekTo(ms) } else null
@@ -197,6 +210,8 @@ class MediaTracker(
             duration = duration,
             seek = seek,
             skip = skip,
+            volume = volumeLevel(c),
+            output = outputName(c),
         )
         val content = IslandContent(
             icon = Icons.Rounded.MusicNote,
@@ -209,6 +224,49 @@ class MediaTracker(
             actions = buttons,
         )
         return IslandActivity("media", IslandPriority.MEDIA, t.changedAt, content, c.sessionActivity)
+    }
+
+    /** The session's volume: its own when it plays elsewhere and lets us set it, else the phone's media volume. */
+    private fun volumeLevel(c: MediaController): VolumeLevel? {
+        val info = runCatching { c.playbackInfo }.getOrNull()
+        if (info != null && info.playbackType == MediaController.PlaybackInfo.PLAYBACK_TYPE_REMOTE) {
+            if (volumeKind(info.playbackType, info.volumeControl) != VolumeKind.REMOTE) return null
+            val max = info.maxVolume.coerceAtLeast(1)
+            return VolumeLevel(info.currentVolume.toFloat() / max, remote = true) { f ->
+                runCatching { c.setVolumeTo((f * max).roundToInt(), 0) }
+            }
+        }
+        val min = runCatching { audio.getStreamMinVolume(AudioManager.STREAM_MUSIC) }.getOrDefault(0)
+        val max = runCatching { audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC) }.getOrDefault(0)
+        if (max <= min) return null
+        val now = runCatching { audio.getStreamVolume(AudioManager.STREAM_MUSIC) }.getOrDefault(min)
+        return VolumeLevel((now - min).toFloat() / (max - min), remote = false) { f ->
+            runCatching { audio.setStreamVolume(AudioManager.STREAM_MUSIC, min + (f * (max - min)).roundToInt(), 0) }
+        }
+    }
+
+    /** Where media plays, when it isn't the phone's own speaker: headphones, a car, a speaker. */
+    private fun outputName(c: MediaController): String? {
+        val info = runCatching { c.playbackInfo }.getOrNull()
+        if (info?.playbackType == MediaController.PlaybackInfo.PLAYBACK_TYPE_REMOTE) return null
+        val outputs = runCatching { audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS).toList() }.getOrNull().orEmpty()
+        // Media goes to the most recently connected of these, as Android routes it.
+        val device = outputs.lastOrNull { it.type in EXTERNAL_OUTPUTS } ?: return null
+        return device.productName?.toString()?.trim()?.takeIf { it.isNotEmpty() && it != Build.MODEL }
+    }
+
+    private val customIcons = HashMap<Pair<String, Int>, ImageBitmap?>()
+
+    /** A custom action's icon, from the app's own resources, once per icon. */
+    private fun customIcon(pkg: String, res: Int): ImageBitmap? = customIcons.getOrPut(pkg to res) {
+        runCatching {
+            val d = context.packageManager.getResourcesForApplication(pkg).getDrawable(res, null)
+            val size = IslandImages.px(context, 24)
+            val b = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+            d.setBounds(0, 0, size, size)
+            d.draw(android.graphics.Canvas(b))
+            b.image()
+        }.getOrNull()
     }
 
     private fun loadArt(meta: MediaMetadata?) {
@@ -235,3 +293,14 @@ class MediaTracker(
         else -> false
     }
 }
+
+/** Outputs other than the phone's own speaker that media plays through when connected. */
+private val EXTERNAL_OUTPUTS = setOf(
+    AudioDeviceInfo.TYPE_BLUETOOTH_A2DP,
+    AudioDeviceInfo.TYPE_BLE_HEADSET,
+    AudioDeviceInfo.TYPE_BLE_SPEAKER,
+    AudioDeviceInfo.TYPE_WIRED_HEADPHONES,
+    AudioDeviceInfo.TYPE_WIRED_HEADSET,
+    AudioDeviceInfo.TYPE_USB_HEADSET,
+    AudioDeviceInfo.TYPE_HEARING_AID,
+)

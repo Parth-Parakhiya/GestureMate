@@ -57,11 +57,15 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Bolt
+import androidx.compose.material.icons.rounded.Cast
+import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.FlashlightOff
 import androidx.compose.material.icons.rounded.FlashlightOn
 import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.automirrored.rounded.VolumeDown
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearWavyProgressIndicator
@@ -84,6 +88,7 @@ import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
@@ -904,6 +909,19 @@ private fun MediaCard(c: IslandContent, m: LiveDetail.Media, key: String, input:
         Column(Modifier.weight(1f)) {
             Text(m.title, style = type.titleMedium, color = Color.White, maxLines = 1, modifier = Modifier.basicMarquee())
             m.artist?.let { Text(it, style = type.bodyMedium, color = Color.White.copy(alpha = 0.75f), maxLines = 1, overflow = TextOverflow.Ellipsis) }
+            m.output?.let {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Rounded.Headphones, contentDescription = null, tint = accent, modifier = Modifier.size(14.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text(
+                        stringResource(R.string.island_media_playing_on, it),
+                        style = type.labelMedium,
+                        color = accent,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
         }
         Bars(m.playing, accent, Modifier.size(BARS_WIDTH, 16.dp))
     }
@@ -958,7 +976,8 @@ private fun MediaCard(c: IslandContent, m: LiveDetail.Media, key: String, input:
     Spacer(Modifier.height(10.dp))
     Row(
         Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterHorizontally),
+        // Five buttons (with the app's own two) sit closer together.
+        horizontalArrangement = Arrangement.spacedBy(if (c.actions.size > 3) 12.dp else 20.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         c.actions.forEachIndexed { i, a ->
@@ -972,6 +991,47 @@ private fun MediaCard(c: IslandContent, m: LiveDetail.Media, key: String, input:
                 iconOnly = true,
             )
         }
+    }
+
+    m.volume?.let { v ->
+        Spacer(Modifier.height(12.dp))
+        Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(
+                if (v.remote) Icons.Rounded.Cast else Icons.AutoMirrored.Rounded.VolumeDown,
+                contentDescription = null,
+                tint = Color.White.copy(alpha = 0.75f),
+                modifier = Modifier.size(18.dp),
+            )
+            Spacer(Modifier.width(10.dp))
+            VolumeSlider("$key:volume", v, accent, input, Modifier.weight(1f).height(24.dp))
+            Spacer(Modifier.width(10.dp))
+            Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = null, tint = Color.White.copy(alpha = 0.75f), modifier = Modifier.size(18.dp))
+        }
+    }
+}
+
+/** The music card's volume: a slider that sets it as the finger drags, and stays where it was let go. */
+@Composable
+private fun VolumeSlider(id: String, v: VolumeLevel, color: Color, input: IslandInput, modifier: Modifier) {
+    val set by rememberUpdatedState(v.set)
+    // Until the player reports the new volume, show where the finger left it.
+    var left by remember(v.fraction) { mutableStateOf<Float?>(null) }
+    DisposableEffect(id) { onDispose { input.targets.remove(id) } }
+    val dragging = input.seeking?.takeIf { it.first == id }?.second
+    LaunchedEffect(dragging) { if (dragging != null) left = dragging }
+    val shown by animateFloatAsState(dragging ?: left ?: v.fraction, spring(stiffness = 1500f), label = "volume")
+    Canvas(
+        modifier.onGloballyPositioned { coords ->
+            input.targets.set(HitTargets.Seek(id, coords.box(), live = true) { f -> set(f) })
+        },
+    ) {
+        val bh = 6.dp.toPx()
+        val top = (size.height - bh) / 2
+        val r = androidx.compose.ui.geometry.CornerRadius(bh / 2)
+        drawRoundRect(Color.White.copy(alpha = 0.22f), topLeft = Offset(0f, top), size = androidx.compose.ui.geometry.Size(size.width, bh), cornerRadius = r)
+        val w = (size.width * shown).coerceAtLeast(if (shown > 0f) bh else 0f)
+        if (w > 0f) drawRoundRect(color, topLeft = Offset(0f, top), size = androidx.compose.ui.geometry.Size(w, bh), cornerRadius = r)
+        drawCircle(Color.White, radius = 8.dp.toPx(), center = Offset(w.coerceIn(8.dp.toPx(), size.width - 8.dp.toPx()), size.height / 2))
     }
 }
 
@@ -1103,8 +1163,12 @@ private fun CardButton(
         contentAlignment = Alignment.Center,
     ) {
         val icon: ImageVector? = action.icon
+        val image = action.image
         if (icon != null && iconOnly) {
             Icon(icon, contentDescription = action.label, tint = content, modifier = Modifier.size(24.dp))
+        } else if (image != null && iconOnly) {
+            // An app's own icon, in the card's colour like the rest.
+            Image(image, contentDescription = action.label, colorFilter = ColorFilter.tint(content), modifier = Modifier.size(22.dp))
         } else {
             Text(action.label, style = MaterialTheme.typography.labelLarge, color = content, maxLines = 1)
         }

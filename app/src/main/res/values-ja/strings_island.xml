@@ -74,4 +74,5 @@
     <string name="island_torch_level">%1$d%%</string>
     <string name="island_torch_on_short">オン</string>
     <string name="island_nav_arrive">%1$s 到着</string>
+    <string name="island_media_playing_on">%1$s で再生中</string>
 </resources>

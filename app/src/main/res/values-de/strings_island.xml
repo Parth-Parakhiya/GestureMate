@@ -74,4 +74,5 @@
     <string name="island_torch_level">%1$d %%</string>
     <string name="island_torch_on_short">An</string>
     <string name="island_nav_arrive">Ankunft %1$s</string>
+    <string name="island_media_playing_on">Wiedergabe auf %1$s</string>
 </resources>

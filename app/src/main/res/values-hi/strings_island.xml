@@ -74,4 +74,5 @@
     <string name="island_torch_level">%1$d%%</string>
     <string name="island_torch_on_short">चालू</string>
     <string name="island_nav_arrive">पहुँचने का समय %1$s</string>
+    <string name="island_media_playing_on">%1$s पर चल रहा है</string>
 </resources>

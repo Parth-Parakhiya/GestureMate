@@ -7,8 +7,11 @@ import androidx.compose.ui.graphics.vector.ImageVector
 /** Live activities, most important first: the first one present takes the island. */
 enum class IslandPriority { CALL_INCOMING, CALL, TIMER, NAVIGATION, TORCH, LIVE, MEDIA, CHARGING }
 
-/** A button on an expanded card. */
-class IslandAction(val label: String, val icon: ImageVector?, val run: () -> Unit)
+/** A button on an expanded card; [image] is an app's own icon for it (a music app's like or shuffle). */
+class IslandAction(val label: String, val icon: ImageVector?, val image: ImageBitmap? = null, val run: () -> Unit)
+
+/** A volume the card can set: media on this phone, or a session's own on another device ([remote], Cast). */
+class VolumeLevel(val fraction: Float, val remote: Boolean, val set: (Float) -> Unit)
 
 /** The richer card an activity or peek draws when it knows what it is. */
 sealed interface LiveDetail {
@@ -26,6 +29,10 @@ sealed interface LiveDetail {
         val seek: ((Long) -> Unit)?,
         /** Skips to the next (true) or previous (false) track; null when the player can't. */
         val skip: ((Boolean) -> Unit)? = null,
+        /** Its volume, for the card's slider; null when it can't be set. */
+        val volume: VolumeLevel? = null,
+        /** Where it plays when that isn't the phone's speaker ("Pixel Buds"). */
+        val output: String? = null,
     ) : LiveDetail
 
     /** Timer, stopwatch or recorder. [base] is wall-clock time (counts up from it, or down to it). */

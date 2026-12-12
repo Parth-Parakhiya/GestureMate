@@ -5,15 +5,17 @@ import kotlin.math.max
 import kotlin.math.min
 
 /** The tallest an expanded card's body (below the camera band) gets; the window is sized for it. */
-const val MAX_CARD_BODY_DP = 184
+const val MAX_CARD_BODY_DP = 232
 
 private const val BUTTON_ROW_DP = 56
+private const val MEDIA_VOLUME_DP = 36
+private const val MEDIA_OUTPUT_DP = 18
 
 /** How tall [c]'s expanded card body is, in dp. */
 fun cardBodyDp(c: IslandContent): Int {
     val buttons = if (c.actions.isNotEmpty() && c.live !is LiveDetail.Media) BUTTON_ROW_DP else 0
     val body = when (c.live) {
-        is LiveDetail.Media -> 176
+        is LiveDetail.Media -> 176 + (if (c.live.volume != null) MEDIA_VOLUME_DP else 0) + (if (c.live.output != null) MEDIA_OUTPUT_DP else 0)
         is LiveDetail.Charging -> 120
         is LiveDetail.Torch -> 116
         is LiveDetail.Navigation -> 112

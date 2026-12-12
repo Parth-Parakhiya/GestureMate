@@ -258,6 +258,9 @@ class DebugPrefsReceiver : BroadcastReceiver() {
                     PlaybackState.ACTION_SKIP_TO_NEXT or PlaybackState.ACTION_SKIP_TO_PREVIOUS or PlaybackState.ACTION_SEEK_TO,
             )
             .setState(if (playing) PlaybackState.STATE_PLAYING else PlaybackState.STATE_PAUSED, position, 1f, SystemClock.elapsedRealtime())
+            // A music app's own buttons, as players add them (like, shuffle).
+            .addCustomAction("like", "Like", android.R.drawable.star_big_off)
+            .addCustomAction("shuffle", "Shuffle", android.R.drawable.ic_menu_rotate)
             .build()
         s.setMetadata(
             MediaMetadata.Builder()
@@ -280,6 +283,7 @@ class DebugPrefsReceiver : BroadcastReceiver() {
             }
             override fun onSkipToNext() = Log.d("Gestura", "debug media next").let { }
             override fun onSkipToPrevious() = Log.d("Gestura", "debug media previous").let { }
+            override fun onCustomAction(action: String, extras: android.os.Bundle?) = Log.d("Gestura", "debug media custom $action").let { }
         })
         if (remote) {
             s.setPlaybackToRemote(object : VolumeProvider(VOLUME_CONTROL_ABSOLUTE, 20, 10) {
