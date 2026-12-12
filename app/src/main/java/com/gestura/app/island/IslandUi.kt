@@ -213,7 +213,7 @@ private fun clockText(base: Long, countDown: Boolean, now: Long): String {
     return formatClock(if (countDown && ms > 0) ms + 999 else ms)
 }
 
-private val Tabular = TextStyle(fontFeatureSettings = "tnum")
+internal val Tabular = TextStyle(fontFeatureSettings = "tnum")
 
 /**
  * The island, drawn in a full-width window whose top-left is the screen's top-left. The pill's
@@ -345,11 +345,23 @@ internal fun IslandUi(view: IslandState.View, geo: IslandGeometry, input: Island
             label = "follow",
         )
 
+        // A finger on the closed pill squeezes it a little; it springs back on release.
+        val held = pressScale(input.held, mode is Mode.Compact)
+        val squeeze by animateFloatAsState(
+            held,
+            if (held < 1f) spring(stiffness = 1400f) else spring(dampingRatio = 0.45f, stiffness = 600f),
+            label = "squeeze",
+        )
+
         val scheme = MaterialTheme.colorScheme
         Box(
             Modifier
                 .offset { IntOffset(aLeft, aTop) }
                 .size(with(density) { aWidth.toDp() }, with(density) { aHeight.toDp() })
+                .graphicsLayer {
+                    scaleX = squeeze
+                    scaleY = squeeze
+                }
                 .clip(RoundedCornerShape(with(density) { aRadius.toDp() }))
                 .background(aCard),
         ) {
@@ -479,7 +491,7 @@ private fun PageDots(count: Int, index: Int) {
 private fun IslandContent.accentColor(fallback: Color): Color = accent?.let { Color(it) } ?: fallback
 
 /** The accent, unless it is too dark to read on black (album art can be). */
-private fun IslandContent.readableAccent(fallback: Color): Color =
+internal fun IslandContent.readableAccent(fallback: Color): Color =
     accent?.let { Color(it) }?.takeIf { it.luminance() > 0.12f } ?: fallback
 
 /** The expanded card's colour: from the album art, green for charging, the app's colour, else the theme. */
@@ -489,15 +501,15 @@ private fun cardColor(c: IslandContent, fallback: Color): Color = when (val l = 
     else -> c.accent?.let { Color(cardTint(it.toInt())) } ?: fallback
 }
 
-private fun IslandContent.pictureShape(): Shape = if (live is LiveDetail.Media) RoundedCornerShape(25) else CircleShape
+internal fun IslandContent.pictureShape(): Shape = if (live is LiveDetail.Media) RoundedCornerShape(25) else CircleShape
 
 @Composable
-private fun Picture(image: ImageBitmap, modifier: Modifier, shape: Shape) {
+internal fun Picture(image: ImageBitmap, modifier: Modifier, shape: Shape) {
     Image(image, contentDescription = null, contentScale = ContentScale.Crop, modifier = modifier.clip(shape))
 }
 
 @Composable
-private fun IconWithRing(c: IslandContent, box: Dp, icon: Dp) {
+internal fun IconWithRing(c: IslandContent, box: Dp, icon: Dp) {
     val tint = when {
         c.live is LiveDetail.Clock && c.live.kind == LiveKind.RECORDER -> Color(0xFFFF8A80)
         c.live is LiveDetail.Call -> Color(GREEN)
@@ -530,7 +542,7 @@ private fun Leading(c: IslandContent, size: Dp) {
 
 /** Seconds that tick only while this is on screen. */
 @Composable
-private fun rememberWallClock(): Long {
+internal fun rememberWallClock(): Long {
     val now by produceState(System.currentTimeMillis()) {
         while (true) {
             value = System.currentTimeMillis()
@@ -541,7 +553,7 @@ private fun rememberWallClock(): Long {
 }
 
 @Composable
-private fun TickingText(base: Long, countDown: Boolean, style: TextStyle, color: Color, modifier: Modifier = Modifier) {
+internal fun TickingText(base: Long, countDown: Boolean, style: TextStyle, color: Color, modifier: Modifier = Modifier) {
     val now = rememberWallClock()
     Text(clockText(base, countDown, now), style = style.merge(Tabular), color = color, maxLines = 1, modifier = modifier)
 }
@@ -655,6 +667,8 @@ private fun ExpandedContent(c: IslandContent, key: String, band: Dp, input: Isla
             is LiveDetail.Torch -> TorchCard(c, l, key, input)
             is LiveDetail.Navigation -> NavCard(c, l, key, input)
             is LiveDetail.Volume -> VolumeCard(l, key, input)
+            is LiveDetail.Clock -> if (l.base != null) ClockCard(c, l, key, input) else GeneralCard(c, l, key, input)
+            is LiveDetail.Call -> CallCard(c, l, key, input)
             else -> GeneralCard(c, l, key, input)
         }
     }
@@ -916,7 +930,7 @@ private fun TorchSlider(id: String, level: Float, set: (Float) -> Unit, color: C
 
 /** The notification's buttons as pills; a call gets round red and green ones instead. */
 @Composable
-private fun ActionRow(c: IslandContent, l: LiveDetail?, key: String, input: IslandInput) {
+internal fun ActionRow(c: IslandContent, l: LiveDetail?, key: String, input: IslandInput) {
     val scheme = MaterialTheme.colorScheme
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 20.dp),

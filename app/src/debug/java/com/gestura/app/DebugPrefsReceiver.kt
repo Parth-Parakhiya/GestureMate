@@ -46,6 +46,13 @@ import com.gestura.app.island.IslandPriority
 class DebugPrefsReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         appContext = context.applicationContext
+        if (intent.action == ACTION_BUTTON) {
+            // A debug notification's button; a call's ends the call.
+            val which = intent.getStringExtra("button").orEmpty()
+            if (which.startsWith("call")) context.getSystemService(NotificationManager::class.java).cancel(CALL_ID)
+            Log.d("Gestura", "debug button $which")
+            return
+        }
         if (intent.action == ACTION_NAV_EXIT) {
             context.getSystemService(NotificationManager::class.java).cancel(NAV_ID)
             Log.d("Gestura", "debug nav exit")
@@ -133,6 +140,14 @@ class DebugPrefsReceiver : BroadcastReceiver() {
             nav(context(), intent.getStringExtra("island_nav").orEmpty(), intent.getBooleanExtra("island_nav_custom", false))
             return true
         }
+        if (intent.hasExtra("island_call")) {
+            // --es island_call "<name>" [--ez island_call_ringing true] [--ez island_call_photo true]; "" ends it.
+            call(
+                context(), intent.getStringExtra("island_call").orEmpty(),
+                intent.getBooleanExtra("island_call_ringing", false), intent.getBooleanExtra("island_call_photo", false),
+            )
+            return true
+        }
         if (intent.hasExtra("island_live")) {
             // --es island_live "<title>" [--es island_live_short "5 min"]; an empty title ends it.
             live(context(), intent.getStringExtra("island_live").orEmpty(), intent.getStringExtra("island_live_short"))
@@ -176,8 +191,69 @@ class DebugPrefsReceiver : BroadcastReceiver() {
             .setChronometerCountDown(true)
             .setWhen(System.currentTimeMillis() + 5 * 60_000)
             .setShowWhen(true)
+            .also { b ->
+                // The Clock app's buttons; each one just logs.
+                listOf("Pause", "+1:00").forEachIndexed { i, label ->
+                    val pi = PendingIntent.getBroadcast(
+                        context, 20 + i, Intent(context, DebugPrefsReceiver::class.java).setAction(ACTION_BUTTON).putExtra("button", "timer $label"),
+                        PendingIntent.FLAG_IMMUTABLE,
+                    )
+                    b.addAction(Notification.Action.Builder(null, label, pi).build())
+                }
+            }
             .build()
         nm.notify(TIMER_ID, n)
+    }
+
+    /**
+     * A phone app's call notification, 1 min 5 s in (or ringing), with the hang-up (or decline and
+     * answer) intents a CallStyle carries. Not a real CallStyle, which only a calling app may post.
+     */
+    private fun call(context: Context, name: String, ringing: Boolean, photo: Boolean) {
+        val nm = context.getSystemService(NotificationManager::class.java)
+        if (name.isEmpty()) {
+            nm.cancel(CALL_ID)
+            return
+        }
+        fun button(which: String, code: Int) = PendingIntent.getBroadcast(
+            context, code, Intent(context, DebugPrefsReceiver::class.java).setAction(ACTION_BUTTON).putExtra("button", which),
+            PendingIntent.FLAG_IMMUTABLE,
+        )
+        val extras = android.os.Bundle().apply {
+            putInt(Notification.EXTRA_CALL_TYPE, if (ringing) 1 else 2)
+            if (ringing) {
+                putParcelable(Notification.EXTRA_DECLINE_INTENT, button("call decline", 11))
+                putParcelable(Notification.EXTRA_ANSWER_INTENT, button("call answer", 12))
+            } else {
+                putParcelable(Notification.EXTRA_HANG_UP_INTENT, button("call hang up", 13))
+            }
+        }
+        nm.createNotificationChannel(NotificationChannel("debug_island", "Island tests", NotificationManager.IMPORTANCE_LOW))
+        val b = Notification.Builder(context, "debug_island")
+            .setSmallIcon(android.R.drawable.sym_action_call)
+            .setCategory(Notification.CATEGORY_CALL)
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setContentTitle(name)
+            .setContentText(if (ringing) "Incoming call" else "Mobile")
+            .addExtras(extras)
+        if (!ringing) b.setUsesChronometer(true).setWhen(System.currentTimeMillis() - 65_000).setShowWhen(true)
+        if (photo) b.setLargeIcon(portrait())
+        nm.notify(CALL_ID, b.build())
+    }
+
+    /** A soft two-tone stand-in for a contact photo. */
+    private fun portrait(): android.graphics.Bitmap {
+        val bmp = android.graphics.Bitmap.createBitmap(192, 192, android.graphics.Bitmap.Config.ARGB_8888)
+        val c = android.graphics.Canvas(bmp)
+        val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+        p.shader = android.graphics.LinearGradient(0f, 0f, 192f, 192f, 0xFFF6B38E.toInt(), 0xFF8E6CC9.toInt(), android.graphics.Shader.TileMode.CLAMP)
+        c.drawRect(0f, 0f, 192f, 192f, p)
+        p.shader = null
+        p.color = 0xCCFFFFFF.toInt()
+        c.drawCircle(96f, 78f, 34f, p)
+        c.drawCircle(96f, 196f, 70f, p)
+        return bmp
     }
 
     /** A flashlight that only logs what the island asks of it. */
@@ -309,6 +385,8 @@ class DebugPrefsReceiver : BroadcastReceiver() {
         private const val TIMER_ID = 4242
         private const val LIVE_ID = 4243
         private const val NAV_ID = 4244
+        private const val CALL_ID = 4245
+        private const val ACTION_BUTTON = "com.gestura.app.DEBUG_BUTTON"
         private var session: MediaSession? = null
     }
 }

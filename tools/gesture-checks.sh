@@ -456,6 +456,55 @@ N=$(A logcat -d | grep -oE "island nav distance=true instruction=true arrive=tru
 result "navigation drawn in an app's own view is read too" $r "${N:-$(A logcat -d | grep -oE 'island nav [a-z=]+.*' | tail -1)}"
 ibr --es island_nav "''"; home
 
+# Clock and call cards: the timer's card has its big digits and the timer's own buttons; a call's
+# card has its hang-up; and the closed pill squeezes under a finger, then springs back.
+home; sleep 6; ibr --ez island_timer true; sleep 1.5
+read -r VL VT VR VB < <(itouch)
+if [ -z "${VL:-}" ]; then
+  result "timer card: big digits and the timer's own buttons" no "no pill"
+else
+  # How wide the pill is drawn on row Y of a raw screenshot: from just outside the touch frame
+  # [L, R], inward to the first near-black pixel on each side.
+  pillw() {
+    A exec-out "cat /sdcard/$1.raw" | python -c "
+import sys
+d = sys.stdin.buffer.read(); y, l, r = $2, $3, $4
+w = int.from_bytes(d[0:4], 'little'); h = int.from_bytes(d[4:8], 'little'); off = len(d) - w * h * 4
+dark = lambda x: sum(d[off + (y * w + x) * 4: off + (y * w + x) * 4 + 3]) < 40
+a = next((x for x in range(max(0, l - 8), (l + r) // 2) if dark(x)), 0)
+b = next((x for x in range(min(w - 1, r + 8), (l + r) // 2, -1) if dark(x)), 0)
+print(b - a + 1 if a and b else 0)"
+  }
+  Y=$(((VT + VB) / 2)); X=$(((VL + VR) / 2 - $(dp 16)))
+  A shell "screencap /sdcard/p0.raw; (input swipe $X $Y $X $Y 1200 &); sleep 0.35; screencap /sdcard/p1.raw; sleep 1.5; screencap /sdcard/p2.raw"
+  W0=$(pillw p0 $Y $VL $VR); W1=$(pillw p1 $Y $VL $VR); W2=$(pillw p2 $Y $VL $VR)
+  A shell rm -f /sdcard/p0.raw /sdcard/p1.raw /sdcard/p2.raw
+  [[ "$W0" -gt 0 && $((W0 - W1)) -ge $(dp 3) && $((W0 - W1)) -le $((W0 / 10)) && $((W0 - W2)) -le 2 && $((W2 - W0)) -le 2 ]] && r=ok || r=no
+  result "a finger on the pill squeezes it a little; it springs back" $r "width $W0 -> $W1 -> $W2"
+  home; sleep 6; A logcat -c
+  read -r VL VT VR VB < <(itouch)
+  A shell input tap $((VL + $(dp 24))) $(((VT + VB) / 2)); sleep 1.2
+  read -r CL CT CR CB < <(itouch)
+  A shell input tap $((CR - $(dp 54))) $((CB - $(dp 36))); sleep 1
+  B=$(A logcat -d | grep -oE "debug button timer \+1:00" | tail -1)
+  [[ -n "${CB:-}" && $((CB - CT)) -gt $(dp 150) && -n "$B" ]] && r=ok || r=no
+  result "timer card: big digits and the timer's own buttons" $r "${B:-no button}, card ${CL:-?},${CT:-?},${CR:-?},${CB:-?}"
+fi
+ibr --ez island_timer false; home; sleep 6; A logcat -c
+ibr --es island_call "'Alex Kim'"; sleep 1.5
+read -r VL VT VR VB < <(itouch)
+if [ -z "${VL:-}" ]; then
+  result "call card: the caller, the call's time, and hang up" no "no pill"
+else
+  A shell input tap $((VL + $(dp 24))) $(((VT + VB) / 2)); sleep 1.2
+  read -r CL CT CR CB < <(itouch)
+  A shell input tap $(((CL + CR) / 2)) $((CB - $(dp 36))); sleep 1.5
+  B=$(A logcat -d | grep -oE "debug button call hang up" | tail -1)
+  [[ -n "${CB:-}" && $((CB - CT)) -gt $(dp 150) && -n "$B" && -z "$(itouch)" ]] && r=ok || r=no
+  result "call card: the caller, the call's time, and hang up" $r "${B:-no hang up}, card ${CL:-?},${CT:-?},${CR:-?},${CB:-?}, after '$(itouch)'"
+fi
+ibr --es island_call "''"; home
+
 # The music card: its volume row sets media volume as it is dragged, and the app's own buttons work.
 A shell cmd media_session volume --stream 3 --set 5 >/dev/null 2>&1
 A logcat -c

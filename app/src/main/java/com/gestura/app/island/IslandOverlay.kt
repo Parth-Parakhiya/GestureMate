@@ -33,6 +33,8 @@ class IslandInput {
     val targets = HitTargets()
     /** The button under the finger, drawn pressed. */
     var pressed by mutableStateOf<String?>(null)
+    /** A finger rests on the pill itself (not on one of its buttons or sliders). */
+    var held by mutableStateOf(false)
     /** The seek bar being dragged and where to (0..1). */
     var seeking by mutableStateOf<Pair<String, Float>?>(null)
     /** The widget's view, drawn in the widget card. */
@@ -160,6 +162,7 @@ class IslandOverlay(
         removeTouch()
         input.targets.clear()
         input.pressed = null
+        input.held = false
         input.seeking = null
         input.dragX = 0f
         input.switchDir = 0
@@ -304,6 +307,7 @@ class IslandOverlay(
             mainHandler.removeCallbacks(longPress)
             target = null
             input.pressed = null
+            input.held = false
             input.seeking = null
             input.dragX = 0f
         }
@@ -421,6 +425,7 @@ class IslandOverlay(
                     ticked = false
                     input.dragX = 0f
                     target = input.targets.hit(event.rawX, event.rawY, targetSlop)
+                    input.held = target == null
                     when (val t = target) {
                         is HitTargets.Button -> input.pressed = t.id
                         is HitTargets.Seek -> input.seeking = t.id to seekFraction(event.rawX, t.box)
@@ -448,6 +453,7 @@ class IslandOverlay(
                 }
                 MotionEvent.ACTION_UP -> {
                     input.dragX = 0f
+                    input.held = false
                     mainHandler.removeCallbacks(longPress)
                     if (!longFired) {
                         val dx = event.rawX - downX
@@ -469,6 +475,7 @@ class IslandOverlay(
                 }
                 MotionEvent.ACTION_CANCEL -> {
                     input.dragX = 0f
+                    input.held = false
                     mainHandler.removeCallbacks(longPress)
                 }
             }

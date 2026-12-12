@@ -20,6 +20,10 @@ fun cardBodyDp(c: IslandContent): Int {
         is LiveDetail.Charging -> 120
         is LiveDetail.Torch -> 116
         is LiveDetail.Navigation -> 112
+        // Big ticking digits under the name; with no clock it reads like any other card.
+        is LiveDetail.Clock -> if (c.live.base != null) 108 else 88
+        // The caller's larger photo beside the name and the call's time as a headline.
+        is LiveDetail.Call -> 96
         is LiveDetail.Volume -> if (c.live.streams.isEmpty()) 88 else 12 + c.live.streams.size * STREAM_ROW_DP + (if (c.live.ringer != null) 52 else 0)
         null -> if (c.detail != null) 96 else 80
         else -> 88
