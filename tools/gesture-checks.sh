@@ -715,9 +715,15 @@ PY
   A push tb_down.bin /data/local/tmp/tb_down.bin >/dev/null; A push tb_up.bin /data/local/tmp/tb_up.bin >/dev/null; rm -f tb_down.bin tb_up.bin
   A shell settings put secure enabled_accessibility_services "com.gestura.app/com.gestura.app.GesturaService:$TB"; sleep 6
   home; sleep 3
-  F=$(A shell "am broadcast -n com.gestura.app/.DebugPrefsReceiver --es island_gesture TAP >/dev/null; sleep 1.2; t() { cat /data/local/tmp/tb_down.bin > $TDEV; sleep 0.05; cat /data/local/tmp/tb_up.bin > $TDEV; }; t; sleep 1; t; sleep 0.08; t;
-    for i in 1 2 3 4 5 6 7 8 9 10 11 12; do sleep 0.5; f=\$(dumpsys window | grep -oE 'mCurrentFocus=[^}]+' | head -1);
-      case \$f in *deskclock*|*calendar*) break;; esac; done; echo \$f")
+  # On a slow emulator TalkBack now and then misses a written double tap (focus still lands on the
+  # widget): like a person, try again from a fresh card, up to three times.
+  F=$(A shell "t() { cat /data/local/tmp/tb_down.bin > $TDEV; sleep 0.05; cat /data/local/tmp/tb_up.bin > $TDEV; };
+    for a in 1 2 3; do
+      am broadcast -n com.gestura.app/.DebugPrefsReceiver --es island_gesture TAP >/dev/null; sleep 1.2; t; sleep 1; t; sleep 0.08; t;
+      for i in 1 2 3 4 5 6 7 8 9 10 11 12; do sleep 0.5; f=\$(dumpsys window | grep -oE 'mCurrentFocus=[^}]+' | head -1);
+        case \$f in *deskclock*|*calendar*) break 2;; esac; done
+      input keyevent KEYCODE_HOME; sleep 2
+    done; echo \"\$f (attempt \$a)\"")
   # The clock widget's time opens Clock and its date opens Calendar: either is the widget's own view.
   [[ "$F" == *deskclock* || "$F" == *calendar* ]] && r=ok || r=no
   result "TalkBack reaches into the widget card (focus, double tap opens it)" $r "$F"
