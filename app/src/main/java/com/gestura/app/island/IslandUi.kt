@@ -56,14 +56,19 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Alarm
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.Cast
 import androidx.compose.material.icons.rounded.Headphones
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.NotificationsActive
+import androidx.compose.material.icons.rounded.NotificationsOff
 import androidx.compose.material.icons.rounded.FlashlightOff
 import androidx.compose.material.icons.rounded.FlashlightOn
 import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Vibration
 import androidx.compose.material.icons.automirrored.rounded.VolumeDown
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material3.CircularProgressIndicator
@@ -649,6 +654,7 @@ private fun ExpandedContent(c: IslandContent, key: String, band: Dp, input: Isla
             is LiveDetail.Charging -> ChargingCard(l)
             is LiveDetail.Torch -> TorchCard(c, l, key, input)
             is LiveDetail.Navigation -> NavCard(c, l, key, input)
+            is LiveDetail.Volume -> VolumeCard(l, key, input)
             else -> GeneralCard(c, l, key, input)
         }
     }
@@ -738,6 +744,50 @@ private fun ColumnScope.GeneralCard(c: IslandContent, l: LiveDetail?, key: Strin
         Spacer(Modifier.weight(1f))
         ActionRow(c, l, key, input)
         Spacer(Modifier.height(14.dp))
+    }
+}
+
+/** Media (or Cast), ring and alarm volumes, each on its own slider, and the ringer's mode as a chip. */
+@Composable
+private fun VolumeCard(v: LiveDetail.Volume, key: String, input: IslandInput) {
+    val scheme = MaterialTheme.colorScheme
+    val type = MaterialTheme.typography
+    Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 4.dp)) {
+        v.streams.forEachIndexed { i, st ->
+            Row(Modifier.fillMaxWidth().height(44.dp), verticalAlignment = Alignment.CenterVertically) {
+                val (icon, label) = when (st.kind) {
+                    StreamKind.MEDIA -> Icons.Rounded.MusicNote to R.string.island_stream_media
+                    StreamKind.CAST -> Icons.Rounded.Cast to R.string.island_stream_cast
+                    StreamKind.RING -> Icons.Rounded.NotificationsActive to R.string.island_stream_ring
+                    StreamKind.ALARM -> Icons.Rounded.Alarm to R.string.island_stream_alarm
+                }
+                Icon(icon, contentDescription = null, tint = scheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
+                Spacer(Modifier.width(10.dp))
+                Text(stringResource(label), style = type.labelLarge, color = scheme.onSurface, maxLines = 1, modifier = Modifier.width(64.dp))
+                Spacer(Modifier.width(8.dp))
+                LevelSlider("$key:stream:$i", st.fraction, st.set, scheme.primary, input, Modifier.weight(1f).height(28.dp))
+            }
+        }
+        v.ringer?.let { r ->
+            Spacer(Modifier.height(8.dp))
+            val (icon, label) = when (r.mode) {
+                android.media.AudioManager.RINGER_MODE_SILENT -> Icons.Rounded.NotificationsOff to R.string.hud_silent
+                android.media.AudioManager.RINGER_MODE_VIBRATE -> Icons.Rounded.Vibration to R.string.hud_vibrate
+                else -> Icons.Rounded.NotificationsActive to R.string.hud_ring
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                CardButton(
+                    "$key:ringer",
+                    IslandAction(stringResource(label), icon) { r.next() },
+                    input,
+                    Modifier.height(40.dp),
+                    container = scheme.secondaryContainer,
+                    content = scheme.onSecondaryContainer,
+                    iconOnly = false,
+                    leadingIcon = true,
+                )
+            }
+        }
     }
 }
 
@@ -1003,23 +1053,23 @@ private fun MediaCard(c: IslandContent, m: LiveDetail.Media, key: String, input:
                 modifier = Modifier.size(18.dp),
             )
             Spacer(Modifier.width(10.dp))
-            VolumeSlider("$key:volume", v, accent, input, Modifier.weight(1f).height(24.dp))
+            LevelSlider("$key:volume", v.fraction, v.set, accent, input, Modifier.weight(1f).height(24.dp))
             Spacer(Modifier.width(10.dp))
             Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = null, tint = Color.White.copy(alpha = 0.75f), modifier = Modifier.size(18.dp))
         }
     }
 }
 
-/** The music card's volume: a slider that sets it as the finger drags, and stays where it was let go. */
+/** A volume slider: sets the level as the finger drags, and stays where it was let go. */
 @Composable
-private fun VolumeSlider(id: String, v: VolumeLevel, color: Color, input: IslandInput, modifier: Modifier) {
-    val set by rememberUpdatedState(v.set)
-    // Until the player reports the new volume, show where the finger left it.
-    var left by remember(v.fraction) { mutableStateOf<Float?>(null) }
+private fun LevelSlider(id: String, fraction: Float, onSet: (Float) -> Unit, color: Color, input: IslandInput, modifier: Modifier) {
+    val set by rememberUpdatedState(onSet)
+    // Until the new level is reported, show where the finger left it.
+    var left by remember(fraction) { mutableStateOf<Float?>(null) }
     DisposableEffect(id) { onDispose { input.targets.remove(id) } }
     val dragging = input.seeking?.takeIf { it.first == id }?.second
     LaunchedEffect(dragging) { if (dragging != null) left = dragging }
-    val shown by animateFloatAsState(dragging ?: left ?: v.fraction, spring(stiffness = 1500f), label = "volume")
+    val shown by animateFloatAsState(dragging ?: left ?: fraction, spring(stiffness = 1500f), label = "volume")
     Canvas(
         modifier.onGloballyPositioned { coords ->
             input.targets.set(HitTargets.Seek(id, coords.box(), live = true) { f -> set(f) })
@@ -1144,6 +1194,7 @@ private fun CardButton(
     container: Color,
     content: Color,
     iconOnly: Boolean,
+    leadingIcon: Boolean = false,
 ) {
     val current by rememberUpdatedState(action)
     val pressed = input.pressed == id
@@ -1169,6 +1220,12 @@ private fun CardButton(
         } else if (image != null && iconOnly) {
             // An app's own icon, in the card's colour like the rest.
             Image(image, contentDescription = action.label, colorFilter = ColorFilter.tint(content), modifier = Modifier.size(22.dp))
+        } else if (icon != null && leadingIcon) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(icon, contentDescription = null, tint = content, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(action.label, style = MaterialTheme.typography.labelLarge, color = content, maxLines = 1)
+            }
         } else {
             Text(action.label, style = MaterialTheme.typography.labelLarge, color = content, maxLines = 1)
         }

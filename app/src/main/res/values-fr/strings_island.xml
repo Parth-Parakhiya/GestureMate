@@ -75,4 +75,8 @@
     <string name="island_torch_on_short">Allumée</string>
     <string name="island_nav_arrive">Arrivée %1$s</string>
     <string name="island_media_playing_on">Lecture sur %1$s</string>
+    <string name="island_stream_media">Médias</string>
+    <string name="island_stream_cast">Cast</string>
+    <string name="island_stream_ring">Sonnerie</string>
+    <string name="island_stream_alarm">Alarme</string>
 </resources>

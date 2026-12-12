@@ -10,6 +10,14 @@ enum class IslandPriority { CALL_INCOMING, CALL, TIMER, NAVIGATION, TORCH, LIVE,
 /** A button on an expanded card; [image] is an app's own icon for it (a music app's like or shuffle). */
 class IslandAction(val label: String, val icon: ImageVector?, val image: ImageBitmap? = null, val run: () -> Unit)
 
+enum class StreamKind { MEDIA, CAST, RING, ALARM }
+
+/** One of the volume card's sliders. */
+class StreamLevel(val kind: StreamKind, val fraction: Float, val set: (Float) -> Unit)
+
+/** The ringer's mode (AudioManager.RINGER_MODE_*), and moving it on to the next. */
+class Ringer(val mode: Int, val next: () -> Unit)
+
 /** A volume the card can set: media on this phone, or a session's own on another device ([remote], Cast). */
 class VolumeLevel(val fraction: Float, val remote: Boolean, val set: (Float) -> Unit)
 
@@ -60,8 +68,16 @@ sealed interface LiveDetail {
      */
     data class Torch(val level: Float?, val max: Int, val set: ((Float) -> Unit)?, val off: () -> Unit) : LiveDetail
 
-    /** Media volume, 0..1; [set] moves it while the level bar is dragged. */
-    data class Volume(val fraction: Float, val set: (Float) -> Unit) : LiveDetail
+    /**
+     * Media volume, 0..1; [set] moves it while the level bar is dragged. Its card has a slider per
+     * [streams] (media or Cast, ring, alarm) and the [ringer] chip.
+     */
+    data class Volume(
+        val fraction: Float,
+        val set: (Float) -> Unit,
+        val streams: List<StreamLevel> = emptyList(),
+        val ringer: Ringer? = null,
+    ) : LiveDetail
 }
 
 /**

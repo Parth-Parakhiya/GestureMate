@@ -214,7 +214,11 @@ class IslandEvents(private val context: Context, private val sink: IslandControl
     }
 
     private fun onRinger() {
-        if (!on(GesturePrefs.ISLAND_EV_RINGER)) return
+        when (ringerReaction(sink.volumeCardOpen(), on(GesturePrefs.ISLAND_EV_RINGER))) {
+            RingerReaction.REFRESH_CARD -> { sink.showVolume(); return }
+            RingerReaction.NONE -> return
+            RingerReaction.ALERT -> Unit
+        }
         val (icon, text, accent) = when (audio.ringerMode) {
             AudioManager.RINGER_MODE_SILENT -> Triple(Icons.Rounded.NotificationsOff, R.string.hud_silent, RED)
             AudioManager.RINGER_MODE_VIBRATE -> Triple(Icons.Rounded.Vibration, R.string.hud_vibrate, null)

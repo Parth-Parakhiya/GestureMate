@@ -75,4 +75,8 @@
     <string name="island_torch_on_short">オン</string>
     <string name="island_nav_arrive">%1$s 到着</string>
     <string name="island_media_playing_on">%1$s で再生中</string>
+    <string name="island_stream_media">メディア</string>
+    <string name="island_stream_cast">キャスト</string>
+    <string name="island_stream_ring">着信音</string>
+    <string name="island_stream_alarm">アラーム</string>
 </resources>

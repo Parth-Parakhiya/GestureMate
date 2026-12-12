@@ -243,8 +243,12 @@ class IslandController(private val service: GesturaService) {
     /** Can the island show the volume level right now (instead of Android's panel)? */
     fun volumeReady(): Boolean =
         GesturePrefs.on(service, GesturePrefs.ISLAND_VOLUME) && on() && screenOn && allowed && geo.visible && overlay.isShown &&
-            // An open card would hold the level back until it closes: Android's panel shows it then.
-            !state.view.expanded
+            // Another open card would hold the level back until it closes: Android's panel shows it then.
+            // On the volume card itself, keys step its media slider.
+            volumeLevelShowable(state.view.expanded, state.view.alert?.key)
+
+    /** Is the volume card open? */
+    fun volumeCardOpen(): Boolean = state.view.expanded && state.view.alert?.key == VOLUME_KEY
 
     /** A volume key step in the island: the Cast session's volume while one plays, else media volume. */
     fun volumeStep(up: Boolean) {
@@ -275,7 +279,10 @@ class IslandController(private val service: GesturaService) {
                 runCatching { remote.set(next) }
                 showVolume(remote, next)
             }
-            postVolume(fraction, service.getString(R.string.island_volume_cast, (fraction * 100).roundToInt()), set, Icons.Rounded.Cast)
+            postVolume(
+                fraction, service.getString(R.string.island_volume_cast, (fraction * 100).roundToInt()), set, Icons.Rounded.Cast,
+                StreamLevel(StreamKind.CAST, fraction, set),
+            )
             return
         }
         val audio = service.getSystemService(AudioManager::class.java)
@@ -296,17 +303,50 @@ class IslandController(private val service: GesturaService) {
             }
             showVolume(null)
         }
-        postVolume(fraction, service.getString(R.string.island_volume_level, (fraction * 100).roundToInt()), set, icon)
+        postVolume(fraction, service.getString(R.string.island_volume_level, (fraction * 100).roundToInt()), set, icon, StreamLevel(StreamKind.MEDIA, fraction, set))
     }
 
-    private fun postVolume(fraction: Float, label: String, set: (Float) -> Unit, icon: androidx.compose.ui.graphics.vector.ImageVector = volumeIcon(fraction)) {
-        post(IslandAlert("volume", IslandContent(icon, label, live = LiveDetail.Volume(fraction, set)), VOLUME_MS))
+    /** The level pill; a tap opens the volume card, with ring and alarm sliders and the ringer chip too. */
+    private fun postVolume(
+        fraction: Float,
+        label: String,
+        set: (Float) -> Unit,
+        icon: androidx.compose.ui.graphics.vector.ImageVector,
+        media: StreamLevel,
+    ) {
+        val audio = service.getSystemService(AudioManager::class.java)
+        val streams = listOf(media, streamLevel(audio, AudioManager.STREAM_RING, StreamKind.RING), streamLevel(audio, AudioManager.STREAM_ALARM, StreamKind.ALARM))
+        val ringer = runCatching { audio.ringerMode }.getOrNull()?.let { mode ->
+            // A change that needs Do Not Disturb access quietly does nothing, as Android allows.
+            Ringer(mode) {
+                runCatching { audio.ringerMode = nextRinger(mode) }
+                showVolume()
+            }
+        }
+        if (BuildConfig.DEBUG) Log.d("Gestura", "island volume ringer ${ringer?.mode}")
+        if (state.view.expanded) state.touch(SystemClock.uptimeMillis()) // keys and sliders keep the card open
+        post(
+            IslandAlert(
+                VOLUME_KEY,
+                IslandContent(icon, label, live = LiveDetail.Volume(fraction, set, streams, ringer)),
+                VOLUME_MS,
+                expandable = true,
+            ),
+        )
     }
 
-    private fun volumeIcon(fraction: Float) = when {
-        fraction <= 0f -> Icons.AutoMirrored.Rounded.VolumeOff
-        fraction < 0.5f -> Icons.AutoMirrored.Rounded.VolumeDown
-        else -> Icons.AutoMirrored.Rounded.VolumeUp
+    private fun streamLevel(audio: AudioManager, stream: Int, kind: StreamKind): StreamLevel {
+        val min = runCatching { audio.getStreamMinVolume(stream) }.getOrDefault(0)
+        val max = runCatching { audio.getStreamMaxVolume(stream) }.getOrDefault(7)
+        val index = runCatching { audio.getStreamVolume(stream) }.getOrDefault(min)
+        return StreamLevel(kind, volumeFraction(index, min, max)) { f ->
+            val next = volumeIndex(f, min, max)
+            if (next != runCatching { audio.getStreamVolume(stream) }.getOrNull()) {
+                // Ring volume can be locked by Do Not Disturb: then nothing changes.
+                runCatching { audio.setStreamVolume(stream, next, 0) }
+            }
+            showVolume()
+        }
     }
 
     /** After a settings change ([key]) or a configuration change (null): size, fit, timeout, rotation. */

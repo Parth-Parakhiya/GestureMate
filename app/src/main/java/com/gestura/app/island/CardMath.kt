@@ -10,6 +10,7 @@ const val MAX_CARD_BODY_DP = 232
 private const val BUTTON_ROW_DP = 56
 private const val MEDIA_VOLUME_DP = 36
 private const val MEDIA_OUTPUT_DP = 18
+private const val STREAM_ROW_DP = 44
 
 /** How tall [c]'s expanded card body is, in dp. */
 fun cardBodyDp(c: IslandContent): Int {
@@ -19,6 +20,7 @@ fun cardBodyDp(c: IslandContent): Int {
         is LiveDetail.Charging -> 120
         is LiveDetail.Torch -> 116
         is LiveDetail.Navigation -> 112
+        is LiveDetail.Volume -> if (c.live.streams.isEmpty()) 88 else 12 + c.live.streams.size * STREAM_ROW_DP + (if (c.live.ringer != null) 52 else 0)
         null -> if (c.detail != null) 96 else 80
         else -> 88
     }

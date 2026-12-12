@@ -192,6 +192,28 @@ if rooted; then
   key 115 1.0; V2=$(vol)
   [[ -n "$V2" && "$V2" -ge $((V1 + 3)) ]] && r=ok || r=no
   result "volume in the island: holding the key ramps" $r "$V1 -> $V2"
+  # The volume card: a tap on the level pill opens it (the pill only stays 1.8 s, so the phone's
+  # shell reads its frame and taps). Ring up first for a known mode, the chip to Vibrate, then Ring
+  # up again: Android goes back to Ring a moment later and the open card's chip follows.
+  sleep 3
+  rmode() { A shell settings get global mode_ringer | tr -d '\r'; }
+  rvol() { A shell cmd media_session volume --stream 2 --get 2>/dev/null | grep -oE "volume is [0-9]+" | grep -oE "[0-9]+"; }
+  C=$(A shell "sendevent $DEV 1 115 1; sendevent $DEV 0 0 0; sleep 0.08; sendevent $DEV 1 115 0; sendevent $DEV 0 0 0; sleep 1.1;
+    set -- \$(dumpsys input | grep GesturaIslandTouch | grep -oE 'frame=[^ ]*' | grep -oE '[0-9]+');
+    input tap \$((\$1 + $(dp 40))) \$(((\$2 + \$4) / 2)); sleep 1.2;
+    dumpsys input | grep GesturaIslandTouch | grep -oE 'frame=[^ ]*' | head -1" | grep -oE '[0-9]+' | tr '\n' ' ')
+  read -r CL CT CR CB <<<"$C"
+  if [[ -n "$CB" && $((CB - CT)) -gt $(dp 150) ]]; then
+    ring_up() { A shell input swipe $((CL + $(dp 132))) $((CT + $(dp 104))) $((CR - $(dp 25))) $((CT + $(dp 104))) 400; sleep 1.2; }
+    ring_up; M0=$(rmode)
+    A shell input tap $((CL + $(dp 63))) $((CT + $(dp 198))); sleep 1; M1=$(rmode)
+    clear_log; ring_up; M2=$(rmode); R2=$(rvol)
+    LAST=$(glog | tr -d '\r' | grep "island volume ringer" | tail -1 | grep -oE "[0-9]+$")
+    [[ "$M0" = 2 && "$M1" = 1 && "$M2" = 2 && "$R2" -gt 0 && "$LAST" = 2 ]] && r=ok || r=no
+    result "volume card: ring slider and ringer chip, chip follows" $r "modes $M0 -> $M1 -> $M2, ring $R2, card ringer $LAST"
+  else
+    result "volume card: ring slider and ringer chip, chip follows" no "card frame '$C'"
+  fi
   off island_volume; off island_on
 else
   echo "SKIP  volume key checks   [no root on this device]"
