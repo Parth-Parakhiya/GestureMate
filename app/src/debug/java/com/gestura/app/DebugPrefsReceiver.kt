@@ -46,6 +46,11 @@ import com.gestura.app.island.IslandPriority
 class DebugPrefsReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         appContext = context.applicationContext
+        if (intent.action == ACTION_NAV_EXIT) {
+            context.getSystemService(NotificationManager::class.java).cancel(NAV_ID)
+            Log.d("Gestura", "debug nav exit")
+            return
+        }
         if (intent.action == ACTION_REPLY) {
             // What a messaging app would get from the island's reply box. Logs the length only.
             val typed = RemoteInput.getResultsFromIntent(intent)?.getCharSequence(REPLY_KEY)
@@ -123,6 +128,11 @@ class DebugPrefsReceiver : BroadcastReceiver() {
             Log.d("Gestura", "debug torch ${intent.getBooleanExtra("island_torch", false)} (controller=${c != null})")
             return true
         }
+        if (intent.hasExtra("island_nav")) {
+            // --es island_nav "250 m|Turn left onto Main St|Arrive 10:42 · 12 min" [--ez island_nav_custom true]; "" ends it.
+            nav(context(), intent.getStringExtra("island_nav").orEmpty(), intent.getBooleanExtra("island_nav_custom", false))
+            return true
+        }
         if (intent.hasExtra("island_live")) {
             // --es island_live "<title>" [--es island_live_short "5 min"]; an empty title ends it.
             live(context(), intent.getStringExtra("island_live").orEmpty(), intent.getStringExtra("island_live_short"))
@@ -182,6 +192,40 @@ class DebugPrefsReceiver : BroadcastReceiver() {
         override fun off() {
             Log.d("Gestura", "debug torch off")
         }
+    }
+
+    /**
+     * A navigation app's ongoing notification: title, text and sub text from [spec] ("a|b|c"), or with
+     * [custom], the same texts in a view of its own (debug_nav) and an empty title and text.
+     */
+    private fun nav(context: Context, spec: String, custom: Boolean) {
+        val nm = context.getSystemService(NotificationManager::class.java)
+        if (spec.isEmpty()) {
+            nm.cancel(NAV_ID)
+            return
+        }
+        val (title, text, sub) = (spec.split("|") + listOf("", "", "")).take(3)
+        nm.createNotificationChannel(NotificationChannel("debug_island", "Island tests", NotificationManager.IMPORTANCE_LOW))
+        val b = Notification.Builder(context, "debug_island")
+            .setSmallIcon(android.R.drawable.ic_menu_directions)
+            .setCategory(Notification.CATEGORY_NAVIGATION)
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+        if (custom) {
+            val v = android.widget.RemoteViews(context.packageName, com.gestura.app.R.layout.debug_nav)
+            v.setTextViewText(com.gestura.app.R.id.nav_title, title)
+            v.setTextViewText(com.gestura.app.R.id.nav_description, text)
+            v.setTextViewText(com.gestura.app.R.id.nav_time, sub)
+            b.setCustomContentView(v).setStyle(Notification.DecoratedCustomViewStyle())
+        } else {
+            b.setContentTitle(title).setContentText(text).setSubText(sub)
+                .setLargeIcon(android.graphics.drawable.Icon.createWithResource(context, android.R.drawable.ic_menu_directions))
+        }
+        val exit = PendingIntent.getBroadcast(
+            context, 8, Intent(context, DebugPrefsReceiver::class.java).setAction(ACTION_NAV_EXIT), PendingIntent.FLAG_IMMUTABLE,
+        )
+        b.addAction(Notification.Action.Builder(null, "Exit navigation", exit).build())
+        nm.notify(NAV_ID, b.build())
     }
 
     /** An ongoing notification with a progress bar, like a delivery or a download: a live activity. */
@@ -256,9 +300,11 @@ class DebugPrefsReceiver : BroadcastReceiver() {
 
     companion object {
         private const val ACTION_REPLY = "com.gestura.app.DEBUG_REPLY"
+        private const val ACTION_NAV_EXIT = "com.gestura.app.DEBUG_NAV_EXIT"
         private const val REPLY_KEY = "reply"
         private const val TIMER_ID = 4242
         private const val LIVE_ID = 4243
+        private const val NAV_ID = 4244
         private var session: MediaSession? = null
     }
 }

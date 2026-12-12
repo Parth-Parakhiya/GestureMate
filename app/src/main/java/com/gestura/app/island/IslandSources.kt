@@ -10,6 +10,7 @@ import android.graphics.drawable.Icon
 import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
+import android.util.Log
 import androidx.compose.material.icons.Icons
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.material.icons.rounded.Call
@@ -18,6 +19,7 @@ import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.Navigation
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.Update
+import com.gestura.app.BuildConfig
 import com.gestura.app.GesturePrefs
 import com.gestura.app.R
 import com.gestura.app.RemoteVolume
@@ -133,6 +135,7 @@ class IslandSources(private val context: Context, private val island: IslandCont
 
     fun removed(key: String) {
         peekSeen.remove(key)
+        NavViews.forget(liveKey(key))
         remove(liveKey(key))
         island.removeAlert(peekKey(key))
     }
@@ -191,16 +194,13 @@ class IslandSources(private val context: Context, private val island: IslandCont
                 title ?: app, text, accent = accent, app = app,
                 live = LiveDetail.Clock(l.kind, l.chronoBase, l.countDown), actions = actions(notif),
             )
-            LiveKind.NAVIGATION -> IslandContent(
-                Icons.Rounded.Navigation, title ?: app, text, image = large, app = app,
-                live = LiveDetail.Navigation(large), actions = actions(notif),
-            )
+            LiveKind.NAVIGATION -> navigation(l, n, key, large, title, app, notif)
             LiveKind.LIVE -> IslandContent(
                 Icons.Rounded.Update, title ?: app, text, progress = l.progress, accent = accent,
                 image = large ?: appImage(l.pkg, size), app = app,
                 live = LiveDetail.Progress(l.progress), actions = actions(notif),
             )
-        }.copy(short = l.short)
+        }.let { if (it.short != null) it else it.copy(short = l.short) }
         val priority = when (l.kind) {
             LiveKind.CALL_INCOMING -> IslandPriority.CALL_INCOMING
             LiveKind.CALL -> IslandPriority.CALL
@@ -211,6 +211,55 @@ class IslandSources(private val context: Context, private val island: IslandCont
         // First seen, not last updated: a timer updating every second mustn't jump ahead of others.
         val started = firstSeen.getOrPut(key) { SystemClock.uptimeMillis() }
         return IslandActivity(key, priority, started, content, notif.contentIntent)
+    }
+
+    /**
+     * A navigation app's step. Its title and text come first; when they don't say where to turn
+     * (an app that draws its own view), the view's texts are read instead.
+     */
+    private fun navigation(
+        l: LiveItem,
+        n: IslandNotification,
+        key: String,
+        large: ImageBitmap?,
+        title: String?,
+        app: String,
+        notif: Notification,
+    ): IslandContent {
+        var info = navInfo(l.title, l.text, n.snap.subText, l.short)
+        var image = large
+        var fromViews = false
+        if (info.distance == null || info.instruction == null || image == null) {
+            NavViews.read(context, key, notif)?.let { v ->
+                val fromView = navInfo(
+                    v.first("nav_title", "title"),
+                    v.first("nav_description", "text"),
+                    v.first("nav_time", "nav_subtitle", "text_line_1"),
+                    l.short,
+                )
+                info = NavInfo(
+                    info.distance ?: fromView.distance,
+                    info.instruction ?: fromView.instruction,
+                    info.arrive ?: fromView.arrive,
+                    info.left ?: fromView.left,
+                )
+                image = image ?: v.icon?.image()
+                fromViews = true
+            }
+        }
+        // Which parts were found, never the words themselves.
+        if (BuildConfig.DEBUG) {
+            Log.d(
+                "Gestura",
+                "island nav distance=${info.distance != null} instruction=${info.instruction != null} " +
+                    "arrive=${info.arrive != null} left=${info.left != null} view=$fromViews",
+            )
+        }
+        return IslandContent(
+            Icons.Rounded.Navigation, info.instruction ?: title ?: app, image = image, app = app,
+            live = LiveDetail.Navigation(image, info.distance, info.instruction, info.arrive, info.left),
+            actions = actions(notif), short = info.distance,
+        )
     }
 
     private fun peek(n: IslandNotification, decision: Peek): IslandAlert {

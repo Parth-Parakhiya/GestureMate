@@ -414,6 +414,27 @@ else
 fi
 ibr --ez island_torch false; home
 
+# Navigation: the pill shows the distance, the card the turn. First from the notification's text,
+# then from a view of its own (as some navigation apps draw it), read by its views' names.
+A logcat -c
+ibr --es island_nav "'250 m|Turn left onto Main St|Arrive 10:42 · 12 min'"; sleep 1   # quoted again for the phone's shell
+read -r VL VT VR VB < <(itouch)
+if [ -z "${VL:-}" ]; then
+  result "navigation shows on the island" no "no pill"
+else
+  A shell input tap $(((VL + VR) / 2)) $(((VT + VB) / 2)); sleep 1
+  read -r WL WT WR WB < <(itouch)
+  N=$(A logcat -d | grep -oE "island nav distance=true instruction=true arrive=true left=true view=false" | tail -1)
+  [[ -n "$N" && -n "${WB:-}" && $((WB - WT)) -gt $(((VB - VT) * 2)) ]] && r=ok || r=no
+  result "navigation: distance on the pill, the turn on its card" $r "${N:-parts missing}, $VL,$VT,$VR,$VB -> ${WL:-?},${WT:-?},${WR:-?},${WB:-?}"
+fi
+home; sleep 6; A logcat -c
+ibr --es island_nav "'1.2 km|Keep right toward the A1|12 min · 3.4 km · 10:42 ETA'" --ez island_nav_custom true; sleep 1
+N=$(A logcat -d | grep -oE "island nav distance=true instruction=true arrive=true left=true view=true" | tail -1)
+[[ -n "$N" && -n "$(itouch)" ]] && r=ok || r=no
+result "navigation drawn in an app's own view is read too" $r "${N:-$(A logcat -d | grep -oE 'island nav [a-z=]+.*' | tail -1)}"
+ibr --es island_nav "''"; home
+
 pref island_peek_all --ez value true
 TAG=peek$RANDOM   # a new key each run: an unchanged repost rightly doesn't peek again
 # Post as the shell user: with adb running as root (for the volume key checks) Android rejects

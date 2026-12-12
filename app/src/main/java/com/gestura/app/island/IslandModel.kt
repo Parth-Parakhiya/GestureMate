@@ -33,7 +33,14 @@ sealed interface LiveDetail {
 
     data class Call(val incoming: Boolean, val base: Long?) : LiveDetail
 
-    data class Navigation(val image: ImageBitmap?) : LiveDetail
+    /** The next turn: its arrow, how far it is, what to do, when you arrive and how long is left. */
+    data class Navigation(
+        val image: ImageBitmap?,
+        val distance: String? = null,
+        val instruction: String? = null,
+        val arrive: String? = null,
+        val left: String? = null,
+    ) : LiveDetail
 
     data class Progress(val fraction: Float?) : LiveDetail
 

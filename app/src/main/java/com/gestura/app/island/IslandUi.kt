@@ -643,6 +643,7 @@ private fun ExpandedContent(c: IslandContent, key: String, band: Dp, input: Isla
             is LiveDetail.Media -> MediaCard(c, l, key, input)
             is LiveDetail.Charging -> ChargingCard(l)
             is LiveDetail.Torch -> TorchCard(c, l, key, input)
+            is LiveDetail.Navigation -> NavCard(c, l, key, input)
             else -> GeneralCard(c, l, key, input)
         }
     }
@@ -731,6 +732,49 @@ private fun ColumnScope.GeneralCard(c: IslandContent, l: LiveDetail?, key: Strin
     if (c.actions.isNotEmpty()) {
         Spacer(Modifier.weight(1f))
         ActionRow(c, l, key, input)
+        Spacer(Modifier.height(14.dp))
+    }
+}
+
+/** The next turn, as a navigation app shows it: a big arrow, how far, what to do, and when you arrive. */
+@Composable
+private fun ColumnScope.NavCard(c: IslandContent, nav: LiveDetail.Navigation, key: String, input: IslandInput) {
+    val scheme = MaterialTheme.colorScheme
+    val type = MaterialTheme.typography
+    val accent = c.readableAccent(scheme.primary)
+    Row(
+        Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        val image = nav.image
+        if (image != null) Picture(image, Modifier.size(56.dp), RoundedCornerShape(14.dp)) else IconWithRing(c, 56.dp, 32.dp)
+        Spacer(Modifier.width(16.dp))
+        Column(Modifier.weight(1f)) {
+            nav.distance?.let { Text(it, style = type.headlineSmall, color = accent, maxLines = 1) }
+            Text(
+                nav.instruction ?: c.text,
+                style = if (nav.distance != null) type.bodyLarge else type.titleMedium,
+                color = scheme.onSurface,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+    val trip = listOfNotNull(nav.arrive?.let { stringResource(R.string.island_nav_arrive, it) }, nav.left).joinToString(" · ")
+    if (trip.isNotEmpty()) {
+        Spacer(Modifier.height(8.dp))
+        Text(
+            trip,
+            style = type.labelLarge,
+            color = scheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(start = 92.dp, end = 20.dp),
+        )
+    }
+    if (c.actions.isNotEmpty()) {
+        Spacer(Modifier.weight(1f))
+        ActionRow(c, nav, key, input)
         Spacer(Modifier.height(14.dp))
     }
 }

@@ -16,6 +16,7 @@ fun cardBodyDp(c: IslandContent): Int {
         is LiveDetail.Media -> 176
         is LiveDetail.Charging -> 120
         is LiveDetail.Torch -> 116
+        is LiveDetail.Navigation -> 112
         null -> if (c.detail != null) 96 else 80
         else -> 88
     }
