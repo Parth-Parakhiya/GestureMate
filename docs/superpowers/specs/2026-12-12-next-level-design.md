@@ -62,7 +62,10 @@ Today a notification puts long text on both sides of the camera, and the pill re
 - **Single press stays instant:**
   - With "Volume in the island" on, Gestura already takes the key and steps the volume itself, so behaviour doesn't change.
   - With it off, the key goes straight to Android. Its panel and step are untouched.
-- **Second press within 300 ms:** consume it, undo the first step (one `adjustStreamVolume` the other way on the same stream, with no UI flag when the island showed it), and run the action. A third press inside the window does nothing.
+- **Exactly two (owner's choice, 2026-12-12):** quickly tapping a key to change the volume must never trigger the action.
+  - A second press within 300 ms of the first is held back, not stepped.
+  - If no third press comes within 300 ms of the second, Gestura undoes the first press's step and runs the action. The streams the first press moved go back to the levels they had before it, silently.
+  - If a third press comes, the run was volume after all: the held second press and every further quick press step the volume as normal. No action runs, and the run doesn't count as a double press again until the key rests for 300 ms.
 - **Holding a key** is never touched again; Android ramps the volume as usual.
 - **Bypass:** in a call, while ringing, and in camera apps the double press does nothing. Camera apps use volume as the shutter.
 - **Screen off:** an accessibility service doesn't get volume keys on Pixels without root or Shizuku. The setting says so plainly ("Works with the screen on").
