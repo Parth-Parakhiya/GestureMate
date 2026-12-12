@@ -123,6 +123,22 @@ class EdgeBubble(private val service: AccessibilityService) {
         detach()
     }
 
+    private var warmed = false
+
+    /**
+     * The first bubble in a fresh process loads Compose, which can stall the main thread for
+     * nearly half a second: done inside a finger-down, that stall swallows the swipe. Build one
+     * bubble once, while the main thread is idle, before any finger comes down.
+     */
+    fun warm(side: Side) {
+        if (warmed) return
+        warmed = true
+        Looper.myQueue().addIdleHandler {
+            if (view == null && attach(side)) handler.postDelayed({ if (!showing) detach() }, LINGER_MS)
+            false
+        }
+    }
+
     @SuppressLint("RtlHardcoded") // the physical edge of the glass
     private fun attach(side: Side): Boolean {
         val density = service.resources.displayMetrics.density

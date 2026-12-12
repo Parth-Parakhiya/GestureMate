@@ -876,6 +876,7 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
         )
         e.show(config)
         edgesShown = config
+        if (!adjusting) edgeBubble?.warm(if (right != null) Side.RIGHT else Side.LEFT)
     }
 
     private fun updateIsland(f: Front?) {
