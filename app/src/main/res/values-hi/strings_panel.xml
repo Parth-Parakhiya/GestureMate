@@ -3,7 +3,7 @@
 <resources>
     <string name="panel_style">शैली</string>
     <string name="panel_style_card">कार्ड</string>
-    <string name="panel_style_card_sub">स्क्रीन के बीच में खुलता है</string>
+    <string name="panel_style_card_sub">धुंधली स्क्रीन के ऊपर खुलता है</string>
     <string name="panel_style_strip">किनारे की पट्टी</string>
     <string name="panel_style_strip_sub">किनारे से बाहर आती है</string>
     <string name="panel_strip_columns">पट्टी में कॉलम</string>

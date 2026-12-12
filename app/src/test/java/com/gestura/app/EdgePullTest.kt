@@ -56,4 +56,16 @@ class EdgePullTest {
         assertFalse(p.armed)
         assertEquals(Change.ARMED, p.move(40f, 0f))
     }
+
+    @Test fun aFlickWhoseLiftIsTheFirstSamplePastTheThresholdRuns() {
+        val p = pull()
+        p.move(10f, 0f)
+        assertTrue(p.release(120f, 0f))
+    }
+
+    @Test fun aLiftPulledBackFromThePeakDoesNotRun() {
+        val p = pull()
+        p.move(120f, 0f)
+        assertFalse(p.release(60f, 0f))
+    }
 }

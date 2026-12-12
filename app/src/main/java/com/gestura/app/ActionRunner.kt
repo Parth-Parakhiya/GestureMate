@@ -34,6 +34,27 @@ class ActionRunner(
      * @param anchor where on screen the gesture came from (opens the panel there)
      * @param onResult Android's answer; for a faded lock it arrives after the fade
      */
+    /** True while running a panel toggle, which plays its own toggle haptic instead. */
+    private var quiet = false
+
+    /** The action's confirmation buzz, unless running quietly. */
+    private fun confirm() {
+        if (!quiet) service.buzz()
+    }
+
+    /**
+     * Runs a toggle from the shortcuts panel: the panel plays Android's toggle haptic itself, so
+     * the action doesn't buzz too.
+     */
+    fun runQuietly(choice: ActionChoice) {
+        quiet = true
+        try {
+            run(choice)
+        } finally {
+            quiet = false
+        }
+    }
+
     fun run(choice: ActionChoice, anchor: PanelAnchor? = null, onResult: (Boolean) -> Unit = {}) {
         val action = choice.action
         if (choice.isNone) return onResult(false)
@@ -60,7 +81,7 @@ class ActionRunner(
         TapAction.SPLIT_SCREEN -> global(AccessibilityService.GLOBAL_ACTION_TOGGLE_SPLIT_SCREEN)
         TapAction.POWER_MENU -> global(AccessibilityService.GLOBAL_ACTION_POWER_DIALOG)
         TapAction.SHORTCUTS_PANEL -> {
-            service.buzz()
+            confirm()
             service.openPanel(anchor?.side, anchor?.y)
         }
         TapAction.FLASHLIGHT -> flashlight()
@@ -71,7 +92,7 @@ class ActionRunner(
         TapAction.NEXT_TRACK -> mediaKey(KeyEvent.KEYCODE_MEDIA_NEXT)
         TapAction.PREVIOUS_TRACK -> mediaKey(KeyEvent.KEYCODE_MEDIA_PREVIOUS)
         TapAction.VOLUME_PANEL -> {
-            service.buzz()
+            confirm()
             // The island's volume card when it can show it; Android's volume panel otherwise.
             if (island()?.openVolumeCard() != true) {
                 audio.adjustSuggestedStreamVolume(
@@ -124,7 +145,7 @@ class ActionRunner(
     }
 
     private fun global(action: Int, buzz: Boolean = true): Boolean {
-        if (buzz) service.buzz()
+        if (buzz) confirm()
         return service.performGlobalAction(action)
     }
 
@@ -134,7 +155,7 @@ class ActionRunner(
         val turningOn = !t.isOn
         val ok = t.toggle(GesturePrefs.int(service, GesturePrefs.TORCH_LEVEL), autoOff)
         if (ok) {
-            service.buzz()
+            confirm()
             if (turningOn && autoOff > 0 && power.isInteractive) {
                 hud()?.show(TapAction.FLASHLIGHT.icon, service.getString(R.string.hud_flashlight_off_soon, autoOff), key = "torch")
             }
@@ -144,12 +165,12 @@ class ActionRunner(
 
     private fun launch(what: String, packageName: String? = null): Boolean {
         if (what == LaunchActivity.WHAT_APP && packageName == null) return false
-        service.buzz()
+        confirm()
         return runCatching { service.startActivity(LaunchActivity.intent(service, what, packageName)) }.isSuccess
     }
 
     private fun mediaKey(code: Int): Boolean {
-        service.buzz()
+        confirm()
         val now = SystemClock.uptimeMillis()
         audio.dispatchMediaKeyEvent(KeyEvent(now, now, KeyEvent.ACTION_DOWN, code, 0))
         audio.dispatchMediaKeyEvent(KeyEvent(now, now, KeyEvent.ACTION_UP, code, 0))
@@ -168,7 +189,7 @@ class ActionRunner(
         notifications.setInterruptionFilter(
             if (on) NotificationManager.INTERRUPTION_FILTER_ALL else NotificationManager.INTERRUPTION_FILTER_PRIORITY,
         )
-        service.buzz()
+        confirm()
         if (power.isInteractive) {
             hud()?.show(TapAction.DO_NOT_DISTURB.icon, service.getString(if (on) R.string.hud_dnd_off else R.string.hud_dnd_on), key = "dnd")
         }
@@ -181,7 +202,7 @@ class ActionRunner(
             audio.ringerMode = if (toVibrate) AudioManager.RINGER_MODE_VIBRATE else AudioManager.RINGER_MODE_NORMAL
         }.isSuccess
         if (!ok) return needsAccess() // leaving Silent needs Do Not Disturb access
-        service.buzz()
+        confirm()
         if (power.isInteractive) {
             hud()?.show(TapAction.RING_VIBRATE.icon, service.getString(if (toVibrate) R.string.hud_vibrate else R.string.hud_ring), key = "ringer")
         }
@@ -195,7 +216,7 @@ class ActionRunner(
             Settings.System.putInt(service.contentResolver, Settings.System.ACCELEROMETER_ROTATION, if (on) 0 else 1)
         }.getOrDefault(false)
         if (ok) {
-            service.buzz()
+            confirm()
             hud()?.show(TapAction.AUTO_ROTATE.icon, service.getString(if (on) R.string.hud_rotate_off else R.string.hud_rotate_on), key = "rotate")
         }
         return ok
@@ -206,7 +227,7 @@ class ActionRunner(
         audio.adjustStreamVolume(
             AudioManager.STREAM_MUSIC, if (muted) AudioManager.ADJUST_UNMUTE else AudioManager.ADJUST_MUTE, 0,
         )
-        service.buzz()
+        confirm()
         if (power.isInteractive) {
             hud()?.show(TapAction.MUTE_MEDIA.icon, service.getString(if (muted) R.string.hud_media_unmuted else R.string.hud_media_muted))
         }
@@ -221,7 +242,7 @@ class ActionRunner(
             audio.ringerMode = if (toSilent) AudioManager.RINGER_MODE_SILENT else AudioManager.RINGER_MODE_NORMAL
         }.isSuccess
         if (!ok) return needsAccess()
-        service.buzz()
+        confirm()
         if (power.isInteractive) {
             hud()?.show(TapAction.SILENT.icon, service.getString(if (toSilent) R.string.hud_silent else R.string.hud_ring), key = "ringer")
         }
@@ -237,7 +258,7 @@ class ActionRunner(
             if (!k.turnOn()) return false
             true
         }
-        service.buzz()
+        confirm()
         hud()?.show(TapAction.KEEP_AWAKE.icon, service.getString(if (on) R.string.hud_keep_awake_on else R.string.hud_keep_awake_off))
         return true
     }
@@ -252,7 +273,7 @@ class ActionRunner(
             )
         }.getOrDefault(false)
         if (ok) {
-            service.buzz()
+            confirm()
             hud()?.show(
                 TapAction.AUTO_BRIGHTNESS.icon,
                 service.getString(if (on) R.string.hud_auto_brightness_off else R.string.hud_auto_brightness_on),
@@ -263,7 +284,7 @@ class ActionRunner(
 
     /** Apps may not switch Wi-Fi, Bluetooth and the like: open Android's own controls instead. */
     private fun openControls(intent: Intent): Boolean {
-        service.buzz()
+        confirm()
         return runCatching { service.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess
     }
 

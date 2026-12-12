@@ -621,7 +621,7 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
 
     /** A toggle in the open panel: flip it and keep the panel open. */
     private fun onPanelToggle(action: TapAction) {
-        runner?.run(ActionChoice(action))
+        runner?.runQuietly(ActionChoice(action))
     }
 
     private fun finishEdgeAdjust() {

@@ -3,7 +3,7 @@
 <resources>
     <string name="panel_style">Style</string>
     <string name="panel_style_card">Carte</string>
-    <string name="panel_style_card_sub">S’ouvre au milieu de l’écran</string>
+    <string name="panel_style_card_sub">S’ouvre sur l’écran assombri</string>
     <string name="panel_style_strip">Bande latérale</string>
     <string name="panel_style_strip_sub">Glisse depuis le bord</string>
     <string name="panel_strip_columns">Colonnes de la bande</string>

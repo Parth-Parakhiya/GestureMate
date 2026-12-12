@@ -257,7 +257,7 @@ class EdgeHandles(
                     handler.removeCallbacks(hold)
                     if (!consumed) {
                         // Only a swipe still armed runs (pulled back toward the edge, it's let go).
-                        val r = if (arm.armed) {
+                        val r = if (arm.release(inward, dy)) {
                             EdgeGesture.classify(maxOf(inward, minSwipe), dy, slop, minSwipe)
                         } else {
                             EdgeGesture.classify(inward, dy, slop, minSwipe).let {

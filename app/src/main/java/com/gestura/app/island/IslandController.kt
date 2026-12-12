@@ -255,8 +255,12 @@ class IslandController(private val service: GesturaService) {
     fun openVolumeCard(): Boolean {
         if (!volumeActionOpensIslandCard(volumeReady())) return false
         showVolume()
-        // Something more urgent can be showing, with the level waiting behind it.
-        if (state.view.alert?.key != VOLUME_KEY) return false
+        // Something more urgent can be showing, with the level waiting behind it: Android's panel
+        // shows the volume instead, and the waiting level goes, so it doesn't turn up later too.
+        if (state.view.alert?.key != VOLUME_KEY) {
+            removeAlert(VOLUME_KEY)
+            return false
+        }
         state.expand(SystemClock.uptimeMillis())
         changed()
         return volumeCardOpen()

@@ -44,6 +44,15 @@ class EdgePull(private val threshold: Float, private val hysteresis: Float) {
         return Change.NONE
     }
 
+    /**
+     * The finger lifts at [inward]: that last sample counts too (a quick flick can lift at the
+     * first point past the threshold). Returns whether the swipe runs. No haptics on a lift.
+     */
+    fun release(inward: Float, dy: Float): Boolean {
+        move(inward, dy)
+        return armed
+    }
+
     fun reset() {
         armed = false
         everArmed = false

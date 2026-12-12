@@ -219,13 +219,15 @@ internal fun PanelStrip(
     // Slides in from its edge; on close, slides back out (the window goes 220 ms later).
     val shown = visible.targetState
     val hiddenShift = with(LocalDensity.current) { (width + gap).toPx() }
+    // Fading has its own effect: a drag that cuts the slide short must not stop the fade with it.
+    LaunchedEffect(shown) {
+        alpha.animateTo(if (shown) 1f else 0f, spring(dampingRatio = 1f, stiffness = 1600f))
+    }
     LaunchedEffect(shown) {
         if (shift.value.isNaN()) shift.snapTo(hiddenShift)
         if (shown) {
-            launch { alpha.animateTo(1f, spring(dampingRatio = 1f, stiffness = 1600f)) }
             shift.animateTo(0f, spring(dampingRatio = 0.8f, stiffness = 380f))
         } else {
-            launch { alpha.animateTo(0f, spring(dampingRatio = 1f, stiffness = 1600f)) }
             shift.animateTo(hiddenShift, spring(dampingRatio = 0.6f, stiffness = 800f))
         }
     }

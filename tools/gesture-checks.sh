@@ -89,9 +89,20 @@ A shell am start -a android.settings.DISPLAY_SETTINGS >/dev/null; sleep 2
 EY=$((H / 2)); EX=$((W - 3)); IN=$((W - $(dp 120)))
 edge_swipe() { clear_log; A shell input swipe $EX $EY $IN $(( EY + $1 )) 180; sleep 1.5; }
 
+# A cold emulator can take a moment to add the handle: wait for its window on the right edge.
+for _ in $(seq 1 10); do frames | awk -v w=$W '$3 == w && $1 > w / 2' | grep -q . && break; sleep 0.5; done
 F0=$(focus); edge_swipe 0; F1=$(focus); L=$(glog)
 [[ "$L" == *"edge RIGHT SWIPE_IN -> BACK"* && "$F1" != "$F0" ]] && r=ok || r=no
 result "edge swipe in goes back" $r "$F0 -> $F1 | $(echo "$L" | grep edge | tail -1)"
+
+# A quick flick can lift at its first point past the threshold, with no move event out there
+# ("input swipe" on a slow emulator does just that): the lift itself counts.
+A shell am start -a android.settings.DISPLAY_SETTINGS >/dev/null; sleep 2
+clear_log; F0=$(focus)
+A shell "input motionevent DOWN $EX $EY; input motionevent UP $IN $EY"; sleep 1.5
+F1=$(focus); L=$(glog)
+[[ "$L" == *"edge RIGHT SWIPE_IN -> BACK"* && "$F1" != "$F0" ]] && r=ok || r=no
+result "a flick with no move events still goes back" $r "$F0 -> $F1 | $(echo "$L" | grep edge | tail -1)"
 
 # Like Android's back arrow: in far enough, then back toward the edge (32 dp or more), lets it go.
 clear_log; F0=$(focus)
@@ -123,6 +134,7 @@ result "tapping outside closes the shortcuts panel" $r "$(fullscreen) panel wind
 strip_at() { glog | grep "panel strip" | tail -1 | sed 's/.*panel strip //'; }
 hold_open() { M DOWN $EX $EY; M MOVE $((W - $(dp 30))) $EY; M MOVE $((W - $(dp 60))) $EY; sleep 1; M UP $((W - $(dp 60))) $EY; sleep 1.5; }
 pref panel_style --es value STRIP; pref panel_items --es value "'a:DO_NOT_DISTURB|a:CAMERA'"
+A shell cmd notification allow_dnd com.gestura.app   # the DND toggle needs it on a fresh image
 A shell cmd notification set_dnd off >/dev/null; A shell settings put global zen_mode 0
 A shell am start -a android.settings.SETTINGS >/dev/null; sleep 2; F0=$(focus); clear_log
 hold_open
@@ -130,12 +142,15 @@ read -r PL PT PR PB < <(strip_at)
 [[ -n "${PL:-}" && $(fullscreen) = 1 && $((PR - PL)) -le $(dp 200) && $((W - PR)) -le $(dp 12) && $PL -gt $((W / 2)) ]] && r=ok || r=no
 result "edge strip opens against the right edge" $r "strip ${PL:-none} ${PT:-} ${PR:-} ${PB:-} on ${W}x${H}"
 # Do Not Disturb is the first toggle: 8 dp padding, then a 72 dp cell with its 52 dp circle 6 dp down.
-if [ -n "${PL:-}" ]; then A shell input tap $((PL + $(dp 44))) $((PT + $(dp 40))); sleep 1.5; fi
-Z=$(A shell settings get global zen_mode | tr -d '
-')
-[ "$Z" != 0 ] && r=ok || r=no
-result "a toggle in the edge strip flips it" $r "zen $Z"
-A shell cmd notification set_dnd off >/dev/null; A shell settings put global zen_mode 0
+# Gestura's Do Not Disturb is its own rule, which "set_dnd off" doesn't end: the second tap turns it off.
+zen() { A shell settings get global zen_mode | tr -d '\r'; }
+Z1=none; Z2=none
+if [ -n "${PL:-}" ]; then
+  A shell input tap $((PL + $(dp 44))) $((PT + $(dp 40))); sleep 1.5; Z1=$(zen)
+  A shell input tap $((PL + $(dp 44))) $((PT + $(dp 40))); sleep 1.5; Z2=$(zen)
+fi
+[[ "$Z1" != 0 && "$Z1" != none && "$Z2" = 0 ]] && r=ok || r=no
+result "a toggle in the edge strip flips it on and off" $r "zen $Z1 then $Z2"
 A shell input tap $((W / 4)) $((H / 2)); sleep 1.5
 F1=$(focus)
 [[ "$(fullscreen)" = 0 && "$F1" == "$F0" ]] && r=ok || r=no
@@ -209,8 +224,7 @@ collapse; off brightness_slide_on
 # ---- hold a volume key -------------------------------------------------------------
 # A real key press is needed: "input keyevent" bypasses accessibility key filtering.
 # Root, confirmed by user id (adbd restarts, so give it a moment).
-rooted() { [ "$(A shell id -u 2>/dev/null | tr -d '
-')" = 0 ]; }
+rooted() { [ "$(A shell id -u 2>/dev/null | tr -d '\r')" = 0 ]; }
 for _ in 1 2 3; do rooted && break; A root >/dev/null 2>&1; sleep 3; A wait-for-device; done
 if rooted; then
   DEV=$(A shell getevent -pl 2>/dev/null | tr -d '\r' | awk '/^add device/ {d=$4} /KEY_VOLUMEUP/ {print d; exit}')
@@ -471,7 +485,7 @@ if rooted; then
   L=$(A logcat -d | grep "debug remote volume" | tail -1)
   [[ "$L" == *"debug remote volume 11"* ]] && r=ok || r=no
   result "volume keys move a Cast session's volume" $r "${L:-no change}"
-  ibr --ez island_media false; off island_volume; home; sleep 6
+  ibr --ez island_media false; pref island_volume; home; sleep 6
 fi
 
 # Two activities: a sideways swipe moves the pill between them, and so does a tap on the circle
@@ -736,7 +750,7 @@ A shell cmd overlay disable com.android.internal.display.cutout.emulation.emu01;
 A shell dumpsys battery reset
 
 # Put back what these checks changed, so later runs start from defaults.
-for k in pocket_guard edge_on edge_left_on edge_right_on edge_right_position edge_right_length_dp   bubble_on brightness_slide_on volume_on flip_on put_away_on wave_on motion_lock_screen island_on island_peek_all island_reply; do pref $k; done
+for k in pocket_guard edge_on edge_left_on edge_right_on edge_right_position edge_right_length_dp   bubble_on brightness_slide_on volume_on flip_on put_away_on wave_on motion_lock_screen island_on island_peek_all island_reply island_volume panel_style panel_items panel_strip_columns triple_action; do pref $k; done
 A shell settings put global zen_mode 0
 
 C=$(A logcat -d -b crash | grep -c "com.gestura.app")

@@ -3,7 +3,7 @@
 <resources>
     <string name="panel_style">スタイル</string>
     <string name="panel_style_card">カード</string>
-    <string name="panel_style_card_sub">画面の中央に開きます</string>
+    <string name="panel_style_card_sub">暗くした画面の上に開きます</string>
     <string name="panel_style_strip">エッジストリップ</string>
     <string name="panel_style_strip_sub">端からスライドして開きます</string>
     <string name="panel_strip_columns">ストリップの列数</string>
