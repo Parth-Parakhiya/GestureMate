@@ -515,7 +515,7 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
         edgeBubble?.prepare(side)
     }
 
-    override fun onEdgeDrag(side: Side, y: Float, pull: Float, move: EdgeMove?) {
+    override fun onEdgeDrag(side: Side, y: Float, pull: Float, move: EdgeMove?, armed: Boolean) {
         edgeY = y
         edgeBubble?.drag(y, pull, move?.let { edgeIcon(side, it) })
     }
@@ -553,7 +553,12 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
         handler.postDelayed(r, Prefs.timeout(this))
     }
 
-    override fun onEdgeThreshold() = buzz(VibrationEffect.EFFECT_TICK)
+    // From Android 14 the handle plays the system's own threshold haptics itself.
+    override fun onEdgeThreshold() {
+        if (Build.VERSION.SDK_INT < 34) buzz(VibrationEffect.EFFECT_TICK)
+    }
+
+    override fun onEdgeDisarmed() = Unit
 
     override fun onEdgeAdjusted(side: Side, positionPermille: Int, lengthDp: Int) {
         Prefs.of(this).edit()

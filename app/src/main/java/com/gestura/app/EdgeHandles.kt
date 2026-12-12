@@ -10,7 +10,9 @@ import android.graphics.Rect
 import android.graphics.RectF
 import android.os.Handler
 import android.os.Looper
+import android.os.Build
 import android.view.Gravity
+import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
@@ -35,7 +37,11 @@ class EdgeHandles(
     interface Listener {
         fun onEdgeMove(side: Side, move: EdgeMove)
         fun onEdgeTap(side: Side, x: Float, y: Float)
+        /** A swipe in went far enough to run if let go now. */
         fun onEdgeThreshold()
+
+        /** It came back toward the edge: letting go now runs nothing. */
+        fun onEdgeDisarmed()
 
         /** Live feedback while a finger is on a handle. */
         fun onEdgeDown(side: Side)
@@ -44,8 +50,9 @@ class EdgeHandles(
          * @param y finger height on screen
          * @param pull how far in, where 1 is far enough to count as a swipe
          * @param move the swipe it would be if let go now, or null for a slide along the edge
+         * @param armed whether letting go now would run it
          */
-        fun onEdgeDrag(side: Side, y: Float, pull: Float, move: EdgeMove?)
+        fun onEdgeDrag(side: Side, y: Float, pull: Float, move: EdgeMove?, armed: Boolean)
         fun onEdgeRelease(side: Side)
 
         /** The user moved or resized a handle in adjust mode. */
@@ -112,7 +119,7 @@ class EdgeHandles(
         private var anchorY = 0f
         private var pull = 0f
         private var pressed = false
-        private var crossed = false
+        private val arm = EdgePull(threshold = 40 * density, hysteresis = 32 * density)
         private var consumed = false
 
         // Adjust mode: the handle's span in window pixels, and what the finger is doing to it.
@@ -135,7 +142,7 @@ class EdgeHandles(
         }
 
         private val hold = Runnable {
-            if (pressed && crossed && !consumed) {
+            if (pressed && arm.armed && !consumed) {
                 consumed = true
                 listener.onEdgeMove(side, EdgeMove.SWIPE_IN_HOLD)
                 settle()
@@ -208,7 +215,7 @@ class EdgeHandles(
                     anchorX = downX
                     anchorY = downY
                     pressed = true
-                    crossed = false
+                    arm.reset()
                     consumed = false
                     pull = 0f
                     invalidate()
@@ -223,12 +230,20 @@ class EdgeHandles(
                     } else {
                         null
                     }
-                    listener.onEdgeDrag(side, event.rawY, inward / minSwipe, heading)
-                    if (!crossed && inward >= minSwipe && abs(dy) <= inward * 2.5f) {
-                        crossed = true
-                        listener.onEdgeThreshold()
+                    when (arm.move(inward, dy)) {
+                        EdgePull.Change.ARMED -> {
+                            haptic(ACTIVATE)
+                            listener.onEdgeThreshold()
+                        }
+                        EdgePull.Change.DISARMED -> {
+                            handler.removeCallbacks(hold)
+                            haptic(DEACTIVATE)
+                            listener.onEdgeDisarmed()
+                        }
+                        EdgePull.Change.NONE -> Unit
                     }
-                    if (crossed && config?.holdSides?.contains(side) == true &&
+                    listener.onEdgeDrag(side, event.rawY, inward / minSwipe, heading, arm.armed)
+                    if (arm.armed && config?.holdSides?.contains(side) == true &&
                         (hypot(event.rawX - anchorX, event.rawY - anchorY) > slop || !handler.hasCallbacks(hold))
                     ) {
                         anchorX = event.rawX
@@ -241,7 +256,15 @@ class EdgeHandles(
                 MotionEvent.ACTION_UP -> {
                     handler.removeCallbacks(hold)
                     if (!consumed) {
-                        when (val r = EdgeGesture.classify(inward, dy, slop, minSwipe)) {
+                        // Only a swipe still armed runs (pulled back toward the edge, it's let go).
+                        val r = if (arm.armed) {
+                            EdgeGesture.classify(maxOf(inward, minSwipe), dy, slop, minSwipe)
+                        } else {
+                            EdgeGesture.classify(inward, dy, slop, minSwipe).let {
+                                if (it is EdgeGesture.Result.Move && it.move in INWARD) EdgeGesture.Result.Nothing else it
+                            }
+                        }
+                        when (r) {
                             EdgeGesture.Result.Tap -> listener.onEdgeTap(side, downX, downY)
                             is EdgeGesture.Result.Move -> listener.onEdgeMove(side, r.move)
                             EdgeGesture.Result.Nothing -> Unit
@@ -278,7 +301,8 @@ class EdgeHandles(
                         spanBottom = y + half
                     }
                     dragOffset = y - spanTop
-                    listener.onEdgeThreshold()
+                    // Picked up: Android's drag-start haptic (14+), the tick before.
+                    if (Build.VERSION.SDK_INT >= 34) haptic(HapticFeedbackConstants.DRAG_START) else listener.onEdgeThreshold()
                 }
                 MotionEvent.ACTION_MOVE -> {
                     val h = height.toFloat()
@@ -316,8 +340,14 @@ class EdgeHandles(
             return true
         }
 
+        /** Android's own back-arrow haptics (14+), only when letting go would now do something else. */
+        private fun haptic(constant: Int) {
+            if (Build.VERSION.SDK_INT >= 34 && Prefs.haptics(context)) performHapticFeedback(constant)
+        }
+
         private fun settle() {
             pressed = false
+            arm.reset()
             pull = 0f
             invalidate()
             listener.onEdgeRelease(side)
@@ -336,7 +366,7 @@ class EdgeHandles(
             val alpha = if (pressed) maxOf(baseAlpha, 0.5f + 0.45f * pull) else baseAlpha
             if (alpha <= 0f) return
             paint.color = context.getColor(
-                if (pressed || c.style == HandleStyle.VISIBLE) {
+                if (arm.armed || c.style == HandleStyle.VISIBLE) {
                     if (dark) android.R.color.system_accent1_200 else android.R.color.system_accent1_600
                 } else {
                     if (dark) android.R.color.system_neutral1_100 else android.R.color.system_neutral1_700
@@ -394,6 +424,8 @@ class EdgeHandles(
         private const val EDIT_WIDTH_DP = 44
         private const val MIN_LENGTH_DP = 64
         private const val GRAB_DP = 28
+        private val ACTIVATE = if (Build.VERSION.SDK_INT >= 34) HapticFeedbackConstants.GESTURE_THRESHOLD_ACTIVATE else 0
+        private val DEACTIVATE = if (Build.VERSION.SDK_INT >= 34) HapticFeedbackConstants.GESTURE_THRESHOLD_DEACTIVATE else 0
         private val INWARD = setOf(EdgeMove.SWIPE_IN, EdgeMove.SWIPE_IN_UP, EdgeMove.SWIPE_IN_DOWN)
     }
 }

@@ -93,6 +93,14 @@ F0=$(focus); edge_swipe 0; F1=$(focus); L=$(glog)
 [[ "$L" == *"edge RIGHT SWIPE_IN -> BACK"* && "$F1" != "$F0" ]] && r=ok || r=no
 result "edge swipe in goes back" $r "$F0 -> $F1 | $(echo "$L" | grep edge | tail -1)"
 
+# Like Android's back arrow: in far enough, then back toward the edge (32 dp or more), lets it go.
+clear_log; F0=$(focus)
+A shell "input motionevent DOWN $EX $EY; input motionevent MOVE $((W - $(dp 30))) $EY; input motionevent MOVE $((W - $(dp 120))) $EY;
+  input motionevent MOVE $((W - $(dp 60))) $EY; input motionevent UP $((W - $(dp 60))) $EY"; sleep 1.5
+F1=$(focus); L=$(glog)
+[[ "$L" != *"edge RIGHT SWIPE_IN"* && "$F1" == "$F0" ]] && r=ok || r=no
+result "a swipe pulled back toward the edge runs nothing" $r "$F0 -> $F1 | $(echo "$L" | grep edge | tail -1)"
+
 edge_swipe -$(dp 110); F=$(focus); L=$(glog)
 [[ "$L" == *"SWIPE_IN_UP -> HOME"* && "$F" == *Launcher* ]] && r=ok || r=no
 result "edge swipe in and up goes home" $r "$F | $(echo "$L" | grep edge | tail -1)"
