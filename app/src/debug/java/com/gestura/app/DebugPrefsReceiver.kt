@@ -42,6 +42,7 @@ import com.gestura.app.island.IslandPriority
  *       add --ez island_media_remote true for one that plays remotely with its own volume (like Cast)
  *   --es island_reply_peek "text"       a notification peek with a real Reply action; what arrives is logged (length only)
  *   --es island_widget pkg/cls          put that widget in the island (run `appwidget grantbind --package com.gestura.app` first)
+ *   --ez dnd_off true                   end Do Not Disturb, including Gestura's own rule
  */
 class DebugPrefsReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
@@ -63,6 +64,14 @@ class DebugPrefsReceiver : BroadcastReceiver() {
             val typed = RemoteInput.getResultsFromIntent(intent)?.getCharSequence(REPLY_KEY)
             val source = RemoteInput.getResultsSource(intent)
             Log.d("Gestura", "debug reply received: ${typed?.length ?: -1} chars, source $source")
+            return
+        }
+        if (intent.getBooleanExtra("dnd_off", false)) {
+            // Gestura's Do Not Disturb is its own rule (Android 15+), which "cmd notification
+            // set_dnd off" doesn't end and writing zen_mode only hides: end it the way Gestura does.
+            val nm = context.getSystemService(NotificationManager::class.java)
+            if (nm.isNotificationPolicyAccessGranted) nm.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_ALL)
+            Log.d("Gestura", "debug dnd off")
             return
         }
         if (island(intent)) return

@@ -30,6 +30,12 @@ A() {
 pref() { A shell am broadcast -n com.gestura.app/.DebugPrefsReceiver --es key "$1" "${@:2}" >/dev/null; sleep 0.4; }
 on()  { pref "$1" --ez value true; }
 off() { pref "$1" --ez value false; }
+# Do Not Disturb off for real: "set_dnd off" ends a manual one but not Gestura's own rule (Android
+# 15+), and writing zen_mode only hides it. The debug receiver ends Gestura's rule the way it was set.
+dnd_off() {
+  A shell cmd notification set_dnd off >/dev/null
+  A shell am broadcast -n com.gestura.app/.DebugPrefsReceiver --ez dnd_off true >/dev/null; sleep 1
+}
 result() { if [ "$2" = ok ]; then echo "PASS  $1"; else echo "FAIL  $1   [$3]"; FAILED=$((FAILED + 1)); fi; }
 glog()   { A logcat -d -s Gestura | cut -c32-; }
 clear_log() { A logcat -c; }
@@ -63,6 +69,8 @@ DENSITY=$(A shell wm density | tail -1 | grep -oE '[0-9]+$' | tr -d '\r')
 dp() { echo $(( $1 * DENSITY / 160 )); }
 
 A shell locksettings set-disabled false >/dev/null
+# An earlier run can leave Gestura's Do Not Disturb on (it outlives pm clear): start from off.
+A shell cmd notification allow_dnd com.gestura.app; dnd_off
 A shell settings put secure lock_screen_lock_after_timeout 0
 upright; far
 collapse; home
@@ -135,14 +143,14 @@ strip_at() { glog | grep "panel strip" | tail -1 | sed 's/.*panel strip //'; }
 hold_open() { M DOWN $EX $EY; M MOVE $((W - $(dp 30))) $EY; M MOVE $((W - $(dp 60))) $EY; sleep 1; M UP $((W - $(dp 60))) $EY; sleep 1.5; }
 pref panel_style --es value STRIP; pref panel_items --es value "'a:DO_NOT_DISTURB|a:CAMERA'"
 A shell cmd notification allow_dnd com.gestura.app   # the DND toggle needs it on a fresh image
-A shell cmd notification set_dnd off >/dev/null; A shell settings put global zen_mode 0
+dnd_off
 A shell am start -a android.settings.SETTINGS >/dev/null; sleep 2; F0=$(focus); clear_log
 hold_open
 read -r PL PT PR PB < <(strip_at)
 [[ -n "${PL:-}" && $(fullscreen) = 1 && $((PR - PL)) -le $(dp 200) && $((W - PR)) -le $(dp 12) && $PL -gt $((W / 2)) ]] && r=ok || r=no
 result "edge strip opens against the right edge" $r "strip ${PL:-none} ${PT:-} ${PR:-} ${PB:-} on ${W}x${H}"
 # Do Not Disturb is the first toggle: 8 dp padding, then a 72 dp cell with its 52 dp circle 6 dp down.
-# Gestura's Do Not Disturb is its own rule, which "set_dnd off" doesn't end: the second tap turns it off.
+# Starts from a real off (dnd_off ends Gestura's own rule too): the first tap turns it on, the second off.
 zen() { A shell settings get global zen_mode | tr -d '\r'; }
 Z1=none; Z2=none
 if [ -n "${PL:-}" ]; then
@@ -269,7 +277,7 @@ if rooted; then
   # A known start: Do Not Disturb off (the shade check's taps can land on its Quick Settings tile)
   # and the ringer on. Changing either shows an island alert, so let that go before the card opens.
   if [[ "$(A shell settings get global zen_mode | tr -d '\r')" != 0 || "$(rmode)" != 2 ]]; then
-    A shell cmd notification set_dnd off >/dev/null; A shell cmd audio set-ringer-mode NORMAL >/dev/null; sleep 4.5
+    dnd_off; A shell cmd audio set-ringer-mode NORMAL >/dev/null; sleep 4.5
   fi
   rvol() { A shell cmd media_session volume --stream 2 --get 2>/dev/null | grep -oE "volume is [0-9]+" | grep -oE "[0-9]+"; }
   C=$(A shell "sendevent $DEV 1 115 1; sendevent $DEV 0 0 0; sleep 0.08; sendevent $DEV 1 115 0; sendevent $DEV 0 0 0; sleep 1.1;
@@ -301,7 +309,7 @@ fi
 
 # ---- flip to silence ----------------------------------------------------------------
 A shell cmd notification allow_dnd com.gestura.app
-A shell cmd notification set_dnd off >/dev/null; A shell settings put global zen_mode 0
+dnd_off
 on flip_on; home; sleep 1
 facedown; sleep 4
 Z1=$(A shell settings get global zen_mode | tr -d '\r')
@@ -429,13 +437,13 @@ awake; home; ibr --ez island_charging false; sleep 1
 
 # Do Not Disturb from a gesture: the action's message and the system event are one alert, not two.
 A shell cmd notification allow_dnd com.gestura.app
-A shell cmd notification set_dnd off; sleep 1   # through NotificationManager, so the action sees it off
+dnd_off   # Gestura's own rule too, so the action sees it off
 pref chop_action --es value DO_NOT_DISTURB
 fire CHOP; sleep 1.4
 Z=$(A shell settings get global zen_mode | tr -d '\r')
 [[ "$Z" != 0 && -z "$(itouch)" ]] && r=ok || r=no
 result "Do Not Disturb from a gesture shows one island alert" $r "zen $Z, touch '$(itouch)'"
-A shell cmd notification set_dnd off; pref chop_action
+dnd_off; pref chop_action
 
 # Stage 2: live activities and peeks, through notification access.
 DP=$(A shell wm density | grep -oE "[0-9]+" | tail -1); dp() { echo $(( $1 * DP / 160 )); }
@@ -751,7 +759,7 @@ A shell dumpsys battery reset
 
 # Put back what these checks changed, so later runs start from defaults.
 for k in pocket_guard edge_on edge_left_on edge_right_on edge_right_position edge_right_length_dp   bubble_on brightness_slide_on volume_on flip_on put_away_on wave_on motion_lock_screen island_on island_peek_all island_reply island_volume panel_style panel_items panel_strip_columns triple_action; do pref $k; done
-A shell settings put global zen_mode 0
+dnd_off
 
 C=$(A logcat -d -b crash | grep -c "com.gestura.app")
 [ "$C" = 0 ] && r=ok || r=no; result "no crashes" $r "$C crash lines"
