@@ -15,6 +15,15 @@ enum class EdgeMove { SWIPE_IN, SWIPE_IN_UP, SWIPE_IN_DOWN, SWIPE_IN_HOLD, SLIDE
 
 enum class Side { LEFT, RIGHT }
 
+/** How the shortcuts panel opens: a card in the middle of the screen, or a strip against the edge. */
+enum class PanelStyle {
+    CARD, STRIP;
+
+    companion object {
+        fun parse(value: String?): PanelStyle = entries.firstOrNull { it.name == value } ?: CARD
+    }
+}
+
 /** How visible the edge handles are. */
 enum class HandleStyle { HIDDEN, SUBTLE, VISIBLE }
 
@@ -88,6 +97,8 @@ object GesturePrefs {
     const val PANEL_LABELS = "panel_labels"
     const val PANEL_BLUR = "panel_blur"
     const val PANEL_RECENTS = "panel_recents"
+    const val PANEL_STYLE = "panel_style"
+    const val PANEL_STRIP_COLUMNS = "panel_strip_columns"
 
     const val BRIGHTNESS_ADAPTIVE_OFF = "brightness_adaptive_off"
     const val BRIGHTNESS_SPEED = "brightness_speed"
@@ -252,6 +263,7 @@ object GesturePrefs {
         BUBBLE_SIZE_DP -> DEFAULT_BUBBLE_SIZE_DP
         BUBBLE_IDLE_ALPHA -> DEFAULT_BUBBLE_IDLE_ALPHA
         PANEL_COLUMNS -> DEFAULT_PANEL_COLUMNS
+        PANEL_STRIP_COLUMNS -> 2
         BRIGHTNESS_SPEED -> DEFAULT_BRIGHTNESS_SPEED
         TORCH_LEVEL -> 100
         TORCH_AUTO_OFF_MIN -> 0
@@ -272,6 +284,8 @@ object GesturePrefs {
 
     fun edgeStyle(context: Context): HandleStyle =
         HandleStyle.entries.firstOrNull { it.name == p(context).getString(EDGE_STYLE, null) } ?: HandleStyle.SUBTLE
+
+    fun panelStyle(context: Context): PanelStyle = PanelStyle.parse(p(context).getString(PANEL_STYLE, null))
 
     fun islandSize(context: Context): IslandSize =
         IslandSize.entries.firstOrNull { it.name == p(context).getString(ISLAND_SIZE, null) } ?: IslandSize.MEDIUM

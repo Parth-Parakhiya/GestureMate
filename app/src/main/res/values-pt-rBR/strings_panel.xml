@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Shortcuts panel: style and edge strip. -->
+<resources>
+    <string name="panel_style">Estilo</string>
+    <string name="panel_style_card">Cartão</string>
+    <string name="panel_style_card_sub">Abre no meio da tela</string>
+    <string name="panel_style_strip">Faixa lateral</string>
+    <string name="panel_style_strip_sub">Desliza da borda</string>
+    <string name="panel_strip_columns">Colunas na faixa</string>
+    <string name="panel_close">Fechar o painel</string>
+</resources>

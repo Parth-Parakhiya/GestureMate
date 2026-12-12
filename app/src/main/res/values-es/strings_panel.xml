@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Shortcuts panel: style and edge strip. -->
+<resources>
+    <string name="panel_style">Estilo</string>
+    <string name="panel_style_card">Tarjeta</string>
+    <string name="panel_style_card_sub">Se abre en el centro de la pantalla</string>
+    <string name="panel_style_strip">Franja lateral</string>
+    <string name="panel_style_strip_sub">Se desliza desde el borde</string>
+    <string name="panel_strip_columns">Columnas de la franja</string>
+    <string name="panel_close">Cerrar el panel</string>
+</resources>

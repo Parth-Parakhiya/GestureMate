@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Shortcuts panel: style and edge strip. -->
+<resources>
+    <string name="panel_style">Style</string>
+    <string name="panel_style_card">Card</string>
+    <string name="panel_style_card_sub">Opens in the middle of the screen</string>
+    <string name="panel_style_strip">Edge strip</string>
+    <string name="panel_style_strip_sub">Slides out from the edge</string>
+    <string name="panel_strip_columns">Columns in the strip</string>
+    <string name="panel_close">Close the panel</string>
+</resources>

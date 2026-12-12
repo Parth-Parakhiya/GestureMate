@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Shortcuts panel: style and edge strip. -->
+<resources>
+    <string name="panel_style">スタイル</string>
+    <string name="panel_style_card">カード</string>
+    <string name="panel_style_card_sub">画面の中央に開きます</string>
+    <string name="panel_style_strip">エッジストリップ</string>
+    <string name="panel_style_strip_sub">端からスライドして開きます</string>
+    <string name="panel_strip_columns">ストリップの列数</string>
+    <string name="panel_close">パネルを閉じる</string>
+</resources>

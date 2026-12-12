@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Shortcuts panel: style and edge strip. -->
+<resources>
+    <string name="panel_style">शैली</string>
+    <string name="panel_style_card">कार्ड</string>
+    <string name="panel_style_card_sub">स्क्रीन के बीच में खुलता है</string>
+    <string name="panel_style_strip">किनारे की पट्टी</string>
+    <string name="panel_style_strip_sub">किनारे से बाहर आती है</string>
+    <string name="panel_strip_columns">पट्टी में कॉलम</string>
+    <string name="panel_close">पैनल बंद करें</string>
+</resources>

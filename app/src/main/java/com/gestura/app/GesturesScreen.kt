@@ -17,12 +17,15 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -34,6 +37,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -1252,6 +1256,22 @@ private fun PanelOptions(status: AppStatus) {
             modifier = Modifier.padding(horizontal = 16.dp),
         ) { Text(stringResource(R.string.panel_preview)) }
     }
+    val panelStyle = rememberPref(GesturePrefs.PANEL_STYLE) { GesturePrefs.panelStyle(it) }
+    Section(stringResource(R.string.panel_style)) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp).height(IntrinsicSize.Min).selectableGroup(),
+        ) {
+            PanelStyleChoice(
+                PanelStyle.CARD, stringResource(R.string.panel_style_card), stringResource(R.string.panel_style_card_sub),
+                panelStyle, Modifier.weight(1f),
+            ) { context.put(GesturePrefs.PANEL_STYLE, it.name) }
+            PanelStyleChoice(
+                PanelStyle.STRIP, stringResource(R.string.panel_style_strip), stringResource(R.string.panel_style_strip_sub),
+                panelStyle, Modifier.weight(1f),
+            ) { context.put(GesturePrefs.PANEL_STYLE, it.name) }
+        }
+    }
     Section(stringResource(R.string.panel_items)) {
         if (items.isEmpty()) NoteText(stringResource(R.string.panel_empty))
         items.forEachIndexed { i, item -> PanelItemRow(item, i, items.size, items, ::save) }
@@ -1272,14 +1292,23 @@ private fun PanelOptions(status: AppStatus) {
         }
     }
     Section(stringResource(R.string.g_options)) {
-        PrefSlider(
-            stringResource(R.string.panel_columns), GesturePrefs.PANEL_COLUMNS, 3..5, 1,
-            valueText = { it.toString() },
-        )
+        if (panelStyle == PanelStyle.STRIP) {
+            PrefSlider(
+                stringResource(R.string.panel_strip_columns), GesturePrefs.PANEL_STRIP_COLUMNS, 1..2, 1,
+                valueText = { it.toString() },
+            )
+        } else {
+            PrefSlider(
+                stringResource(R.string.panel_columns), GesturePrefs.PANEL_COLUMNS, 3..5, 1,
+                valueText = { it.toString() },
+            )
+        }
         PrefSwitch(stringResource(R.string.panel_labels), null, GesturePrefs.PANEL_LABELS)
         PrefSwitch(stringResource(R.string.panel_recents), stringResource(R.string.panel_recents_sub), GesturePrefs.PANEL_RECENTS)
         val blurPossible = remember { context.getSystemService(WindowManager::class.java).isCrossWindowBlurEnabled }
-        if (blurPossible) PrefSwitch(stringResource(R.string.panel_blur), null, GesturePrefs.PANEL_BLUR)
+        if (blurPossible && panelStyle == PanelStyle.CARD) {
+            PrefSwitch(stringResource(R.string.panel_blur), null, GesturePrefs.PANEL_BLUR)
+        }
     }
     if (addingApp) {
         AppPickerSheet(onPick = { save(items + PanelItem.App(it)) }, onDismiss = { addingApp = false })
@@ -1295,6 +1324,47 @@ private fun PanelOptions(status: AppStatus) {
                 addingAction = false
             },
             onDismiss = { addingAction = false },
+        )
+    }
+}
+
+/** One of the two panel styles, as a picture with a radio button under it. */
+@Composable
+private fun PanelStyleChoice(
+    style: PanelStyle,
+    title: String,
+    sub: String,
+    selected: PanelStyle,
+    modifier: Modifier = Modifier,
+    onPick: (PanelStyle) -> Unit,
+) {
+    val on = style == selected
+    val edge by animateColorAsState(
+        if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+        label = "styleEdge",
+    )
+    val shape = RoundedCornerShape(20.dp)
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = modifier
+            .fillMaxHeight()
+            .clip(shape)
+            .border(if (on) 2.dp else 1.dp, edge, shape)
+            .selectable(selected = on, role = Role.RadioButton) { onPick(style) }
+            .padding(vertical = 12.dp, horizontal = 8.dp),
+    ) {
+        PanelStyleArt(style, Modifier.fillMaxWidth().height(120.dp))
+        Spacer(Modifier.height(8.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            RadioButton(selected = on, onClick = null)
+            Spacer(Modifier.width(8.dp))
+            Text(title, style = MaterialTheme.typography.titleSmall)
+        }
+        Text(
+            sub,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
         )
     }
 }

@@ -438,3 +438,61 @@ private inline fun DrawScope.clipRectAbove(y: Float, block: DrawScope.() -> Unit
     block()
     drawContext.canvas.restore()
 }
+
+/**
+ * A still picture of a phone with the shortcuts panel open in one [style]: a card in the middle,
+ * or a strip against the right edge. Used on the two choices of the panel's style setting.
+ */
+@Composable
+fun PanelStyleArt(style: PanelStyle, modifier: Modifier = Modifier) {
+    val scheme = MaterialTheme.colorScheme
+    val body = scheme.onSurfaceVariant
+    val screen = scheme.surfaceContainerHighest
+    val panel = scheme.surfaceContainerLow
+    val tile = scheme.primary
+    val tileSoft = scheme.secondaryContainer
+    Canvas(modifier.clearAndSetSemantics { }) {
+        val ph = size.height * 0.92f
+        val pw = ph * 0.5f
+        val left = (size.width - pw) / 2f
+        val top = (size.height - ph) / 2f
+        val r = pw * 0.14f
+        drawRoundRect(screen, Offset(left, top), Size(pw, ph), CornerRadius(r))
+        drawRoundRect(body, Offset(left, top), Size(pw, ph), CornerRadius(r), style = Stroke(2.dp.toPx()))
+        val unit = pw / 10f
+        fun tiles(x0: Float, y0: Float, cols: Int, rows: Int, cell: Float, gap: Float) {
+            for (row in 0 until rows) for (col in 0 until cols) {
+                val on = (row + col) % 3 == 0
+                drawRoundRect(
+                    if (on) tile else tileSoft,
+                    Offset(x0 + col * (cell + gap), y0 + row * (cell + gap)),
+                    Size(cell, cell),
+                    CornerRadius(if (on) cell * 0.3f else cell / 2f),
+                )
+            }
+        }
+        when (style) {
+            PanelStyle.CARD -> {
+                drawRoundRect(body.copy(alpha = 0.18f), Offset(left, top), Size(pw, ph), CornerRadius(r))
+                val cw = pw - 2 * unit
+                val ch = ph * 0.42f
+                val cx = left + unit
+                val cy = top + (ph - ch) / 2f
+                drawRoundRect(panel, Offset(cx, cy), Size(cw, ch), CornerRadius(unit * 1.4f))
+                val gap = unit * 0.5f
+                val cell = (cw - 2 * unit * 0.7f - 3 * gap) / 4f
+                tiles(cx + unit * 0.7f, cy + unit * 0.9f, 4, 3, cell, gap)
+            }
+            PanelStyle.STRIP -> {
+                val sw = unit * 3.4f
+                val sh = ph * 0.5f
+                val sx = left + pw - sw - unit * 0.5f
+                val sy = top + (ph - sh) / 2f
+                drawRoundRect(panel, Offset(sx, sy), Size(sw, sh), CornerRadius(unit * 1.2f))
+                val gap = unit * 0.4f
+                val cell = (sw - 2 * unit * 0.5f - gap) / 2f
+                tiles(sx + unit * 0.5f, sy + unit * 0.7f, 2, 4, cell, gap)
+            }
+        }
+    }
+}

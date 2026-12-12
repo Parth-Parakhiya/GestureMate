@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Shortcuts panel: style and edge strip. -->
+<resources>
+    <string name="panel_style">Stil</string>
+    <string name="panel_style_card">Karte</string>
+    <string name="panel_style_card_sub">Öffnet sich in der Bildschirmmitte</string>
+    <string name="panel_style_strip">Randleiste</string>
+    <string name="panel_style_strip_sub">Gleitet vom Rand herein</string>
+    <string name="panel_strip_columns">Spalten in der Leiste</string>
+    <string name="panel_close">Leiste schließen</string>
+</resources>
