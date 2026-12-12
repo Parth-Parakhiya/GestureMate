@@ -24,6 +24,8 @@ sealed interface LiveDetail {
         val updatedAt: Long,
         val duration: Long,
         val seek: ((Long) -> Unit)?,
+        /** Skips to the next (true) or previous (false) track; null when the player can't. */
+        val skip: ((Boolean) -> Unit)? = null,
     ) : LiveDetail
 
     /** Timer, stopwatch or recorder. [base] is wall-clock time (counts up from it, or down to it). */

@@ -26,3 +26,13 @@ fun pillSides(
     val side = max(leadWant, trailWant).coerceIn(slot, budget)
     return PillSides(left = centerX - gap / 2 - side, side = side, width = 2 * side + gap)
 }
+
+/**
+ * How far content follows a finger dragged [d] px: one-to-one at first, then ever more
+ * resistance, never past [limit]. Like iOS's rubber band.
+ */
+fun rubberBand(d: Float, limit: Float): Float {
+    if (d == 0f || limit <= 0f) return 0f
+    val a = kotlin.math.abs(d)
+    return kotlin.math.sign(d) * limit * a / (a + limit)
+}

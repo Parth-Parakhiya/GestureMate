@@ -66,4 +66,6 @@
     <string name="island_widget_pick">विजेट चुनें</string>
     <string name="island_widget_remove">विजेट हटाएं</string>
     <string name="island_volume_cast">कास्ट वॉल्यूम %1$d%%</string>
+    <string name="island_next">अगली गतिविधि</string>
+    <string name="island_previous">पिछली गतिविधि</string>
 </resources>

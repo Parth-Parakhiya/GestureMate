@@ -371,6 +371,27 @@ if rooted; then
   ibr --ez island_media false; off island_volume; home; sleep 6
 fi
 
+# Two activities: a sideways swipe moves the pill between them, and so does a tap on the circle
+# beside it. With only music playing, a sideways swipe skips the track.
+home; A logcat -c
+ibr --ez island_timer true; ibr --ez island_media true; sleep 1
+read -r SL ST SR SB < <(itouch); SY=$(((${ST:-0} + ${SB:-0}) / 2))
+A shell input swipe $((${SL:-0} + 150)) $SY $((${SL:-0} + 20)) $SY 200; sleep 1
+M=$(A logcat -d | grep -c "island SWIPE_LEFT -> NEXT"); K=$(A logcat -d | grep -oE "island main [^ ]+" | tail -1)
+[[ "$M" -gt 0 && "$K" == "island main media" ]] && r=ok || r=no
+result "a sideways swipe moves the pill to the next activity" $r "next $M, ${K:-no switch}"
+read -r SL ST SR SB < <(itouch)
+A shell input tap $((${SR:-0} - (${SB:-0} - ${ST:-0}) / 2)) $SY; sleep 1   # the circle is the touch area's right end
+K=$(A logcat -d | grep -oE "island main [^ ]+" | tail -1)
+[[ "$K" == "island main n:"* ]] && r=ok || r=no
+result "tapping the circle beside the pill brings that activity" $r "${K:-no switch}"
+ibr --ez island_timer false; sleep 1; A logcat -c
+read -r SL ST SR SB < <(itouch); SY=$(((${ST:-0} + ${SB:-0}) / 2))
+A shell input swipe $((${SL:-0} + 150)) $SY $((${SL:-0} + 20)) $SY 200; sleep 1
+[[ "$(A logcat -d | grep -c 'debug media next')" -gt 0 ]] && r=ok || r=no
+result "with only music playing, a sideways swipe skips the track" $r "$(A logcat -d | grep -oE 'island SWIPE_LEFT -> [A-Z_]+' | tail -1)"
+ibr --ez island_media false; home
+
 pref island_peek_all --ez value true
 TAG=peek$RANDOM   # a new key each run: an unchanged repost rightly doesn't peek again
 # Post as the shell user: with adb running as root (for the volume key checks) Android rejects

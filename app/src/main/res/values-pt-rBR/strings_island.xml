@@ -66,4 +66,6 @@
     <string name="island_widget_pick">Escolha um widget</string>
     <string name="island_widget_remove">Remover widget</string>
     <string name="island_volume_cast">Volume da transmissão %1$d%%</string>
+    <string name="island_next">Próxima atividade</string>
+    <string name="island_previous">Atividade anterior</string>
 </resources>

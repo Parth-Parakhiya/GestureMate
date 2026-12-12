@@ -18,12 +18,14 @@ fun classify(dx: Float, dy: Float, durationMs: Long, maxTravel: Float, slop: Flo
 }
 
 /** What a gesture on the island does, given what it shows. */
-enum class IslandMove { EXPAND, COLLAPSE, OPEN_MAIN, OPEN_ALERT, DISMISS, CLEAR, NONE }
+enum class IslandMove { EXPAND, COLLAPSE, OPEN_MAIN, OPEN_ALERT, DISMISS, CLEAR, NEXT, PREVIOUS, SKIP_NEXT, SKIP_PREVIOUS, NONE }
 
 /**
  * Like the shade's own surfaces: a tap opens the card, a tap on the card opens the app, a hold
  * opens the app straight away, a swipe down opens the card and a swipe up puts it away. A plain
  * alert (no card) goes away on tap; swiping a peek sideways clears its notification too.
+ * Sideways, with two or more activities, the pill (or open card) moves to the next or previous
+ * one; with a single song, it skips tracks.
  */
 fun islandMove(g: IslandGesture, v: IslandState.View): IslandMove {
     val peek = v.alert?.expandable == true
@@ -47,7 +49,17 @@ fun islandMove(g: IslandGesture, v: IslandState.View): IslandMove {
         }
         IslandGesture.SWIPE_DOWN -> IslandMove.EXPAND
         IslandGesture.SWIPE_UP -> if (v.expanded) IslandMove.COLLAPSE else IslandMove.DISMISS
-        IslandGesture.SWIPE_LEFT, IslandGesture.SWIPE_RIGHT -> IslandMove.CLEAR
+        IslandGesture.SWIPE_LEFT, IslandGesture.SWIPE_RIGHT -> {
+            val left = g == IslandGesture.SWIPE_LEFT
+            when {
+                v.alert != null -> IslandMove.CLEAR
+                v.widgetOpen -> IslandMove.NONE
+                v.count >= 2 -> if (left) IslandMove.NEXT else IslandMove.PREVIOUS
+                (v.main?.content?.live as? LiveDetail.Media)?.skip != null ->
+                    if (left) IslandMove.SKIP_NEXT else IslandMove.SKIP_PREVIOUS
+                else -> IslandMove.NONE
+            }
+        }
         IslandGesture.NONE -> IslandMove.NONE
     }
 }

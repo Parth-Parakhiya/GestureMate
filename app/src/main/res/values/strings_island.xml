@@ -66,4 +66,6 @@
     <string name="island_widget_pick">Choose a widget</string>
     <string name="island_widget_remove">Remove widget</string>
     <string name="island_volume_cast">Cast volume %1$d%%</string>
+    <string name="island_next">Next activity</string>
+    <string name="island_previous">Previous activity</string>
 </resources>

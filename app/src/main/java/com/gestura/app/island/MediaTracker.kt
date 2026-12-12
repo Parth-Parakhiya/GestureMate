@@ -178,6 +178,13 @@ class MediaTracker(
         }
         val seek: ((Long) -> Unit)? =
             if (duration > 0 && actions and PlaybackState.ACTION_SEEK_TO != 0L) { ms -> controls.seekTo(ms) } else null
+        val canNext = actions and PlaybackState.ACTION_SKIP_TO_NEXT != 0L
+        val canPrevious = actions and PlaybackState.ACTION_SKIP_TO_PREVIOUS != 0L
+        val skip: ((Boolean) -> Unit)? = if (canNext || canPrevious) {
+            { next -> if (next && canNext) controls.skipToNext() else if (!next && canPrevious) controls.skipToPrevious() }
+        } else {
+            null
+        }
         val detail = LiveDetail.Media(
             title = title,
             artist = artist,
@@ -189,6 +196,7 @@ class MediaTracker(
             updatedAt = state?.lastPositionUpdateTime ?: SystemClock.elapsedRealtime(),
             duration = duration,
             seek = seek,
+            skip = skip,
         )
         val content = IslandContent(
             icon = Icons.Rounded.MusicNote,

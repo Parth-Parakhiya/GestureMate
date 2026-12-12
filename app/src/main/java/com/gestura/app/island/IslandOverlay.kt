@@ -16,11 +16,15 @@ import android.view.accessibility.AccessibilityNodeInfo
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import com.gestura.app.OverlayLifecycle
+import kotlin.math.abs
 import kotlin.math.hypot
 import kotlin.math.roundToInt
 
@@ -33,6 +37,14 @@ class IslandInput {
     var seeking by mutableStateOf<Pair<String, Float>?>(null)
     /** The widget's view, drawn in the widget card. */
     var widget by mutableStateOf<View?>(null)
+    /** A sideways drag on the island, in px, while the finger is down (0 otherwise). */
+    var dragX by mutableFloatStateOf(0f)
+    /** The last switch between activities: 1 to the next, -1 to the previous, 0 none lately. */
+    var switchDir by mutableIntStateOf(0)
+    /** When that switch happened (uptime ms), so the page dots can show for a moment. */
+    var switchedAt by mutableLongStateOf(0L)
+    /** Moves to the next (1) or previous (-1) activity, e.g. from a tap on the circle beside the pill. */
+    var cycle: (Int) -> Unit = {}
 }
 
 /**
@@ -52,7 +64,10 @@ class IslandOverlay(
     private var state by mutableStateOf(IslandState.View(null, null, null, false))
     private var geo by mutableStateOf<IslandGeometry?>(null)
     private var haptics = true
-    private val input = IslandInput()
+    private val input = IslandInput().apply {
+        cycle = { step -> onGesture(if (step > 0) IslandGesture.SWIPE_LEFT else IslandGesture.SWIPE_RIGHT) }
+    }
+    private val settle = Runnable { input.switchDir = 0 }
 
     private var drawView: ComposeView? = null
     private var owner: OverlayLifecycle? = null
@@ -128,6 +143,14 @@ class IslandOverlay(
         }
     }
 
+    /** The island is moving to the next (1) or previous (-1) activity: content slides that way. */
+    fun switched(dir: Int) {
+        input.switchDir = dir
+        input.switchedAt = android.os.SystemClock.uptimeMillis()
+        mainHandler.removeCallbacks(settle)
+        mainHandler.postDelayed(settle, 700)
+    }
+
     fun setWidget(v: View?) {
         input.widget = v
     }
@@ -138,6 +161,8 @@ class IslandOverlay(
         input.targets.clear()
         input.pressed = null
         input.seeking = null
+        input.dragX = 0f
+        input.switchDir = 0
         val v = drawView ?: return
         runCatching { windowManager.removeViewImmediate(v) }
         owner?.destroy()
@@ -229,6 +254,13 @@ class IslandOverlay(
         private var target: HitTargets.Target? = null
         private var actions: List<IslandAction> = emptyList()
         private val actionIds = IntArray(4) { generateViewId() }
+        private val nextId = generateViewId()
+        private val previousId = generateViewId()
+        /** Two or more activities and nothing in front of them: next and previous make sense. */
+        private var canCycle = false
+        /** What a sideways swipe would do now; the content follows the finger only if it does something. */
+        private var sideways = false
+        private var ticked = false
         private val longPressMs = ViewConfiguration.getLongPressTimeout().toLong()
         private var downX = 0f
         private var downY = 0f
@@ -264,6 +296,8 @@ class IslandOverlay(
                 ?: if (view.widget && !view.widgetOpen) context.getString(com.gestura.app.R.string.island_widget) else null
             if (contentDescription?.toString() != text) contentDescription = text
             actions = c?.actions.orEmpty().take(actionIds.size)
+            canCycle = view.count >= 2 && view.alert == null && !view.widgetOpen
+            sideways = islandMove(IslandGesture.SWIPE_LEFT, view) != IslandMove.NONE
         }
 
         fun cancel() {
@@ -271,12 +305,17 @@ class IslandOverlay(
             target = null
             input.pressed = null
             input.seeking = null
+            input.dragX = 0f
         }
 
         // The card's buttons, for TalkBack and switch access (the card itself isn't in the tree).
         override fun onInitializeAccessibilityNodeInfo(info: AccessibilityNodeInfo) {
             super.onInitializeAccessibilityNodeInfo(info)
             actions.forEachIndexed { i, a -> info.addAction(AccessibilityNodeInfo.AccessibilityAction(actionIds[i], a.label)) }
+            if (canCycle) {
+                info.addAction(AccessibilityNodeInfo.AccessibilityAction(nextId, context.getString(com.gestura.app.R.string.island_next)))
+                info.addAction(AccessibilityNodeInfo.AccessibilityAction(previousId, context.getString(com.gestura.app.R.string.island_previous)))
+            }
         }
 
         override fun performAccessibilityAction(action: Int, arguments: android.os.Bundle?): Boolean {
@@ -284,6 +323,10 @@ class IslandOverlay(
             if (i in actions.indices) {
                 actions[i].run()
                 onGesture(IslandGesture.NONE)
+                return true
+            }
+            if (canCycle && (action == nextId || action == previousId)) {
+                onGesture(if (action == nextId) IslandGesture.SWIPE_LEFT else IslandGesture.SWIPE_RIGHT)
                 return true
             }
             return super.performAccessibilityAction(action, arguments)
@@ -375,6 +418,8 @@ class IslandOverlay(
                     downAt = event.eventTime
                     maxTravel = 0f
                     longFired = false
+                    ticked = false
+                    input.dragX = 0f
                     target = input.targets.hit(event.rawX, event.rawY, targetSlop)
                     when (val t = target) {
                         is HitTargets.Button -> input.pressed = t.id
@@ -389,8 +434,20 @@ class IslandOverlay(
                 MotionEvent.ACTION_MOVE -> {
                     maxTravel = maxOf(maxTravel, hypot(event.rawX - downX, event.rawY - downY))
                     if (maxTravel > slop) mainHandler.removeCallbacks(longPress)
+                    // A sideways drag: the content follows the finger, with one tick where a swipe counts.
+                    val dx = event.rawX - downX
+                    if (sideways && maxTravel > slop && abs(dx) > abs(event.rawY - downY)) {
+                        input.dragX = dx
+                        if (!ticked && abs(dx) > 3 * slop) {
+                            ticked = true
+                            haptic(HapticFeedbackConstants.CLOCK_TICK)
+                        }
+                    } else if (input.dragX != 0f) {
+                        input.dragX = 0f
+                    }
                 }
                 MotionEvent.ACTION_UP -> {
+                    input.dragX = 0f
                     mainHandler.removeCallbacks(longPress)
                     if (!longFired) {
                         val dx = event.rawX - downX
@@ -410,7 +467,10 @@ class IslandOverlay(
                         }
                     }
                 }
-                MotionEvent.ACTION_CANCEL -> mainHandler.removeCallbacks(longPress)
+                MotionEvent.ACTION_CANCEL -> {
+                    input.dragX = 0f
+                    mainHandler.removeCallbacks(longPress)
+                }
             }
             return true
         }

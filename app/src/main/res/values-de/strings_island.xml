@@ -66,4 +66,6 @@
     <string name="island_widget_pick">Widget auswählen</string>
     <string name="island_widget_remove">Widget entfernen</string>
     <string name="island_volume_cast">Cast-Lautstärke %1$d %%</string>
+    <string name="island_next">Nächste Aktivität</string>
+    <string name="island_previous">Vorherige Aktivität</string>
 </resources>

@@ -66,4 +66,6 @@
     <string name="island_widget_pick">ウィジェットを選択</string>
     <string name="island_widget_remove">ウィジェットを削除</string>
     <string name="island_volume_cast">キャストの音量 %1$d%%</string>
+    <string name="island_next">次のアクティビティ</string>
+    <string name="island_previous">前のアクティビティ</string>
 </resources>

@@ -428,8 +428,16 @@ class IslandController(private val service: GesturaService) {
                 v.alert?.dismiss?.invoke()
                 state.dismissAlert(now)
             }
+            IslandMove.NEXT, IslandMove.PREVIOUS -> {
+                val step = if (move == IslandMove.NEXT) 1 else -1
+                overlay.switched(step)
+                state.cycle(step)
+            }
+            IslandMove.SKIP_NEXT, IslandMove.SKIP_PREVIOUS ->
+                (v.main?.content?.live as? LiveDetail.Media)?.skip?.invoke(move == IslandMove.SKIP_NEXT)
             IslandMove.NONE -> Unit
         }
+        if (BuildConfig.DEBUG && state.view.main?.key != v.main?.key) Log.d("Gestura", "island main ${state.view.main?.key}")
         changed()
     }
 

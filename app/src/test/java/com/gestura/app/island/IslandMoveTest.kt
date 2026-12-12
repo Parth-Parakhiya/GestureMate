@@ -38,6 +38,38 @@ class IslandMoveTest {
         assertEquals(IslandMove.CLEAR, islandMove(IslandGesture.SWIPE_LEFT, v(alert = peek)))
     }
 
+    private val nav = IslandActivity("n", IslandPriority.NAVIGATION, 0, IslandContent(null, "Turn left"))
+    private val song = IslandActivity(
+        "media", IslandPriority.MEDIA, 0,
+        IslandContent(
+            null, "Song",
+            live = LiveDetail.Media("Song", null, null, null, true, 0, 1f, 0, 0, null, skip = {}),
+        ),
+    )
+    private fun many(main: IslandActivity, alert: IslandAlert? = null, expanded: Boolean = false, count: Int = 2) =
+        IslandState.View(main, nav, alert, expanded, count = count, index = 0)
+
+    @Test
+    fun sidewaysSwipeTable() {
+        // A showing alert or peek is cleared.
+        assertEquals(IslandMove.CLEAR, islandMove(IslandGesture.SWIPE_LEFT, many(song, alert = plain)))
+        assertEquals(IslandMove.CLEAR, islandMove(IslandGesture.SWIPE_RIGHT, many(song, alert = peek, expanded = true)))
+        // Two or more activities: next and previous, on the pill or on an open card.
+        assertEquals(IslandMove.NEXT, islandMove(IslandGesture.SWIPE_LEFT, many(song)))
+        assertEquals(IslandMove.PREVIOUS, islandMove(IslandGesture.SWIPE_RIGHT, many(song)))
+        assertEquals(IslandMove.NEXT, islandMove(IslandGesture.SWIPE_LEFT, many(nav, expanded = true)))
+        // A single song: skip tracks.
+        assertEquals(IslandMove.SKIP_NEXT, islandMove(IslandGesture.SWIPE_LEFT, many(song, count = 1)))
+        assertEquals(IslandMove.SKIP_PREVIOUS, islandMove(IslandGesture.SWIPE_RIGHT, many(song, count = 1)))
+        // Anything else: nothing.
+        assertEquals(IslandMove.NONE, islandMove(IslandGesture.SWIPE_LEFT, many(nav, count = 1)))
+        assertEquals(IslandMove.NONE, islandMove(IslandGesture.SWIPE_LEFT, v()))
+        val noSkip = song.copy(content = song.content.copy(live = (song.content.live as LiveDetail.Media).copy(skip = null)))
+        assertEquals(IslandMove.NONE, islandMove(IslandGesture.SWIPE_LEFT, many(noSkip, count = 1)))
+        val widgetOpen = IslandState.View(song, nav, null, true, widget = true, widgetOpen = true, count = 2)
+        assertEquals(IslandMove.NONE, islandMove(IslandGesture.SWIPE_LEFT, widgetOpen))
+    }
+
     @Test fun nothingToDoWhenIdle() = assertEquals(IslandMove.NONE, islandMove(IslandGesture.TAP, v()))
 
     @Test

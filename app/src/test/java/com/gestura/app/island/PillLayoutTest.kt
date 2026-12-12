@@ -59,4 +59,12 @@ class PillLayoutTest {
         val p = sides(5000, 5000, w = 200, cx = 100)
         assertEquals(slot, p.side)
     }
+
+    @Test fun rubberBandFollowsThenResists() {
+        assertEquals(0f, rubberBand(0f, 80f), 0.001f)
+        assertEquals(-rubberBand(30f, 80f), rubberBand(-30f, 80f), 0.001f)
+        assertTrue(rubberBand(10f, 80f) > 8f) // almost 1:1 near the start
+        assertTrue(rubberBand(10_000f, 80f) < 80f) // never past the limit
+        assertTrue(rubberBand(200f, 80f) > rubberBand(100f, 80f))
+    }
 }

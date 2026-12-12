@@ -56,6 +56,61 @@ class IslandStateTest {
     }
 
     @Test
+    fun cycleWrapsBothWays() {
+        val s = IslandState()
+        s.upsert(act("t", IslandPriority.TIMER, 0))
+        s.upsert(act("n", IslandPriority.NAVIGATION, 10))
+        s.upsert(act("m", IslandPriority.MEDIA, 20))
+        assertEquals("t", s.view.main?.key)
+        assertEquals(3, s.view.count)
+        assertEquals(0, s.view.index)
+        assertEquals("n", s.view.second?.key) // the circle shows what a left swipe brings
+        s.cycle(1)
+        assertEquals("n", s.view.main?.key)
+        assertEquals(1, s.view.index)
+        assertEquals("m", s.view.second?.key)
+        s.cycle(1)
+        assertEquals("m", s.view.main?.key)
+        assertEquals("t", s.view.second?.key)
+        s.cycle(1)
+        assertEquals("t", s.view.main?.key)
+        s.cycle(-1)
+        assertEquals("m", s.view.main?.key)
+        assertEquals(2, s.view.index)
+    }
+
+    @Test
+    fun cycleNoopWithOne() {
+        val s = IslandState()
+        s.cycle(1)
+        assertNull(s.view.main)
+        s.upsert(act("m", IslandPriority.MEDIA, 0))
+        s.cycle(1)
+        s.cycle(-1)
+        assertEquals("m", s.view.main?.key)
+        assertEquals(1, s.view.count)
+        assertEquals(0, s.view.index)
+        assertNull(s.view.second)
+    }
+
+    @Test
+    fun newHigherPriorityBeatsCycledPin() {
+        val s = IslandState()
+        s.upsert(act("n", IslandPriority.NAVIGATION, 0))
+        s.upsert(act("m", IslandPriority.MEDIA, 10))
+        s.cycle(1)
+        assertEquals("m", s.view.main?.key)
+        s.upsert(act("x", IslandPriority.LIVE, 20)) // less important than navigation, more than media
+        assertEquals("n", s.view.main?.key)
+        s.cycle(-1)
+        assertEquals("m", s.view.main?.key)
+        s.upsert(act("m", IslandPriority.MEDIA, 10)) // an update to the pinned one keeps it
+        assertEquals("m", s.view.main?.key)
+        s.remove("m")
+        assertEquals("n", s.view.main?.key)
+    }
+
+    @Test
     fun alertShowsThenQueueAdvances() {
         val s = IslandState()
         s.post(alert("a"), 0)

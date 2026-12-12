@@ -23,12 +23,15 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.animateIntAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -65,10 +68,13 @@ import androidx.compose.material3.WavyProgressIndicatorDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
@@ -297,18 +303,39 @@ internal fun IslandUi(view: IslandState.View, geo: IslandGeometry, input: Island
         }
         LaunchedEffect(mode is Mode.Idle, idleTouch) { if (mode is Mode.Idle) onPillBounds(idleTouch) }
 
+        // The touch window covers the pill, and the circle beside it when there is one (a tap on the
+        // circle brings that activity to the pill). The draw window's top-left is the screen's.
+        val circleLeft = aLeft + aWidth + geo.slot / 2
+        if (mode !is Mode.Idle) {
+            SideEffect {
+                val right = if (second != null) circleLeft + h else aLeft + aWidth
+                onPillBounds(Box(aLeft, aTop, right, aTop + aHeight))
+            }
+        }
+        DisposableEffect(second != null, circleLeft, aTop) {
+            if (second != null) {
+                input.targets.set(HitTargets.Button(SECOND_ID, Box(circleLeft, aTop, circleLeft + h, aTop + h)) { input.cycle(1) })
+            } else {
+                input.targets.remove(SECOND_ID)
+            }
+            onDispose { input.targets.remove(SECOND_ID) }
+        }
+
+        // A sideways drag pulls the content after the finger, with growing resistance; let go and it springs back.
+        val dragging = input.dragX != 0f
+        val follow by animateFloatAsState(
+            rubberBand(input.dragX, DRAG_LIMIT.px().toFloat()),
+            if (dragging) snap() else spring(dampingRatio = 0.75f, stiffness = 700f),
+            label = "follow",
+        )
+
         val scheme = MaterialTheme.colorScheme
         Box(
             Modifier
                 .offset { IntOffset(aLeft, aTop) }
                 .size(with(density) { aWidth.toDp() }, with(density) { aHeight.toDp() })
                 .clip(RoundedCornerShape(with(density) { aRadius.toDp() }))
-                .background(aCard)
-                .onGloballyPositioned {
-                    if (mode is Mode.Idle) return@onGloballyPositioned
-                    val r = it.boundsInWindow()
-                    onPillBounds(Box(r.left.roundToInt(), r.top.roundToInt(), r.right.roundToInt(), r.bottom.roundToInt()))
-                },
+                .background(aCard),
         ) {
             AnimatedContent(
                 targetState = mode,
@@ -320,8 +347,19 @@ internal fun IslandUi(view: IslandState.View, geo: IslandGeometry, input: Island
                         is Mode.Expanded -> "expanded:" + it.key
                     }
                 },
-                transitionSpec = { fadeIn(effects()) togetherWith fadeOut(effects()) },
+                transitionSpec = {
+                    // Between activities, the old one slides out the way the finger went and the new one follows it in.
+                    val dir = input.switchDir
+                    if (dir != 0 && initialState.isActivity() && targetState.isActivity()) {
+                        val slide = spring(dampingRatio = 0.85f, stiffness = 500f, visibilityThreshold = IntOffset(1, 1))
+                        (slideInHorizontally(slide) { it * dir / 3 } + fadeIn(effects())) togetherWith
+                            (slideOutHorizontally(slide) { -it * dir / 3 } + fadeOut(effects()))
+                    } else {
+                        fadeIn(effects()) togetherWith fadeOut(effects())
+                    }
+                },
                 label = "island-content",
+                modifier = Modifier.graphicsLayer { translationX = follow },
             ) { m ->
                 // Content blurs in and out while the shape morphs, like Pixel's own surfaces.
                 val blur by transition.animateDp(label = "blur") { if (it == EnterExitState.Visible) 0.dp else 12.dp }
@@ -349,16 +387,21 @@ internal fun IslandUi(view: IslandState.View, geo: IslandGeometry, input: Island
             )
         }
 
-        // The second activity, as a detached circle beside the pill.
+        // The activity a left swipe would bring, as a detached circle beside the pill.
         AnimatedVisibility(
             visible = second != null,
             enter = scaleIn(spring(dampingRatio = 0.6f, stiffness = Spring.StiffnessMedium)) + fadeIn(effects()),
             exit = scaleOut(effects()) + fadeOut(effects()),
-            modifier = Modifier.offset { IntOffset(aLeft + aWidth + geo.slot / 2, aTop) },
+            modifier = Modifier.offset { IntOffset(circleLeft, aTop) },
         ) {
             val c = (second ?: view.second)?.content
+            val pressed by animateFloatAsState(if (input.pressed == SECOND_ID) 0.9f else 1f, spring(stiffness = 1500f), label = "second-press")
             Box(
-                Modifier.size(with(density) { h.toDp() }).clip(CircleShape).background(Color.Black),
+                Modifier
+                    .size(with(density) { h.toDp() })
+                    .graphicsLayer { scaleX = pressed; scaleY = pressed }
+                    .clip(CircleShape)
+                    .background(Color.Black),
                 contentAlignment = Alignment.Center,
             ) {
                 val image = c?.image
@@ -368,6 +411,51 @@ internal fun IslandUi(view: IslandState.View, geo: IslandGeometry, input: Island
                     c?.icon?.let { Icon(it, null, tint = c.readableAccent(scheme.primary), modifier = Modifier.size(18.dp)) }
                 }
             }
+        }
+
+        // Page dots under the island while dragging between activities and for a moment after a switch.
+        var dotsRecent by remember { mutableStateOf(false) }
+        LaunchedEffect(input.switchedAt) {
+            if (input.switchedAt == 0L) return@LaunchedEffect
+            dotsRecent = true
+            delay(DOTS_MS)
+            dotsRecent = false
+        }
+        val dots = view.count.coerceAtMost(MAX_DOTS)
+        val showDots = view.count >= 2 && view.alert == null && !view.widgetOpen && mode !is Mode.Idle && (dragging || dotsRecent)
+        val dotsWidth = (DOTS_PAD * 2 + DOT * dots + DOT_GAP * (dots - 1)).px()
+        AnimatedVisibility(
+            visible = showDots,
+            enter = fadeIn(effects()),
+            exit = fadeOut(tween(300)),
+            modifier = Modifier.offset { IntOffset(geo.centerX - dotsWidth / 2, aTop + aHeight + 6.dp.roundToPx()) },
+        ) {
+            PageDots(dots, view.index.coerceAtMost(dots - 1))
+        }
+    }
+}
+
+private const val SECOND_ID = "island:second"
+private val DRAG_LIMIT = 28.dp
+private const val DOTS_MS = 1500L
+private const val MAX_DOTS = 6
+private val DOT = 6.dp
+private val DOT_GAP = 5.dp
+private val DOTS_PAD = 7.dp
+
+private fun Mode.isActivity(): Boolean =
+    (this is Mode.Compact && activity) || (this is Mode.Expanded && key.startsWith("activity:"))
+
+/** Where the island is among its activities: the current dot is bright, the rest dim. */
+@Composable
+private fun PageDots(count: Int, index: Int) {
+    Row(
+        Modifier.clip(CircleShape).background(Color.Black.copy(alpha = 0.85f)).padding(horizontal = DOTS_PAD, vertical = 5.dp),
+        horizontalArrangement = Arrangement.spacedBy(DOT_GAP),
+    ) {
+        repeat(count) { i ->
+            val color by animateColorAsState(if (i == index) Color.White else Color.White.copy(alpha = 0.35f), effects(), label = "dot")
+            Box(Modifier.size(DOT).clip(CircleShape).background(color))
         }
     }
 }

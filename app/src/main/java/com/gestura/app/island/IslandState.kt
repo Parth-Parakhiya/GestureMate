@@ -3,9 +3,10 @@ package com.gestura.app.island
 /**
  * Decides what the island shows. Pure: callers pass the time in and call [tick]
  * at [nextDeadline]. Rules:
- *  - the highest-priority activity is the main one (newest wins a tie), the next
- *    one shows beside it; [swap] pins the other until either goes away or a new
- *    activity with a higher priority than the pinned one arrives;
+ *  - the highest-priority activity is the main one (newest wins a tie), and the one a left
+ *    swipe would bring shows beside it; [cycle] moves through them in ranked order, wrapping,
+ *    and pins its choice until it goes away or a new activity with a higher priority than the
+ *    pinned one arrives;
  *  - alerts show one at a time, queue behind each other (at most [MAX_QUEUED]
  *    waiting, oldest dropped), and an alert with the same key as one showing or
  *    waiting replaces it where it is;
@@ -32,6 +33,9 @@ class IslandState(var expandTimeoutMs: Long = 6000) {
         val widget: Boolean = false,
         /** The open card is the widget's. */
         val widgetOpen: Boolean = false,
+        /** How many activities are running, and where [main] is among them (ranked order). */
+        val count: Int = 0,
+        val index: Int = 0,
     )
 
     private val activities = LinkedHashMap<String, IslandActivity>()
@@ -154,11 +158,18 @@ class IslandState(var expandTimeoutMs: Long = 6000) {
         lastTouch = now
     }
 
-    fun swap() {
-        val other = view.second ?: return
-        pinned = if (ranked().first().key == other.key) null else other.key
+    /** Brings the next ([step] 1) or previous (-1) activity to the pill, wrapping around. */
+    fun cycle(step: Int) {
+        val r = ranked()
+        if (r.size < 2) return
+        val i = r.indexOfFirst { it.key == view.main?.key }.coerceAtLeast(0)
+        val next = r[(i + step).mod(r.size)]
+        pinned = if (next.key == r.first().key) null else next.key
         publish()
     }
+
+    /** Brings the activity beside the pill to the pill. */
+    fun swap() = cycle(1)
 
     fun screenOff() {
         expanded = false
@@ -202,8 +213,9 @@ class IslandState(var expandTimeoutMs: Long = 6000) {
         val ranked = ranked()
         val pin = pinned?.let { p -> ranked.firstOrNull { it.key == p } }
         val main = pin ?: ranked.firstOrNull()
-        val second = ranked.firstOrNull { it.key != main?.key }
-        view = View(main, second, current, expanded, widget, widgetOpen)
+        val index = ranked.indexOfFirst { it.key == main?.key }.coerceAtLeast(0)
+        val second = if (ranked.size >= 2) ranked[(index + 1) % ranked.size] else null
+        view = View(main, second, current, expanded, widget, widgetOpen, ranked.size, index)
     }
 
     companion object {
