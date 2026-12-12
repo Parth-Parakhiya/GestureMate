@@ -394,6 +394,16 @@ sleep 3.5
 [ -z "$(itouch)" ] && r=ok || r=no
 result "island alert goes away by itself" $r "touch '$(itouch)'"
 
+# A long notification's pill stays compact: its icon and one short label, close to the camera.
+# (adb shell hands the text to the device's shell, hence the inner quotes.)
+CUT=$(glog | grep -oE 'island geometry idle [0-9]+x' | tail -1 | grep -oE '[0-9]+')
+ibr --es island_peek "\"Parth's soundcore Liberty 5 • Low battery|Left 10% Case 40% Right 20%\""
+read -r PL PT PR PB < <(itouch)
+PW=$(( ${PR:-0} - ${PL:-0} ))
+[[ -n "${PL:-}" && -n "$CUT" && $PW -le $((W / 2)) && $PW -le $((CUT + 2 * $(dp 96))) ]] && r=ok || r=no
+result "a long notification's pill stays compact" $r "width $PW, screen $W, cutout '${CUT}'"
+sleep 4.5
+
 # The Volume action opens the island's volume card. The island's volume is on by default.
 pref island_volume; pref triple_action --es value VOLUME_PANEL; home; clear_log
 A shell "input tap $CX $((H * 40 / 100)); input tap $CX $((H * 40 / 100)); input tap $CX $((H * 40 / 100))"; sleep 1.5

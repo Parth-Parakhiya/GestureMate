@@ -102,6 +102,8 @@ data class IslandContent(
     val actions: List<IslandAction> = emptyList(),
     /** A live activity's short form for the compact pill ("5 min", "250 m"), when its app wrote one. */
     val short: String? = null,
+    /** A notification peek's one short label for the compact pill (app, sender or what it's about). */
+    val label: String? = null,
 )
 
 /** Something that lasts (music, a call, charging) until its source removes it. */

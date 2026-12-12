@@ -80,13 +80,16 @@ class IslandSources(private val context: Context, private val island: IslandCont
     fun debugPeek(notif: Notification, key: String): IslandAlert {
         val e = notif.extras
         val peekKey = peekKey(key)
+        val app = label(context.packageName)
+        val title = e.getCharSequence(Notification.EXTRA_TITLE)?.toString().orEmpty()
         val content = IslandContent(
             icon = null,
-            text = e.getCharSequence(Notification.EXTRA_TITLE)?.toString().orEmpty(),
+            text = title,
             detail = e.getCharSequence(Notification.EXTRA_TEXT)?.toString(),
-            app = label(context.packageName),
+            app = app,
             image = appImage(context.packageName, IslandImages.px(context, 48)),
             actions = actions(notif, peekKey, after = { island.finishAlert(peekKey) }),
+            label = peekLabel(context.packageName, app, title, null, messaging = false, private = false, locked = island.locked),
         )
         return IslandAlert(peekKey, content, PEEK_MS, expandable = true, open = notif.contentIntent)
     }
@@ -272,7 +275,7 @@ class IslandSources(private val context: Context, private val island: IslandCont
         val key = peekKey(s.key)
         val accent = notif.color.takeIf { it != 0 && it != Notification.COLOR_DEFAULT }?.toLong()?.and(0xFFFFFFFFL)
         val content = if (decision == Peek.APP_ONLY) {
-            IslandContent(null, app, context.getString(R.string.island_new_notification), image = appIcon, app = app)
+            IslandContent(null, app, context.getString(R.string.island_new_notification), image = appIcon, app = app, label = app)
         } else {
             val large = largeImage(key, notif.getLargeIcon(), size)
             IslandContent(
@@ -283,6 +286,12 @@ class IslandSources(private val context: Context, private val island: IslandCont
                 image = large ?: appIcon,
                 app = app,
                 actions = actions(notif, key, after = { island.finishAlert(key) }),
+                label = peekLabel(
+                    s.pkg, app, s.title, s.shortText,
+                    messaging = s.template?.endsWith("MessagingStyle") == true || s.category == Notification.CATEGORY_MESSAGE,
+                    private = s.visibility == Notification.VISIBILITY_PRIVATE,
+                    locked = island.locked,
+                ),
             )
         }
         return IslandAlert(
@@ -355,7 +364,7 @@ class IslandSources(private val context: Context, private val island: IslandCont
 
     companion object {
         const val MEDIA_KEY = "media"
-        const val PEEK_MS = 5000L
+        const val PEEK_MS = 4000L
         fun liveKey(notificationKey: String) = "n:$notificationKey"
         fun peekKey(notificationKey: String) = "peek:$notificationKey"
     }

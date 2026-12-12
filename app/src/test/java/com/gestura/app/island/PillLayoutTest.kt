@@ -1,6 +1,7 @@
 package com.gestura.app.island
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -79,5 +80,16 @@ class PillLayoutTest {
         assertEquals("000 m", zeroDigits("250 m"))
         assertEquals("0.0 km · 00%", zeroDigits("1.2 km · 45%"))
         assertEquals("Turn left", zeroDigits("Turn left"))
+    }
+
+    @Test fun peekCapIsTheSmallestOfTheLimits() {
+        assertEquals(540, peekCap(gap = 100, sideMax = 252, screenW = 1080, maxWidth = 1000))
+        assertEquals(500, peekCap(gap = 100, sideMax = 200, screenW = 1080, maxWidth = 1000))
+        assertEquals(400, peekCap(gap = 100, sideMax = 200, screenW = 1080, maxWidth = 400))
+    }
+
+    @Test fun labelThatHalfFitsShows() {
+        assertTrue(labelFits(textWidth = 200, room = 100))
+        assertFalse(labelFits(textWidth = 201, room = 100))
     }
 }

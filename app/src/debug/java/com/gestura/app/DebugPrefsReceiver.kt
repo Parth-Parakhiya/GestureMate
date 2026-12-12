@@ -41,6 +41,7 @@ import com.gestura.app.island.IslandPriority
  *   --ez island_media true|false        start/stop a fake playing media session ("Test song");
  *       add --ez island_media_remote true for one that plays remotely with its own volume (like Cast)
  *   --es island_reply_peek "text"       a notification peek with a real Reply action; what arrives is logged (length only)
+ *   --es island_peek "title|text"       a notification peek built the way a posted one's is
  *   --es island_widget pkg/cls          put that widget in the island (run `appwidget grantbind --package com.gestura.app` first)
  *   --ez dnd_off true                   end Do Not Disturb, including Gestura's own rule
  */
@@ -99,6 +100,17 @@ class DebugPrefsReceiver : BroadcastReceiver() {
         intent.getStringExtra("island_alert")?.let { text ->
             c?.post(IslandAlert("debug", IslandContent(Icons.Rounded.Info, text), 3000))
             Log.d("Gestura", "debug island alert (controller=${c != null})")
+            return true
+        }
+        intent.getStringExtra("island_peek")?.let { both ->
+            val title = both.substringBefore('|')
+            val n = Notification.Builder(context(), "debug_island")
+                .setSmallIcon(android.R.drawable.sym_action_chat)
+                .setContentTitle(title)
+                .setContentText(both.substringAfter('|', ""))
+                .build()
+            c?.let { it.post(it.debugPeek(n, "debug-peek")) }
+            Log.d("Gestura", "debug island peek (controller=${c != null})")
             return true
         }
         intent.getStringExtra("island_reply_peek")?.let { text ->

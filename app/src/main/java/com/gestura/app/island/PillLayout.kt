@@ -28,6 +28,15 @@ fun pillSides(
 }
 
 /**
+ * The widest a notification peek's pill may be: at most [sideMax] on each side of the [gap], half
+ * the screen, and [maxWidth]. A peek is one short label, so it stays near the camera.
+ */
+fun peekCap(gap: Int, sideMax: Int, screenW: Int, maxWidth: Int): Int = minOf(maxWidth, gap + 2 * sideMax, screenW / 2)
+
+/** A label shows (ellipsized) only if at least half of it fits in [room]; otherwise the icon stands alone. */
+fun labelFits(textWidth: Int, room: Int): Boolean = 2 * room >= textWidth
+
+/**
  * How far content follows a finger dragged [d] px: one-to-one at first, then ever more
  * resistance, never past [limit]. Like iOS's rubber band.
  */

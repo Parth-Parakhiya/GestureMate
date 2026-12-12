@@ -143,6 +143,8 @@ private val PILL_EDGE = 12.dp
 
 /** A live activity's compact pill is at most this share of the screen's width. */
 private const val ACTIVITY_WIDTH_PERCENT = 56
+/** A notification peek's pill reaches at most this far either side of the camera. */
+private val PEEK_SIDE_MAX = 96.dp
 
 /** Material 3 Expressive-like spatial spring for size, position and corners. */
 private val spatial = spring<Int>(dampingRatio = 0.8f, stiffness = 380f)
@@ -170,18 +172,20 @@ private fun modeOf(view: IslandState.View): Mode = when {
 }
 
 /** What the compact pill shows on the far side of the camera. */
-private sealed interface Trailing {
+internal sealed interface Trailing {
     data class Words(val text: String, val accent: Boolean) : Trailing
     data class Ticking(val base: Long, val countDown: Boolean) : Trailing
     data class Bars(val playing: Boolean) : Trailing
     /** A level bar the finger can drag (volume). */
     data class Level(val fraction: Float, val set: (Float) -> Unit) : Trailing
+    /** Nothing beyond the camera: the leading side says it all. */
+    data object Empty : Trailing
 }
 
 /** Leading side: the picture or icon, plus a title for plain alerts with a detail. */
-private class Compact(val title: String?, val trailing: Trailing)
+internal class Compact(val title: String?, val trailing: Trailing)
 
-private fun compactOf(c: IslandContent, activity: Boolean): Compact {
+internal fun compactOf(c: IslandContent, activity: Boolean): Compact {
     // The app's own short form ("5 min", "250 m") reads best in a chip; the card has the rest.
     val short = c.short?.oneLine()
     val text = c.text.oneLine()
@@ -197,6 +201,8 @@ private fun compactOf(c: IslandContent, activity: Boolean): Compact {
         is LiveDetail.Volume -> Compact(null, Trailing.Level(l.fraction, l.set))
         is LiveDetail.Torch -> Compact(null, Trailing.Words(short ?: text, true))
         null -> when {
+            // A notification peek: its icon, and one short label; the card has the message.
+            c.label != null -> Compact(null, Trailing.Words(c.label.oneLine(), false))
             activity -> Compact(null, Trailing.Words(short ?: text, false))
             c.detail != null -> Compact(text, Trailing.Words(c.detail.oneLine(), c.image == null))
             else -> Compact(null, Trailing.Words(text, false))
@@ -244,6 +250,16 @@ internal fun IslandUi(view: IslandState.View, geo: IslandGeometry, input: Island
         var leadW = 0
         var titleMax = 0
         var card = Color.Black
+        // A peek's label shows only if at least half of it fits; otherwise the icon stands alone.
+        fun peekCapOf() = peekCap(gap, PEEK_SIDE_MAX.px(), screenW, geo.maxWidth)
+        fun specOf(m: Mode.Compact, reserve: Int): Compact {
+            val s = compactOf(m.content, m.activity)
+            val words = s.trailing as? Trailing.Words
+            if (m.activity || m.content.label == null || words == null) return s
+            val budget = pillSides(0, Int.MAX_VALUE / 4, gap, geo.slot, geo.centerX, screenW - reserve, peekCapOf(), PILL_EDGE.px()).side
+            val room = budget - INNER_GAP.px() - pad
+            return if (labelFits(textWidth(words.text), room)) s else Compact(s.title, Trailing.Empty)
+        }
         // The second activity sits in a circle to the right of the pill; keep room for it.
         val second = view.second?.takeIf { mode is Mode.Compact && view.alert == null }
         when (mode) {
@@ -255,7 +271,8 @@ internal fun IslandUi(view: IslandState.View, geo: IslandGeometry, input: Island
                 radius = height / 2
             }
             is Mode.Compact -> {
-                val spec = compactOf(mode.content, mode.activity)
+                val reserve = if (second != null) geo.slot / 2 + h else 0
+                val spec = specOf(mode, reserve)
                 val leadWant = pad + ICON_BOX.px() + (spec.title?.let { INNER_GAP.px() + textWidth(it) } ?: 0) + INNER_GAP.px()
                 val trailContent = when (val t = spec.trailing) {
                     // Digits are tabular, so a zeroed copy measures every value a number will take:
@@ -267,13 +284,17 @@ internal fun IslandUi(view: IslandState.View, geo: IslandGeometry, input: Island
                     ) + 2.dp.px()
                     is Trailing.Bars -> BARS_WIDTH.px()
                     is Trailing.Level -> LEVEL_WIDTH.px()
+                    Trailing.Empty -> 0
                 }
-                val trailWant = INNER_GAP.px() + trailContent + pad
+                val trailWant = if (spec.trailing == Trailing.Empty) 0 else INNER_GAP.px() + trailContent + pad
                 // Balanced around the camera and never past the screen's edges: long words truncate.
-                val reserve = if (second != null) geo.slot / 2 + h else 0
                 // An activity stays up, so it leaves the status bar's clock and battery in view; a
-                // peek passes in seconds and may use the width to show more of the message.
-                val cap = if (mode.activity) minOf(geo.maxWidth, screenW * ACTIVITY_WIDTH_PERCENT / 100) else geo.maxWidth
+                // notification peek is one short label, so it stays near the camera too.
+                val cap = when {
+                    mode.activity -> minOf(geo.maxWidth, screenW * ACTIVITY_WIDTH_PERCENT / 100)
+                    mode.content.label != null -> peekCapOf()
+                    else -> geo.maxWidth
+                }
                 val sides = pillSides(leadWant, trailWant, gap, geo.slot, geo.centerX, screenW - reserve, cap, PILL_EDGE.px())
                 leadW = sides.side
                 titleMax = sides.side - pad - ICON_BOX.px() - 2 * INNER_GAP.px()
@@ -397,7 +418,7 @@ internal fun IslandUi(view: IslandState.View, geo: IslandGeometry, input: Island
                         Mode.Idle -> Unit
                         Mode.Widget -> WidgetCard(input, with(density) { h.toDp() })
                         is Mode.Compact -> CompactContent(
-                            m.content, compactOf(m.content, m.activity),
+                            m.content, specOf(m, if (second != null) geo.slot / 2 + h else 0),
                             with(density) { pad.toDp() }, with(density) { (leadW + gap).toDp() },
                             with(density) { titleMax.coerceAtLeast(0).toDp() }, m.key, input,
                         )
@@ -633,6 +654,7 @@ private fun CompactContent(c: IslandContent, spec: Compact, pad: Dp, trailingSta
             is Trailing.Ticking -> TickingText(t.base, t.countDown, style, accent, end)
             is Trailing.Bars -> Bars(t.playing, accent, end.size(BARS_WIDTH, 14.dp))
             is Trailing.Level -> LevelBar(t, "$key:level", accent, input, end.size(LEVEL_WIDTH, 24.dp))
+            Trailing.Empty -> Unit
         }
     }
 }
