@@ -84,4 +84,11 @@
         <item quantity="other">%d ऐप</item>
     </plurals>
     <string name="island_peek_apps_needs">पहले नोटिफ़िकेशन ऐक्सेस और पीक चालू करें</string>
+    <string name="island_group_battery">बैटरी और चार्जिंग</string>
+    <string name="island_group_connections">कनेक्शन</string>
+    <string name="island_group_sound">आवाज़ और डिस्प्ले</string>
+    <plurals name="island_group_count">
+        <item quantity="one">%2$d में से %1$d चालू</item>
+        <item quantity="other">%2$d में से %1$d चालू</item>
+    </plurals>
 </resources>

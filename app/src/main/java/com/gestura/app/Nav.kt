@@ -1,16 +1,21 @@
 package com.gestura.app
 
+import com.gestura.app.island.AlertGroup
+
 /** A page of the settings app. Home is always the bottom of the stack. */
 sealed interface Page {
     data object Home : Page
     data class Gesture(val feature: Feature) : Page
     data object Exclusions : Page
+    /** One group of the island's alerts. */
+    data class IslandAlerts(val group: AlertGroup) : Page
 }
 
 fun Page.encode(): String = when (this) {
     Page.Home -> "Home"
     is Page.Gesture -> "Gesture:${feature.name}"
     Page.Exclusions -> "Exclusions"
+    is Page.IslandAlerts -> "Alerts:${group.name}"
 }
 
 /** The page a token names, or null for anything unknown (an older or newer build's token). */
@@ -21,15 +26,18 @@ fun decodePage(s: String): Page? {
         "Home" -> Page.Home
         "Gesture" -> Feature.entries.firstOrNull { it.name == arg }?.let { Page.Gesture(it) }
         "Exclusions" -> Page.Exclusions
+        "Alerts" -> AlertGroup.entries.firstOrNull { it.name == arg }?.let { Page.IslandAlerts(it) }
         else -> null
     }
 }
 
 /**
  * The pages the user went through, Home first; Back pops one. Saved across rotation and process
- * death as one string.
+ * death as one string. [opening] tells one opening of the pages from another: a stack built afresh
+ * (Gestura launched, or a gesture's page opened from outside) gets a new one; push, pop and copy
+ * keep it.
  */
-class BackStack(pages: List<Page> = listOf(Page.Home)) {
+class BackStack(pages: List<Page> = listOf(Page.Home), val opening: Int = nextOpening()) {
     private val list = pages.toMutableList().apply {
         if (firstOrNull() != Page.Home) add(0, Page.Home)
     }
@@ -49,11 +57,16 @@ class BackStack(pages: List<Page> = listOf(Page.Home)) {
         return true
     }
 
-    fun copy(): BackStack = BackStack(list)
+    fun copy(): BackStack = BackStack(list, opening)
 
     fun encode(): String = list.joinToString("|") { it.encode() }
 
     companion object {
+        private var openings = 0
+
+        @Synchronized
+        private fun nextOpening() = ++openings
+
         fun decode(s: String?): BackStack =
             BackStack(s?.split('|')?.mapNotNull { decodePage(it) }.orEmpty())
     }

@@ -85,7 +85,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.gestura.app.island.PillPreview
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
@@ -298,7 +297,6 @@ private fun ExcludedAppsRow(onOpen: () -> Unit) {
 private fun IslandCard(onOpen: () -> Unit) {
     val context = LocalContext.current
     val on = featureOn(Feature.ISLAND)
-    val size = rememberPref(GesturePrefs.ISLAND_SIZE) { GesturePrefs.islandSize(it) }
     val haptic = rememberToggleHaptic()
     val scheme = MaterialTheme.colorScheme
     Card(
@@ -306,17 +304,7 @@ private fun IslandCard(onOpen: () -> Unit) {
         colors = CardDefaults.cardColors(containerColor = scheme.surfaceContainerHigh),
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            // The top of a screen with the pill around its camera. Not black: the pill is.
-            Box(
-                Modifier
-                    .fillMaxWidth()
-                    .height(72.dp)
-                    .clip(RoundedCornerShape(20.dp))
-                    .background(scheme.primaryContainer),
-                contentAlignment = Alignment.Center,
-            ) {
-                PillPreview(size, Modifier.alpha(if (on) 1f else 0.38f))
-            }
+            IslandPreviewStrip(on)
             // Title and switch read as one control: "Island, on".
             Row(
                 verticalAlignment = Alignment.CenterVertically,

@@ -84,4 +84,11 @@
         <item quantity="other">%d Apps</item>
     </plurals>
     <string name="island_peek_apps_needs">Schalte zuerst den Benachrichtigungszugriff und die Vorschauen ein</string>
+    <string name="island_group_battery">Akku und Strom</string>
+    <string name="island_group_connections">Verbindungen</string>
+    <string name="island_group_sound">Ton und Display</string>
+    <plurals name="island_group_count">
+        <item quantity="one">%1$d von %2$d an</item>
+        <item quantity="other">%1$d von %2$d an</item>
+    </plurals>
 </resources>

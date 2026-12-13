@@ -1,5 +1,6 @@
 package com.gestura.app
 
+import com.gestura.app.island.AlertGroup
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -34,6 +35,11 @@ class NavTest {
 
     @Test fun stackNeverStartsWithoutHome() =
         assertEquals(Page.Home, BackStack.decode(Page.Exclusions.encode()).pages.first())
+
+    @Test fun alertPageRoundTrips() {
+        val s = BackStack(listOf(Page.Home, Page.Gesture(Feature.ISLAND), Page.IslandAlerts(AlertGroup.CONNECTIONS)))
+        assertEquals(Page.IslandAlerts(AlertGroup.CONNECTIONS), BackStack.decode(s.encode()).top)
+    }
 
     // The panel's Edit button asks for a page; Android may bring Gestura back without the new intent.
 

@@ -83,4 +83,10 @@
         <item quantity="other">%d 個のアプリ</item>
     </plurals>
     <string name="island_peek_apps_needs">先に通知へのアクセスとピークをオンにしてください</string>
+    <string name="island_group_battery">バッテリーと電源</string>
+    <string name="island_group_connections">接続</string>
+    <string name="island_group_sound">音とディスプレイ</string>
+    <plurals name="island_group_count">
+        <item quantity="other">%2$d 件中 %1$d 件オン</item>
+    </plurals>
 </resources>

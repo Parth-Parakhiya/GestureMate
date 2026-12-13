@@ -84,4 +84,11 @@
         <item quantity="other">%d apps</item>
     </plurals>
     <string name="island_peek_apps_needs">Ative primeiro o acesso às notificações e as prévias</string>
+    <string name="island_group_battery">Bateria e energia</string>
+    <string name="island_group_connections">Conexões</string>
+    <string name="island_group_sound">Som e tela</string>
+    <plurals name="island_group_count">
+        <item quantity="one">%1$d de %2$d ativado</item>
+        <item quantity="other">%1$d de %2$d ativados</item>
+    </plurals>
 </resources>

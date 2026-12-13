@@ -958,6 +958,27 @@ A shell settings put system user_rotation 0; A shell settings put system acceler
 result "after rotating, Back still returns to the gesture page" $r "tapped $T ${PAGE}, $(echo "$U" | grep -oE 'text="(Use Double-tap|All games)"' | sort -u | tr '\n' ' ')"
 home
 
+# The island's alerts sit in four groups, each on its own page: Connections holds Wi‑Fi and VPN,
+# Back returns to the island page. The rows stay usable without notification access (only
+# media/messages need it), so they're checked again with access taken away.
+WIFI="Wi$(printf '\xe2\x80\x91')Fi"
+alerts_open() {
+  gestura_page "Use Island" ISLAND && ui_tap "Connections" || return 1
+  U=$(ui); [[ "$U" == *"text=\"$WIFI\""* && "$U" == *'text="VPN"'* ]]
+}
+T=no; alerts_open && T=yes
+A shell input keyevent KEYCODE_BACK; sleep 2.5
+B=no; ui_has "Connections" && B=yes
+home
+LST=com.gestura.app/com.gestura.app.island.IslandListener
+A shell cmd notification disallow_listener $LST; sleep 1
+N=no; alerts_open && N=yes
+E=$(echo "$U" | tr '>' '\n' | grep -F "text=\"$WIFI\"" | grep -oE 'enabled="[a-z]+"' | head -1)
+A shell cmd notification allow_listener $LST
+[[ $T = yes && $B = yes && $N = yes && "$E" == 'enabled="true"' ]] && r=ok || r=no
+result "the island's alerts open in groups" $r "opened $T ${PAGE}, back $B, without access $N ${E:-no Wi-Fi row}"
+home
+
 # Put back what these checks changed, so later runs start from defaults.
 for k in status_bar_in_apps pocket_guard edge_on edge_left_on edge_right_on edge_right_position edge_right_length_dp   bubble_on brightness_slide_on volume_on flip_on put_away_on wave_on motion_lock_screen island_on island_peek_all island_reply island_volume panel_style panel_items panel_strip_columns triple_action; do pref $k; done
 dnd_off

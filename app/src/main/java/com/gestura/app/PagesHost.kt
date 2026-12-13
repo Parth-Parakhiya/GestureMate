@@ -14,11 +14,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
@@ -29,6 +32,7 @@ import kotlin.coroutines.cancellation.CancellationException
  * Shows the top page of [stack]. Opening a page slides it in from the right; Back is predictive:
  * while the back swipe is held the page shrinks toward the swipe and the page underneath shows
  * behind it, as in Android's own Settings. Letting go goes back; pulling away cancels.
+ * Each page gets its scroll position through [LocalPageState], so Back lands where you were.
  */
 @Composable
 fun PagesHost(stack: BackStack, onBack: () -> Unit, content: @Composable (Page) -> Unit) {
@@ -36,6 +40,8 @@ fun PagesHost(stack: BackStack, onBack: () -> Unit, content: @Composable (Page) 
     var fromLeft by remember { mutableStateOf(true) }
     // A page left by a back swipe is already out of the way: no slide after it.
     var swiped by remember { mutableStateOf(false) }
+    val states = rememberSaveable(saver = PageStates.saver) { PageStates() }
+    SideEffect { states.keep(stack) }
 
     PredictiveBackHandler(enabled = stack.depth > 1) { events ->
         var sawSwipe = false
@@ -57,7 +63,7 @@ fun PagesHost(stack: BackStack, onBack: () -> Unit, content: @Composable (Page) 
     val below = stack.pages.getOrNull(stack.depth - 2)
     Box(Modifier.fillMaxSize()) {
         if (progress > 0f && below != null) {
-            content(below)
+            PageWithState(states, stack, stack.depth - 2, below, content)
             // Once per swipe, for the emulator checks (they can't read the screen mid-swipe).
             if (BuildConfig.DEBUG) {
                 LaunchedEffect(Unit) { Log.d("Gestura", "back preview: ${below.encode()} under ${stack.top.encode()}") }
@@ -89,6 +95,13 @@ fun PagesHost(stack: BackStack, onBack: () -> Unit, content: @Composable (Page) 
                     clip = true
                 }
             },
-        ) { (page, _) -> content(page) }
+        ) { (page, depth) -> PageWithState(states, stack, depth - 1, page, content) }
     }
+}
+
+@Composable
+private fun PageWithState(states: PageStates, stack: BackStack, place: Int, page: Page, content: @Composable (Page) -> Unit) {
+    // Remembered: a page sliding away after Back keeps its own state while it goes.
+    val state = remember(stack.opening, place, page) { states.of(stack, place, page) }
+    CompositionLocalProvider(LocalPageState provides state) { content(page) }
 }

@@ -125,8 +125,10 @@ class MainActivity : ComponentActivity() {
                             feature = page.feature,
                             status = status,
                             onOpenExclusions = { open(Page.Exclusions) },
+                            onOpenAlerts = { open(Page.IslandAlerts(it)) },
                             onBack = { back() },
                         )
+                        is Page.IslandAlerts -> AlertGroupPage(page.group, status, onBack = { back() })
                     }
                 }
                 if (onboarding) {

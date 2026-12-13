@@ -84,4 +84,12 @@
         <item quantity="other">%d apps</item>
     </plurals>
     <string name="island_peek_apps_needs">Turn on notification access and peeks first</string>
+    <string name="island_group_battery">Battery &amp; power</string>
+    <string name="island_group_connections">Connections</string>
+    <string name="island_group_sound">Sound &amp; display</string>
+    <string name="island_group_gestura" translatable="false">Gestura</string>
+    <plurals name="island_group_count">
+        <item quantity="one">%1$d of %2$d on</item>
+        <item quantity="other">%1$d of %2$d on</item>
+    </plurals>
 </resources>
