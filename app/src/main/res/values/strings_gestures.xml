@@ -87,9 +87,9 @@
     <string name="wave_title">Wave to control music</string>
     <string name="wave_desc">Wave over the screen to pause or skip</string>
     <string name="wave_how">Wave your hand over the top of the screen, near the front camera, without touching it. Cover it for a moment for a third action.</string>
-    <string name="volume_title">Hold a volume key</string>
-    <string name="volume_desc">Press and hold volume up or down</string>
-    <string name="volume_how">Press and hold a volume key. A short press still changes the volume as usual.</string>
+    <string name="volume_title">Press a volume key twice</string>
+    <string name="volume_desc">Double-press volume up or down</string>
+    <string name="volume_how">Press a volume key twice, quickly. One press, holding, or three or more quick presses still change the volume.</string>
     <string name="edge_title">Edge gestures</string>
     <string name="edge_desc">Swipe in from a handle on the edge</string>
     <string name="edge_how">Swipe in from the handle on the side of the screen: straight, at an angle up or down, or swipe in and hold. A tap on the handle goes through to the app.</string>
@@ -176,9 +176,9 @@
     <string name="wave_media_only_sub">Turn off to wave at any time the screen is on. Uses a little more battery.</string>
 
     <!-- Volume keys -->
-    <string name="volume_up">Hold volume up</string>
-    <string name="volume_down">Hold volume down</string>
-    <string name="volume_note">Volume keys keep their usual jobs during calls and in camera apps, and while the screen is off.</string>
+    <string name="volume_up">Volume up twice</string>
+    <string name="volume_down">Volume down twice</string>
+    <string name="volume_note">Works with the screen on. Volume keys keep their usual jobs during calls and in camera apps.</string>
 
     <!-- Edge -->
     <string name="edge_sides">Handles</string>
@@ -248,7 +248,7 @@
     <string name="brightness_speed_fast">Faster</string>
 
     <!-- Disclosure addition -->
-    <string name="disclosure_gestures">If you turn on extra gestures, Gestura also reads the motion and proximity sensors to recognise them, watches the volume keys while “Hold a volume key” or “Volume in the island” is on, and shows its handles, floating button and panel over other apps. Sensor readings are used on the spot and never saved or sent.</string>
+    <string name="disclosure_gestures">If you turn on extra gestures, Gestura also reads the motion and proximity sensors to recognise them, watches the volume keys while “Press a volume key twice” or “Volume in the island” is on, and shows its handles, floating button and panel over other apps. Sensor readings are used on the spot and never saved or sent.</string>
     <string name="disclosure_recents">If you turn on “Show recent apps” in the shortcuts panel, Gestura also keeps a list of the last apps you opened, only on this phone, to show them there. Turning it off deletes the list.</string>
     <!-- More panel toggles -->
     <string name="action_keep_awake">Keep screen on</string>

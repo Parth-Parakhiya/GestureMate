@@ -7,6 +7,7 @@ import android.media.session.MediaController.PlaybackInfo
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.util.Log
 import android.view.KeyEvent
 import kotlin.math.roundToInt
 
@@ -96,7 +97,9 @@ class VolumeKeys(
         val key = pending ?: return@Runnable
         pending = null
         val stillDown = key in down
-        if (press.settle(SystemClock.uptimeMillis(), stillDown)) {
+        val fire = press.settle(SystemClock.uptimeMillis(), stillDown)
+        Log.d("Gestura", "volume settle $key fire $fire stillDown $stillDown at ${SystemClock.uptimeMillis()}")
+        if (fire) {
             // Exactly two presses: undo the first one's step, then the action.
             streamsToRestore(before, levels()).forEach { (stream, level) ->
                 runCatching { audio.setStreamVolume(stream, level, 0) }
@@ -160,13 +163,18 @@ class VolumeKeys(
                 val normal = audio.mode == AudioManager.MODE_NORMAL
                 val route = volumeRoute(allowed, normal, islandReady())
                 if (!allowed || !normal || !doubleSet(key)) {
+                    Log.d("Gestura", "volume press $key plain route $route allowed $allowed normal $normal")
                     cancelRun()
                     if (route == VolumeRoute.PASS) return false
                     consumed += key
                     startStepping(key, RAMP_AFTER_MS)
                     return true
                 }
-                when (press.down(key, SystemClock.uptimeMillis())) {
+                // When the key went down, not when it's handled: drawing the island's level can keep
+                // the main thread busy while the next presses wait in line.
+                val meaning = press.down(key, event.eventTime)
+                Log.d("Gestura", "volume press $key $meaning route $route at ${event.eventTime}")
+                when (meaning) {
                     PressMeaning.FIRST -> {
                         handler.removeCallbacks(settle)
                         pending = null

@@ -4,8 +4,8 @@
      rather than a double tap on empty space. View IDs are used only to spot the
      app drawer, recents, notification shade and PIN entry. Gestures are used
      only to pass a single status-bar or edge-handle tap through to what is
-     underneath. Key events are requested only while "Hold a volume key" is on
-     (the flag is added at runtime), and only volume keys are ever held back.
+     underneath. Key events are requested only while "Press a volume key twice" or
+     "Volume in the island" is on (the flag is added at runtime), and only volume keys are ever held back.
      No screen text is read or stored. -->
 <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
     android:accessibilityEventTypes="typeWindowStateChanged|typeWindowsChanged|typeViewClicked|typeViewLongClicked|typeViewScrolled"

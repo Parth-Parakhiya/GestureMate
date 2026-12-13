@@ -80,9 +80,9 @@
     <string name="wave_title">手をかざして音楽を操作</string>
     <string name="wave_desc">画面の上で手を振って一時停止やスキップ</string>
     <string name="wave_how">画面に触れずに、前面カメラの近くの画面上部で手を振ります。少しの間覆うと 3 つ目の操作になります。</string>
-    <string name="volume_title">音量ボタンの長押し</string>
-    <string name="volume_desc">音量アップまたはダウンを長押し</string>
-    <string name="volume_how">音量ボタンを長押しします。短く押した場合はこれまでどおり音量が変わります。</string>
+    <string name="volume_title">音量ボタンを2回押す</string>
+    <string name="volume_desc">音量アップまたはダウンを2回押す</string>
+    <string name="volume_how">音量ボタンをすばやく2回押します。1回押し、長押し、3回以上のすばやい押しでは、これまでどおり音量が変わります。</string>
     <string name="edge_title">端のジェスチャー</string>
     <string name="edge_desc">端のハンドルからスワイプ</string>
     <string name="edge_how">画面の端にあるハンドルから内側にスワイプします。まっすぐ、斜め上、斜め下、またはスワイプして長押しできます。ハンドルをタップするとアプリに渡されます。</string>
@@ -152,9 +152,9 @@
     <string name="wave_cover">少しの間覆う</string>
     <string name="wave_media_only">音楽や動画の再生中のみ</string>
     <string name="wave_media_only_sub">オフにすると、画面がオンのときはいつでも使えます。バッテリーの消費が少し増えます。</string>
-    <string name="volume_up">音量アップを長押し</string>
-    <string name="volume_down">音量ダウンを長押し</string>
-    <string name="volume_note">通話中、カメラアプリ、画面オフのときは、音量ボタンは通常どおり動作します。</string>
+    <string name="volume_up">音量アップを2回</string>
+    <string name="volume_down">音量ダウンを2回</string>
+    <string name="volume_note">画面がオンのときに使えます。通話中とカメラアプリでは、音量ボタンは通常どおり動作します。</string>
     <string name="edge_sides">ハンドル</string>
     <string name="edge_left">左端</string>
     <string name="edge_right">右端</string>
@@ -214,7 +214,7 @@
     <string name="brightness_speed">スライドの速さ</string>
     <string name="brightness_speed_slow">細かく調整</string>
     <string name="brightness_speed_fast">すばやく調整</string>
-    <string name="disclosure_gestures">追加のジェスチャーをオンにすると、Gestura はそれを認識するためにモーション センサーと近接センサーも読み取り、「音量ボタンの長押し」または「アイランドで音量を表示」がオンの間は音量ボタンを監視し、ハンドル、フローティング ボタン、パネルを他のアプリの上に表示します。センサーの値はその場でのみ使われ、保存や送信されることはありません。</string>
+    <string name="disclosure_gestures">追加のジェスチャーをオンにすると、Gestura はそれを認識するためにモーション センサーと近接センサーも読み取り、「音量ボタンを2回押す」または「アイランドで音量を表示」がオンの間は音量ボタンを監視し、ハンドル、フローティング ボタン、パネルを他のアプリの上に表示します。センサーの値はその場でのみ使われ、保存や送信されることはありません。</string>
     <string name="disclosure_recents">ショートカット パネルで「最近使ったアプリを表示」をオンにすると、そこに表示するために、最近開いたアプリの一覧もこのスマートフォン内にのみ保存します。オフにすると一覧は削除されます。</string>
     <!-- More panel toggles -->
     <string name="action_keep_awake">画面をオンのままにする</string>

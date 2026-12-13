@@ -80,9 +80,9 @@
     <string name="wave_title">Acenar para controlar a música</string>
     <string name="wave_desc">Passe a mão sobre a tela para pausar ou pular</string>
     <string name="wave_how">Passe a mão sobre a parte de cima da tela, perto da câmera frontal, sem tocar. Cubra por um instante para uma terceira ação.</string>
-    <string name="volume_title">Segurar um botão de volume</string>
-    <string name="volume_desc">Mantenha pressionado aumentar ou diminuir volume</string>
-    <string name="volume_how">Mantenha pressionado um botão de volume. Um toque curto continua mudando o volume normalmente.</string>
+    <string name="volume_title">Pressionar um botão de volume duas vezes</string>
+    <string name="volume_desc">Pressione aumentar ou diminuir volume duas vezes</string>
+    <string name="volume_how">Pressione um botão de volume duas vezes, rápido. Um toque, segurar ou três ou mais toques rápidos continuam mudando o volume.</string>
     <string name="edge_title">Gestos na borda</string>
     <string name="edge_desc">Deslize de uma alça na borda</string>
     <string name="edge_how">Deslize para dentro a partir da alça na lateral da tela: reto, na diagonal para cima ou para baixo, ou deslize e segure. Um toque na alça vai para o app.</string>
@@ -154,9 +154,9 @@
     <string name="wave_cover">Cobrir por um instante</string>
     <string name="wave_media_only">Só enquanto toca música ou vídeo</string>
     <string name="wave_media_only_sub">Desative para acenar sempre que a tela estiver ligada. Usa um pouco mais de bateria.</string>
-    <string name="volume_up">Segurar aumentar volume</string>
-    <string name="volume_down">Segurar diminuir volume</string>
-    <string name="volume_note">Os botões de volume funcionam normalmente durante chamadas, em apps de câmera e com a tela desligada.</string>
+    <string name="volume_up">Aumentar volume duas vezes</string>
+    <string name="volume_down">Diminuir volume duas vezes</string>
+    <string name="volume_note">Funciona com a tela ligada. Os botões de volume funcionam normalmente durante chamadas e em apps de câmera.</string>
     <string name="edge_sides">Alças</string>
     <string name="edge_left">Borda esquerda</string>
     <string name="edge_right">Borda direita</string>
@@ -216,7 +216,7 @@
     <string name="brightness_speed">Velocidade do deslize</string>
     <string name="brightness_speed_slow">Mais preciso</string>
     <string name="brightness_speed_fast">Mais rápido</string>
-    <string name="disclosure_gestures">Se você ativar gestos extras, o Gestura também lê os sensores de movimento e de proximidade para reconhecê-los, observa os botões de volume enquanto “Segurar um botão de volume” ou “Volume na ilha” estiver ativado e mostra as alças, o botão flutuante e o painel sobre outros apps. As leituras dos sensores são usadas na hora e nunca são salvas nem enviadas.</string>
+    <string name="disclosure_gestures">Se você ativar gestos extras, o Gestura também lê os sensores de movimento e de proximidade para reconhecê-los, observa os botões de volume enquanto “Pressionar um botão de volume duas vezes” ou “Volume na ilha” estiver ativado e mostra as alças, o botão flutuante e o painel sobre outros apps. As leituras dos sensores são usadas na hora e nunca são salvas nem enviadas.</string>
     <string name="disclosure_recents">Se você ativar “Mostrar apps recentes” no painel de atalhos, o Gestura também guarda uma lista dos últimos apps abertos, só neste smartphone, para mostrá-los ali. Ao desativar, a lista é apagada.</string>
     <!-- More panel toggles -->
     <string name="action_keep_awake">Manter a tela ligada</string>

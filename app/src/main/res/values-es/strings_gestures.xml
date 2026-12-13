@@ -80,9 +80,9 @@
     <string name="wave_title">Saludar para controlar la música</string>
     <string name="wave_desc">Pasa la mano sobre la pantalla para pausar o saltar</string>
     <string name="wave_how">Pasa la mano por encima de la parte superior de la pantalla, cerca de la cámara frontal, sin tocarla. Cúbrela un momento para una tercera acción.</string>
-    <string name="volume_title">Mantener un botón de volumen</string>
-    <string name="volume_desc">Mantén pulsado subir o bajar volumen</string>
-    <string name="volume_how">Mantén pulsado un botón de volumen. Una pulsación corta sigue cambiando el volumen como siempre.</string>
+    <string name="volume_title">Pulsar dos veces un botón de volumen</string>
+    <string name="volume_desc">Pulsa dos veces subir o bajar volumen</string>
+    <string name="volume_how">Pulsa un botón de volumen dos veces, rápido. Una pulsación, mantenerlo pulsado o tres o más pulsaciones rápidas siguen cambiando el volumen.</string>
     <string name="edge_title">Gestos en el borde</string>
     <string name="edge_desc">Desliza desde un asa en el borde</string>
     <string name="edge_how">Desliza hacia dentro desde el asa del lateral de la pantalla: recto, en diagonal hacia arriba o abajo, o desliza y mantén. Un toque en el asa llega a la app.</string>
@@ -154,9 +154,9 @@
     <string name="wave_cover">Tapar un momento</string>
     <string name="wave_media_only">Solo mientras suena música o vídeo</string>
     <string name="wave_media_only_sub">Desactívalo para usarlo siempre que la pantalla esté encendida. Gasta un poco más de batería.</string>
-    <string name="volume_up">Mantener subir volumen</string>
-    <string name="volume_down">Mantener bajar volumen</string>
-    <string name="volume_note">Los botones de volumen funcionan como siempre durante llamadas, en apps de cámara y con la pantalla apagada.</string>
+    <string name="volume_up">Subir volumen dos veces</string>
+    <string name="volume_down">Bajar volumen dos veces</string>
+    <string name="volume_note">Funciona con la pantalla encendida. Los botones de volumen funcionan como siempre durante llamadas y en apps de cámara.</string>
     <string name="edge_sides">Asas</string>
     <string name="edge_left">Borde izquierdo</string>
     <string name="edge_right">Borde derecho</string>
@@ -216,7 +216,7 @@
     <string name="brightness_speed">Velocidad al deslizar</string>
     <string name="brightness_speed_slow">Más preciso</string>
     <string name="brightness_speed_fast">Más rápido</string>
-    <string name="disclosure_gestures">Si activas gestos extra, Gestura también lee los sensores de movimiento y de proximidad para reconocerlos, observa los botones de volumen mientras «Mantener un botón de volumen» o «Volumen en la isla» está activado y muestra sus asas, el botón flotante y el panel sobre otras apps. Las lecturas de los sensores se usan al momento y nunca se guardan ni se envían.</string>
+    <string name="disclosure_gestures">Si activas gestos extra, Gestura también lee los sensores de movimiento y de proximidad para reconocerlos, observa los botones de volumen mientras «Pulsar dos veces un botón de volumen» o «Volumen en la isla» está activado y muestra sus asas, el botón flotante y el panel sobre otras apps. Las lecturas de los sensores se usan al momento y nunca se guardan ni se envían.</string>
     <string name="disclosure_recents">Si activas «Mostrar apps recientes» en el panel de accesos directos, Gestura también guarda una lista de las últimas apps que abriste, solo en este teléfono, para mostrarlas allí. Al desactivarlo, la lista se borra.</string>
     <!-- More panel toggles -->
     <string name="action_keep_awake">Mantener la pantalla encendida</string>

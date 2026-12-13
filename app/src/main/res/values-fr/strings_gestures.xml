@@ -80,9 +80,9 @@
     <string name="wave_title">Geste de la main pour la musique</string>
     <string name="wave_desc">Passez la main devant l\'écran pour mettre en pause ou passer</string>
     <string name="wave_how">Passez la main au-dessus du haut de l\'écran, près de la caméra avant, sans le toucher. Couvrez-le un instant pour une troisième action.</string>
-    <string name="volume_title">Maintenir un bouton de volume</string>
-    <string name="volume_desc">Maintenez volume haut ou bas</string>
-    <string name="volume_how">Maintenez un bouton de volume enfoncé. Un appui bref change toujours le volume normalement.</string>
+    <string name="volume_title">Appuyer deux fois sur un bouton de volume</string>
+    <string name="volume_desc">Appuyez deux fois sur volume haut ou bas</string>
+    <string name="volume_how">Appuyez deux fois rapidement sur un bouton de volume. Un appui, un appui maintenu ou trois appuis rapides ou plus changent toujours le volume.</string>
     <string name="edge_title">Gestes sur les bords</string>
     <string name="edge_desc">Balayez depuis une poignée sur le bord</string>
     <string name="edge_how">Balayez vers l\'intérieur depuis la poignée sur le côté de l\'écran : tout droit, en diagonale vers le haut ou le bas, ou balayez et maintenez. Un appui sur la poignée est transmis à l\'app.</string>
@@ -154,9 +154,9 @@
     <string name="wave_cover">Couvrir un instant</string>
     <string name="wave_media_only">Seulement pendant la lecture de musique ou de vidéo</string>
     <string name="wave_media_only_sub">Désactivez pour l\'utiliser dès que l\'écran est allumé. Consomme un peu plus de batterie.</string>
-    <string name="volume_up">Maintenir volume haut</string>
-    <string name="volume_down">Maintenir volume bas</string>
-    <string name="volume_note">Les boutons de volume gardent leur rôle habituel pendant les appels, dans les apps photo et écran éteint.</string>
+    <string name="volume_up">Volume haut deux fois</string>
+    <string name="volume_down">Volume bas deux fois</string>
+    <string name="volume_note">Fonctionne écran allumé. Les boutons de volume gardent leur rôle habituel pendant les appels et dans les apps photo.</string>
     <string name="edge_sides">Poignées</string>
     <string name="edge_left">Bord gauche</string>
     <string name="edge_right">Bord droit</string>
@@ -216,7 +216,7 @@
     <string name="brightness_speed">Vitesse de glissement</string>
     <string name="brightness_speed_slow">Plus précis</string>
     <string name="brightness_speed_fast">Plus rapide</string>
-    <string name="disclosure_gestures">Si vous activez des gestes supplémentaires, Gestura lit aussi les capteurs de mouvement et de proximité pour les reconnaître, surveille les boutons de volume tant que « Maintenir un bouton de volume » ou « Volume dans l\'île » est activé, et affiche ses poignées, son bouton flottant et son panneau au-dessus des autres apps. Les mesures des capteurs sont utilisées sur le moment et ne sont jamais enregistrées ni envoyées.</string>
+    <string name="disclosure_gestures">Si vous activez des gestes supplémentaires, Gestura lit aussi les capteurs de mouvement et de proximité pour les reconnaître, surveille les boutons de volume tant que « Appuyer deux fois sur un bouton de volume » ou « Volume dans l\'île » est activé, et affiche ses poignées, son bouton flottant et son panneau au-dessus des autres apps. Les mesures des capteurs sont utilisées sur le moment et ne sont jamais enregistrées ni envoyées.</string>
     <string name="disclosure_recents">Si vous activez « Afficher les applis récentes » dans le panneau de raccourcis, Gestura garde aussi la liste des dernières applis ouvertes, uniquement sur ce téléphone, pour les y afficher. La désactiver efface la liste.</string>
     <!-- More panel toggles -->
     <string name="action_keep_awake">Garder l\'écran allumé</string>

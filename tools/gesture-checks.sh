@@ -229,29 +229,40 @@ F=$(focus)
 result "slide along the status bar changes brightness" $r "40 -> $UPB -> $DOWNB | $F"
 collapse; off brightness_slide_on
 
-# ---- hold a volume key -------------------------------------------------------------
+# ---- press a volume key twice --------------------------------------------------------
 # A real key press is needed: "input keyevent" bypasses accessibility key filtering.
 # Root, confirmed by user id (adbd restarts, so give it a moment).
 rooted() { [ "$(A shell id -u 2>/dev/null | tr -d '\r')" = 0 ]; }
 for _ in 1 2 3; do rooted && break; A root >/dev/null 2>&1; sleep 3; A wait-for-device; done
 if rooted; then
-  DEV=$(A shell getevent -pl 2>/dev/null | tr -d '\r' | awk '/^add device/ {d=$4} /KEY_VOLUMEUP/ {print d; exit}')
+  DEV=$(A shell getevent -pl 2>/dev/null | tr -d '\r' | awk '/^add device/ {d=$4; n=""} /name:/ {n=$0} /KEY_VOLUMEUP/ && n !~ /touch/ {print d; exit}')
   key() { A shell "sendevent $DEV 1 $1 1; sendevent $DEV 0 0 0; sleep $2; sendevent $DEV 1 $1 0; sendevent $DEV 0 0 0"; sleep 1.5; }
+  # $2 quick presses of key $1, 120 ms apart, in one shell call so adb's own delay can't space them out.
+  presses() {
+    local c="" i
+    for i in $(seq "$2"); do c="$c sendevent $DEV 1 $1 1; sendevent $DEV 0 0 0; sleep 0.05; sendevent $DEV 1 $1 0; sendevent $DEV 0 0 0; sleep 0.07;"; done
+    A shell "$c"; sleep 1.5
+  }
   vol() { A shell cmd media_session volume --stream 3 --get 2>/dev/null | grep -oE "volume is [0-9]+" | grep -oE "[0-9]+"; }
+  setvol() { A shell cmd media_session volume --stream 3 --set "$1" >/dev/null 2>&1; sleep 4; }  # and let the panel close
   on volume_on; home; sleep 1
-  A shell cmd media_session volume --stream 3 --set 5 >/dev/null 2>&1; sleep 4  # let the volume panel close
-  clear_log; key 115 1.0
-  [[ $(ran FLASHLIGHT) -ge 1 ]] && r=ok || r=no
-  result "holding volume up runs its action" $r "$(glog | grep action | tail -1)"
-  key 115 1.0  # flashlight back off
+  setvol 5; clear_log; presses 115 2; V=$(vol)
+  [[ $(ran FLASHLIGHT) -ge 1 && "$V" = 5 ]] && r=ok || r=no
+  result "pressing volume up twice runs its action and leaves the volume" $r "volume $V | $(glog | grep action | tail -1)"
+  presses 115 2  # flashlight back off
   torch_off
-  # Android's first press only brings up the volume panel; the next one changes the volume.
-  key 115 0.08; V0=$(vol); key 115 0.08; V1=$(vol)
-  [[ -n "$V0" && "$V1" -gt "$V0" ]] && r=ok || r=no
-  result "a short volume-up press still changes the volume" $r "$V0 -> $V1"
-  clear_log; key 114 1.0
+  # With nothing playing, Android only brings its panel up for presses that come this quickly,
+  # so the volume itself may not move here; the island variant below counts the steps.
+  setvol 5; clear_log; presses 115 3; V=$(vol)
+  [[ $(glog | grep -c "action ") = 0 && "$V" -ge 5 ]] && r=ok || r=no
+  result "three quick presses run nothing" $r "5 -> $V | $(glog | grep -E 'action|volume (press|settle)' | tail -4 | tr '
+' ';')"
+  setvol 5; clear_log; key 115 1.5; V=$(vol)   # 1.5 s: a freshly booted emulator can be slow to repeat
+  [[ $(glog | grep -c "action ") = 0 && "$V" -ge 7 ]] && r=ok || r=no
+  result "holding volume up is Android's fast volume" $r "5 -> $V | $(glog | grep action | tail -1)"
+  clear_log; presses 114 2
   [[ $(glog | grep -c "action ") = 0 ]] && r=ok || r=no
-  result "volume down with no hold action is left alone" $r "$(glog | grep action | tail -1)"
+  result "volume down with no double action is left alone" $r "$(glog | grep action | tail -1)"
   off volume_on
   # Volume in the island: the first press already changes media volume (no Android panel to
   # bring up first), the island shows the level, and holding the key keeps stepping.
@@ -267,6 +278,17 @@ if rooted; then
   key 115 1.5; V2=$(vol)   # 1.5 s: a freshly booted emulator can be slow to repeat
   [[ -n "$V2" && "$V2" -ge $((V1 + 3)) ]] && r=ok || r=no
   result "volume in the island: holding the key ramps" $r "$V1 -> $V2"
+  # Pressing twice with the island showing the level: the first press's step is put back.
+  on volume_on; setvol 5; clear_log; presses 115 2; V=$(vol)
+  [[ $(ran FLASHLIGHT) -ge 1 && "$V" = 5 ]] && r=ok || r=no
+  result "volume in the island: pressing twice runs the action and the level goes back" $r "volume $V | $(glog | grep -E 'action|volume (press|settle)' | tail -4 | tr '
+' ';')"
+  presses 115 2; torch_off
+  setvol 5; clear_log; presses 115 3; V=$(vol)
+  [[ $(glog | grep -c "action ") = 0 && "$V" = 8 ]] && r=ok || r=no
+  result "volume in the island: three quick presses are three steps and run nothing" $r "5 -> $V | $(glog | grep -E 'action|volume (press|settle)' | tail -4 | tr '
+' ';')"
+  off volume_on
   # The volume card: a tap on the level pill opens it (the pill only stays 1.8 s, so the phone's
   # shell reads its frame and taps). Ring up first for a known mode, the chip to Vibrate, then Ring
   # up again: Android goes back to Ring a moment later and the open card's chip follows.

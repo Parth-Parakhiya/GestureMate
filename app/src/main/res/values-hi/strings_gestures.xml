@@ -80,9 +80,9 @@
     <string name="wave_title">हाथ हिलाकर संगीत नियंत्रित करें</string>
     <string name="wave_desc">रोकने या आगे बढ़ाने के लिए स्क्रीन के ऊपर हाथ हिलाएं</string>
     <string name="wave_how">बिना छुए, सामने के कैमरे के पास स्क्रीन के ऊपरी हिस्से पर हाथ हिलाएं। तीसरी कार्रवाई के लिए उसे थोड़ी देर ढकें।</string>
-    <string name="volume_title">वॉल्यूम बटन दबाए रखें</string>
-    <string name="volume_desc">वॉल्यूम बढ़ाएं या घटाएं बटन दबाए रखें</string>
-    <string name="volume_how">वॉल्यूम बटन को दबाए रखें। छोटा दबाव पहले की तरह ही वॉल्यूम बदलता है।</string>
+    <string name="volume_title">वॉल्यूम बटन दो बार दबाएं</string>
+    <string name="volume_desc">वॉल्यूम बढ़ाएं या घटाएं बटन दो बार दबाएं</string>
+    <string name="volume_how">वॉल्यूम बटन को जल्दी से दो बार दबाएं। एक बार दबाने, दबाए रखने या तीन या ज़्यादा बार जल्दी दबाने पर वॉल्यूम पहले की तरह बदलता है।</string>
     <string name="edge_title">किनारे के जेस्चर</string>
     <string name="edge_desc">किनारे के हैंडल से स्वाइप करें</string>
     <string name="edge_how">स्क्रीन के किनारे के हैंडल से अंदर की ओर स्वाइप करें: सीधे, तिरछे ऊपर या नीचे, या स्वाइप करके रुकें। हैंडल पर टैप ऐप तक पहुंच जाता है।</string>
@@ -153,9 +153,9 @@
     <string name="wave_cover">थोड़ी देर ढकें</string>
     <string name="wave_media_only">सिर्फ़ संगीत या वीडियो चलते समय</string>
     <string name="wave_media_only_sub">स्क्रीन चालू रहने पर हमेशा इस्तेमाल करने के लिए बंद करें। थोड़ी ज़्यादा बैटरी खर्च होती है।</string>
-    <string name="volume_up">वॉल्यूम बढ़ाएं दबाए रखें</string>
-    <string name="volume_down">वॉल्यूम घटाएं दबाए रखें</string>
-    <string name="volume_note">कॉल के दौरान, कैमरा ऐप में और स्क्रीन बंद होने पर वॉल्यूम बटन सामान्य रूप से काम करते हैं।</string>
+    <string name="volume_up">वॉल्यूम बढ़ाएं दो बार</string>
+    <string name="volume_down">वॉल्यूम घटाएं दो बार</string>
+    <string name="volume_note">स्क्रीन चालू होने पर काम करता है। कॉल के दौरान और कैमरा ऐप में वॉल्यूम बटन सामान्य रूप से काम करते हैं।</string>
     <string name="edge_sides">हैंडल</string>
     <string name="edge_left">बायां किनारा</string>
     <string name="edge_right">दायां किनारा</string>
@@ -215,7 +215,7 @@
     <string name="brightness_speed">स्लाइड की रफ़्तार</string>
     <string name="brightness_speed_slow">ज़्यादा सटीक</string>
     <string name="brightness_speed_fast">ज़्यादा तेज़</string>
-    <string name="disclosure_gestures">अगर आप अतिरिक्त जेस्चर चालू करते हैं, तो Gestura उन्हें पहचानने के लिए मोशन और प्रॉक्सिमिटी सेंसर भी पढ़ता है, “वॉल्यूम बटन दबाए रखें” या “आइलैंड में वॉल्यूम” चालू रहने पर वॉल्यूम बटन पर नज़र रखता है, और अपने हैंडल, फ़्लोटिंग बटन और पैनल दूसरे ऐप के ऊपर दिखाता है। सेंसर की रीडिंग उसी समय इस्तेमाल होती है और कभी सेव या भेजी नहीं जाती।</string>
+    <string name="disclosure_gestures">अगर आप अतिरिक्त जेस्चर चालू करते हैं, तो Gestura उन्हें पहचानने के लिए मोशन और प्रॉक्सिमिटी सेंसर भी पढ़ता है, “वॉल्यूम बटन दो बार दबाएं” या “आइलैंड में वॉल्यूम” चालू रहने पर वॉल्यूम बटन पर नज़र रखता है, और अपने हैंडल, फ़्लोटिंग बटन और पैनल दूसरे ऐप के ऊपर दिखाता है। सेंसर की रीडिंग उसी समय इस्तेमाल होती है और कभी सेव या भेजी नहीं जाती।</string>
     <string name="disclosure_recents">शॉर्टकट पैनल में “हाल ही के ऐप्लिकेशन दिखाएं” चालू करने पर, Gestura हाल ही में खोले गए ऐप्लिकेशन की सूची भी रखता है, सिर्फ़ इसी फ़ोन पर, ताकि उन्हें वहां दिखा सके. इसे बंद करने पर सूची मिट जाती है.</string>
     <!-- More panel toggles -->
     <string name="action_keep_awake">स्क्रीन चालू रखें</string>

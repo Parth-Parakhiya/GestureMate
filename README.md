@@ -36,7 +36,7 @@ Android only lets apps watch for taps and lock the screen through an accessibili
 - **Locking:** `GLOBAL_ACTION_LOCK_SCREEN` behaves like the power button, so biometrics keep working.
 - **Motion gestures:** `MotionHub` registers only the sensors the enabled gestures need, at the lowest rate that works, and only while the screen is on unless a gesture's "screen off too" option is set (then it uses wake-up sensors with batching). The detectors in `MotionDetectors.kt` are pure Kotlin and unit tested with synthetic sensor traces.
 - **Edges, floating button and panel:** accessibility overlays (`EdgeHandles`, `FloatingButton`, `ShortcutsPanel`). Edge handles use `systemGestureExclusionRects` so Android's back swipe still works on the rest of the edge; `EdgeGesture` classifies the move.
-- **Volume hold:** `VolumeKeys` asks for key events only while a hold action is set, and replays short presses with `adjustSuggestedStreamVolume`, so the normal volume panel still appears.
+- **Volume double press:** `VolumeKeys` asks for key events only while a double-press action is set (or the island shows volume). The first press goes to Android as usual; a quick second press is held back for 300 ms, and only exactly two quick presses run the action (the first press's step is put back). Holding a key is Android's own fast volume (`DoublePress` has the rules).
 
 ## Building
 
