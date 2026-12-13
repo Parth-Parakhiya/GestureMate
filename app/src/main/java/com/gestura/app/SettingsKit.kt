@@ -1,6 +1,12 @@
 package com.gestura.app
 
+import androidx.compose.animation.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
@@ -11,6 +17,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -20,11 +28,16 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
 
 /**
  * The building blocks every settings page shares, drawn the way Android 16 Settings draws them:
@@ -100,4 +113,34 @@ fun SegmentedColumn(modifier: Modifier = Modifier, content: @Composable () -> Un
             if (placed != segments) segments = placed
         }
     }
+}
+
+/** The title of the row search opened this page for, if any. Given by MainActivity to the page shown. */
+val LocalHighlight = compositionLocalOf<String?> { null }
+
+/**
+ * For a row titled [title]: when search opened the page for it, scrolls the row into view once and
+ * flashes its background for a moment, the way Android's Settings shows a search result.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun searchHighlight(title: String): Modifier {
+    if (LocalHighlight.current != title) return Modifier
+    val requester = remember { BringIntoViewRequester() }
+    var size by remember { mutableStateOf(IntSize.Zero) }
+    val room = with(LocalDensity.current) { 160.dp.toPx() }
+    val flash = MaterialTheme.colorScheme.surfaceContainerHighest
+    val color = remember { Animatable(flash.copy(alpha = 0f)) }
+    LaunchedEffect(Unit) {
+        delay(300) // the page slides in first
+        // With room around it: well clear of the screen's edge and the navigation bar.
+        requester.bringIntoView(Rect(0f, -room, size.width.toFloat(), size.height + room))
+        color.animateTo(flash, tween(400))
+        delay(700)
+        color.animateTo(flash.copy(alpha = 0f), tween(400))
+    }
+    return Modifier
+        .onSizeChanged { size = it }
+        .bringIntoViewRequester(requester)
+        .background(color.value, RoundedCornerShape(12.dp))
 }

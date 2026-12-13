@@ -551,7 +551,7 @@ private fun SlotRow(title: String, slot: Slot, screenOff: Boolean = false, exclu
         content = { Text(title) },
         supportingContent = { Text(actionLabel(choice), color = MaterialTheme.colorScheme.primary) },
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-        modifier = Modifier.clickable(role = Role.Button) { picking = true },
+        modifier = searchHighlight(title).clickable(role = Role.Button) { picking = true },
     )
     if (picking) {
         ActionPickerSheet(
@@ -578,7 +578,7 @@ internal fun PrefSwitch(title: String, subtitle: String?, key: String, enabled: 
         supportingContent = subtitle?.let { { Text(it) } },
         trailingContent = { SettingsSwitch(on && enabled, enabled = enabled) },
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-        modifier = Modifier.toggleable(
+        modifier = searchHighlight(title).toggleable(
             value = on,
             enabled = enabled,
             role = Role.Switch,
@@ -605,7 +605,7 @@ internal fun PrefSlider(
     var dragging by remember(key) { mutableStateOf<Int?>(null) }
     val value = dragging ?: saved
     val text = valueText(value)
-    Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+    Column(searchHighlight(title).padding(horizontal = 16.dp, vertical = 12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(title, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
             Text(text, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)

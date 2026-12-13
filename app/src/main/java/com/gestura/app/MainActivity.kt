@@ -21,6 +21,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -62,12 +63,22 @@ class MainActivity : ComponentActivity() {
     /** The pages the user went through; a new copy on every change so Compose sees it. */
     private var stack by mutableStateOf(BackStack())
 
+    /** The title of the row search opened the top page for; cleared by any other move. */
+    private var highlight by mutableStateOf<String?>(null)
+
     private fun open(page: Page) {
+        highlight = null
         stack = stack.copy().also { it.push(page) }
     }
 
     private fun back() {
+        highlight = null
         if (stack.depth > 1) stack = stack.copy().also { it.pop() }
+    }
+
+    private fun openFromSearch(path: List<Page>, row: String) {
+        stack = BackStack(path)
+        highlight = row
     }
 
     private val notificationPermission =
@@ -96,39 +107,42 @@ class MainActivity : ComponentActivity() {
                 @OptIn(ExperimentalMaterial3Api::class)
                 val homeBar = rememberTopAppBarState()
                 val pageContent: @Composable (Page) -> Unit = { page ->
-                    when (page) {
-                        Page.Home -> HomeScreen(
-                            scroll = homeScroll,
-                            appBar = homeBar,
-                            status = status,
-                            onOpenAccessibility = openAccessibility,
-                            onAddTile = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                                { addTile() }
-                            } else {
-                                null
-                            },
-                            onLockNow = { GesturaService.lockOrPrompt(this@MainActivity) },
-                            onRemindChanged = { on ->
-                                if (on) askForNotifications() else Watchdog.check(this@MainActivity) // clears it
-                            },
-                            onDismissChecks = {
-                                QuickChecks.dismiss(this@MainActivity)
-                                refreshStatus()
-                            },
-                            onOpenExclusions = { open(Page.Exclusions) },
-                            onOpenFeature = { open(Page.Gesture(it)) },
-                            onReportByEmail = { reportByEmail() },
-                            onReportOnGitHub = { reportOnGitHub() },
-                        )
-                        Page.Exclusions -> ExclusionsScreen(onBack = { back() })
-                        is Page.Gesture -> GestureScreen(
-                            feature = page.feature,
-                            status = status,
-                            onOpenExclusions = { open(Page.Exclusions) },
-                            onOpenAlerts = { open(Page.IslandAlerts(it)) },
-                            onBack = { back() },
-                        )
-                        is Page.IslandAlerts -> AlertGroupPage(page.group, status, onBack = { back() })
+                    CompositionLocalProvider(LocalHighlight provides highlight.takeIf { page == stack.top }) {
+                        when (page) {
+                            Page.Home -> HomeScreen(
+                                scroll = homeScroll,
+                                appBar = homeBar,
+                                status = status,
+                                onOpenAccessibility = openAccessibility,
+                                onAddTile = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                                    { addTile() }
+                                } else {
+                                    null
+                                },
+                                onLockNow = { GesturaService.lockOrPrompt(this@MainActivity) },
+                                onRemindChanged = { on ->
+                                    if (on) askForNotifications() else Watchdog.check(this@MainActivity) // clears it
+                                },
+                                onDismissChecks = {
+                                    QuickChecks.dismiss(this@MainActivity)
+                                    refreshStatus()
+                                },
+                                onOpenExclusions = { open(Page.Exclusions) },
+                                onOpenFeature = { open(Page.Gesture(it)) },
+                                onReportByEmail = { reportByEmail() },
+                                onReportOnGitHub = { reportOnGitHub() },
+                                onSearch = { path, row -> openFromSearch(path, row) },
+                            )
+                            Page.Exclusions -> ExclusionsScreen(onBack = { back() })
+                            is Page.Gesture -> GestureScreen(
+                                feature = page.feature,
+                                status = status,
+                                onOpenExclusions = { open(Page.Exclusions) },
+                                onOpenAlerts = { open(Page.IslandAlerts(it)) },
+                                onBack = { back() },
+                            )
+                            is Page.IslandAlerts -> AlertGroupPage(page.group, status, onBack = { back() })
+                        }
                     }
                 }
                 if (onboarding) {
@@ -219,6 +233,7 @@ class MainActivity : ComponentActivity() {
     private fun openFeature(f: Feature, from: String) {
         if (!Prefs.onboarded(this)) return
         if (BuildConfig.DEBUG) Log.d("Gestura", "launch: open ${f.name} ($from)")
+        highlight = null
         stack = BackStack(listOf(Page.Home, Page.Gesture(f)))
     }
 

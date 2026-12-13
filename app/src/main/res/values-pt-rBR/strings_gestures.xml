@@ -291,4 +291,6 @@
     <string name="island_test_alert">Olá do Gestura</string>
     <string name="bubble_label_action">Botão do Gestura: %1$s</string>
     <string name="bubble_double_action">Ação do toque duplo: %1$s</string>
+    <string name="search_hint">Pesquisar configurações</string>
+    <string name="search_none">Nenhuma configuração corresponde</string>
 </resources>

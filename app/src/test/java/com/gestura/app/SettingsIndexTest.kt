@@ -1,0 +1,43 @@
+package com.gestura.app
+
+import org.junit.Assert.assertEquals
+import org.junit.Test
+import java.io.File
+
+class SettingsIndexTest {
+    private val t = mapOf(1 to "Wi‑Fi", 2 to "VPN", 3 to "Sensitivity", 4 to "Turn off the flashlight", 5 to "Café mode")
+    private fun e(id: Int) = SearchEntry(id, null, Page.Home)
+    private fun q(s: String, vararg ids: Int) = search(s, ids.map(::e), { t.getValue(it) }, { "" }).map { it.title }
+
+    @Test fun hyphensAndCaseIgnored() = assertEquals(listOf(1), q("wifi", 1, 2))
+
+    @Test fun accentsIgnored() = assertEquals(listOf(5), q("cafe", 5, 3))
+
+    @Test fun prefixBeforeInfix() = assertEquals(listOf(4, 3), q("t", 3, 4))
+
+    @Test fun blankFindsNothing() = assertEquals(emptyList<Int>(), q("  ", 1, 2))
+
+    @Test fun titleBeforeSubtitleOrPage() {
+        val entries = listOf(SearchEntry(3, 2, Page.Home), SearchEntry(2, null, Page.Home))
+        val found = search("vpn", entries, { t.getValue(it) }, { "" }).map { it.title }
+        assertEquals(listOf(2, 3), found)
+    }
+
+    @Test fun everyWordCanComeFromTitleOrPageName() {
+        val entries = listOf(SearchEntry(3, null, Page.Gesture(Feature.CHOP)))
+        val found = search("chop sensitivity", entries, { t.getValue(it) }, { "Chop" }).map { it.title }
+        assertEquals(listOf(3), found)
+    }
+
+    @Test fun everySettingsRowIsIndexed() {
+        val src = listOf("HomeScreen.kt", "GesturesScreen.kt", "IslandPage.kt").joinToString("\n") {
+            File("src/main/java/com/gestura/app/$it").readText()
+        }
+        val rowCall = Regex("""(?:PrefSwitch|SwitchRow|PickerRow|ActionRow|OptionsRow|PrefSlider|SlotRow)\(\s*(?:title = )?stringResource\(R\.string\.([a-z0-9_]+)""")
+        val rows = rowCall.findAll(src).map { it.groupValues[1] }.toSet()
+        val indexed = File("src/main/java/com/gestura/app/SettingsIndex.kt").readText().let { s ->
+            Regex("""R\.string\.([a-z0-9_]+)""").findAll(s).map { it.groupValues[1] }.toSet()
+        }
+        assertEquals(emptySet<String>(), rows - indexed)
+    }
+}

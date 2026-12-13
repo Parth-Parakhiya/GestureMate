@@ -291,4 +291,6 @@
     <string name="island_test_alert">Bonjour de Gestura</string>
     <string name="bubble_label_action">Bouton Gestura : %1$s</string>
     <string name="bubble_double_action">Action du double appui : %1$s</string>
+    <string name="search_hint">Rechercher dans les paramètres</string>
+    <string name="search_none">Aucun paramètre ne correspond</string>
 </resources>

@@ -290,4 +290,6 @@
     <string name="island_test_alert">Gestura की ओर से नमस्ते</string>
     <string name="bubble_label_action">Gestura बटन: %1$s</string>
     <string name="bubble_double_action">डबल-टैप ऐक्शन: %1$s</string>
+    <string name="search_hint">सेटिंग खोजें</string>
+    <string name="search_none">कोई मेल खाती सेटिंग नहीं</string>
 </resources>

@@ -78,6 +78,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
 import com.gestura.app.island.AlertGroup
+import com.gestura.app.island.alertStrings
 import com.gestura.app.island.IslandFitPreview
 import com.gestura.app.island.IslandListener
 import com.gestura.app.island.IslandSize
@@ -486,24 +487,7 @@ fun AlertGroupPage(group: AlertGroup, status: AppStatus, onBack: () -> Unit) {
 /** One alert's switch, with the title (and note) it had on the island page. */
 @Composable
 private fun AlertSwitch(key: String, status: AppStatus) {
-    @Composable fun row(title: Int, sub: Int? = null) = PrefSwitch(stringResource(title), sub?.let { stringResource(it) }, key)
-    when (key) {
-        GesturePrefs.ISLAND_EV_CHARGING -> row(R.string.island_charging)
-        GesturePrefs.ISLAND_EV_BATTERY -> row(R.string.island_battery_low)
-        GesturePrefs.ISLAND_EV_HEADPHONES -> row(R.string.island_headphones)
-        GesturePrefs.ISLAND_EV_RINGER -> row(R.string.island_ev_ringer)
-        GesturePrefs.ISLAND_EV_DND -> row(R.string.island_ev_dnd)
-        GesturePrefs.ISLAND_EV_TORCH -> row(R.string.island_ev_torch)
-        GesturePrefs.ISLAND_EV_UNLOCK -> row(R.string.island_ev_unlock, R.string.island_ev_unlock_sub)
-        GesturePrefs.ISLAND_EV_AIRPLANE -> row(R.string.island_ev_airplane)
-        GesturePrefs.ISLAND_EV_WIFI -> row(R.string.island_ev_wifi)
-        GesturePrefs.ISLAND_EV_VPN -> row(R.string.island_ev_vpn)
-        GesturePrefs.ISLAND_EV_ROTATE -> row(R.string.island_ev_rotate)
-        GesturePrefs.ISLAND_EV_BRIGHTNESS -> row(R.string.island_ev_brightness)
-        GesturePrefs.ISLAND_EV_DARK -> row(R.string.island_ev_dark)
-        GesturePrefs.ISLAND_EV_BLUETOOTH -> BluetoothSwitch(status.bluetooth)
-        GesturePrefs.ISLAND_EV_USB -> row(R.string.island_ev_usb, R.string.island_ev_usb_sub)
-        GesturePrefs.ISLAND_VOLUME -> row(R.string.island_volume, R.string.island_volume_sub)
-        GesturePrefs.ISLAND_ACTIONS -> row(R.string.island_ev_actions, R.string.island_ev_actions_sub)
-    }
+    if (key == GesturePrefs.ISLAND_EV_BLUETOOTH) return BluetoothSwitch(status.bluetooth)
+    val (title, sub) = alertStrings(key)
+    PrefSwitch(stringResource(title), sub?.let { stringResource(it) }, key)
 }

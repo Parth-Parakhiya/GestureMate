@@ -103,6 +103,7 @@ fun HomeScreen(
     onOpenFeature: (Feature) -> Unit,
     onReportByEmail: () -> Unit,
     onReportOnGitHub: () -> Unit,
+    onSearch: (path: List<Page>, highlight: String) -> Unit,
 ) {
     val context = LocalContext.current
     val prefs = remember { Prefs.of(context) }
@@ -136,6 +137,7 @@ fun HomeScreen(
                 .padding(bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(24.dp),
         ) {
+            SettingsSearch(onOpen = onSearch, modifier = Modifier.fillMaxWidth())
             StatusCard(
                 status = status,
                 anyEnabled = doubleTapOn || gesturesOn(context) > 0,
@@ -666,7 +668,7 @@ internal fun SwitchRow(
         supportingContent = { Text(subtitle) },
         trailingContent = { SettingsSwitch(checked) },
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-        modifier = Modifier.toggleable(
+        modifier = searchHighlight(title).toggleable(
             value = checked,
             role = Role.Switch,
             onValueChange = { haptic(it); onChange(it) },
@@ -691,7 +693,7 @@ internal fun PickerRow(title: String, value: String, hint: String? = null, enabl
             }
         },
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-        modifier = Modifier
+        modifier = searchHighlight(title)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .alpha(if (enabled) 1f else 0.38f),
     )
@@ -712,6 +714,7 @@ internal fun ActionRow(
             FilledTonalButton(onClick = onClick, enabled = enabled) { Text(action) }
         },
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+        modifier = searchHighlight(title),
     )
 }
 

@@ -291,4 +291,6 @@
     <string name="island_test_alert">Hola desde Gestura</string>
     <string name="bubble_label_action">Botón de Gestura: %1$s</string>
     <string name="bubble_double_action">Acción al tocar dos veces: %1$s</string>
+    <string name="search_hint">Buscar ajustes</string>
+    <string name="search_none">Ningún ajuste coincide</string>
 </resources>

@@ -979,6 +979,20 @@ A shell cmd notification allow_listener $LST
 result "the island's alerts open in groups" $r "opened $T ${PAGE}, back $B, without access $N ${E:-no Wi-Fi row}"
 home
 
+# Search: "vpn" finds the island's VPN alert; picking it opens Island › Connections with the row,
+# and Back goes to the island page (the way there is kept), not straight home.
+awake; A shell pm grant com.gestura.app android.permission.POST_NOTIFICATIONS 2>/dev/null
+A shell am start --activity-clear-task -n com.gestura.app/.MainActivity >/dev/null; sleep 8
+T=no; ui_tap "Search settings" && { A shell input text vpn; sleep 2; ui_tap "VPN" && T=yes; }
+U=$(ui)
+O=no; [[ "$U" == *'text="VPN"'* && "$U" == *"text=\"$WIFI\""* ]] && O=yes
+A shell input keyevent KEYCODE_BACK; sleep 2.5
+U=$(ui)
+B=no; [[ "$U" == *'text="Use Island"'* && "$U" != *"text=\"$WIFI\""* ]] && B=yes
+[[ $T = yes && $O = yes && $B = yes ]] && r=ok || r=no
+result "search finds a setting and opens its page" $r "picked $T, opened $O, back to island $B"
+home
+
 # Put back what these checks changed, so later runs start from defaults.
 for k in status_bar_in_apps pocket_guard edge_on edge_left_on edge_right_on edge_right_position edge_right_length_dp   bubble_on brightness_slide_on volume_on flip_on put_away_on wave_on motion_lock_screen island_on island_peek_all island_reply island_volume panel_style panel_items panel_strip_columns triple_action; do pref $k; done
 dnd_off
