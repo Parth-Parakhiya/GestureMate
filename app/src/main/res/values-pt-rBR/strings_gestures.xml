@@ -46,7 +46,7 @@
     <string name="hud_rotate_on">Girar automaticamente ativado</string>
     <string name="hud_rotate_off">Girar automaticamente desativado</string>
     <string name="hud_brightness">Brilho %1$d%%</string>
-    <string name="hud_adaptive_off">Brilho adaptável desativado</string>
+    <string name="hud_adaptive_off">Brilho adaptável pausado até a tela desligar</string>
     <string name="hud_adaptive_on">O brilho adaptável está ativado</string>
     <string name="hud_needs_access">Abra o Gestura para permitir o acesso primeiro</string>
     <string name="hud_app_missing">Esse app não está mais instalado</string>
@@ -212,7 +212,7 @@
     <string name="panel_edit">Editar</string>
     <string name="panel_preview">Abrir o painel</string>
     <string name="brightness_adaptive">Desativar o brilho adaptável ao deslizar</string>
-    <string name="brightness_adaptive_sub">Se estiver desativado, deslizar não faz nada enquanto o brilho adaptável estiver ativado</string>
+    <string name="brightness_adaptive_sub">O brilho adaptável volta quando a tela desliga. Se estiver desativado, deslizar não faz nada enquanto ele estiver ativado.</string>
     <string name="brightness_speed">Velocidade do deslize</string>
     <string name="brightness_speed_slow">Mais preciso</string>
     <string name="brightness_speed_fast">Mais rápido</string>

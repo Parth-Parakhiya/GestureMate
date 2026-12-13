@@ -50,7 +50,7 @@
     <string name="hud_rotate_on">Auto-rotate on</string>
     <string name="hud_rotate_off">Auto-rotate off</string>
     <string name="hud_brightness">Brightness %1$d%%</string>
-    <string name="hud_adaptive_off">Adaptive brightness turned off</string>
+    <string name="hud_adaptive_off">Adaptive brightness paused until the screen turns off</string>
     <string name="hud_adaptive_on">Adaptive brightness is on</string>
     <string name="hud_needs_access">Open Gestura to allow access first</string>
     <string name="hud_app_missing">That app isn\'t installed any more</string>
@@ -242,7 +242,7 @@
 
     <!-- Status-bar brightness -->
     <string name="brightness_adaptive">Turn off adaptive brightness when sliding</string>
-    <string name="brightness_adaptive_sub">If this is off, sliding does nothing while adaptive brightness is on</string>
+    <string name="brightness_adaptive_sub">Adaptive brightness comes back when the screen turns off. If this is off, sliding does nothing while it\'s on.</string>
     <string name="brightness_speed">Slide speed</string>
     <string name="brightness_speed_slow">Finer</string>
     <string name="brightness_speed_fast">Faster</string>

@@ -46,7 +46,7 @@
     <string name="hud_rotate_on">自動回転: オン</string>
     <string name="hud_rotate_off">自動回転: オフ</string>
     <string name="hud_brightness">明るさ %1$d%%</string>
-    <string name="hud_adaptive_off">明るさの自動調節をオフにしました</string>
+    <string name="hud_adaptive_off">画面がオフになるまで明るさの自動調節を一時停止中</string>
     <string name="hud_adaptive_on">明るさの自動調節がオンになっています</string>
     <string name="hud_needs_access">先に Gestura を開いてアクセスを許可してください</string>
     <string name="hud_app_missing">そのアプリはインストールされていません</string>
@@ -210,7 +210,7 @@
     <string name="panel_edit">編集</string>
     <string name="panel_preview">パネルを開く</string>
     <string name="brightness_adaptive">スライド時に明るさの自動調節をオフにする</string>
-    <string name="brightness_adaptive_sub">オフの場合、明るさの自動調節がオンの間はスライドしても何も起きません</string>
+    <string name="brightness_adaptive_sub">画面がオフになると明るさの自動調節が戻ります。オフの場合、自動調節がオンの間はスライドしても何も起きません。</string>
     <string name="brightness_speed">スライドの速さ</string>
     <string name="brightness_speed_slow">細かく調整</string>
     <string name="brightness_speed_fast">すばやく調整</string>

@@ -46,7 +46,7 @@
     <string name="hud_rotate_on">Girar automáticamente activado</string>
     <string name="hud_rotate_off">Girar automáticamente desactivado</string>
     <string name="hud_brightness">Brillo %1$d%%</string>
-    <string name="hud_adaptive_off">Brillo automático desactivado</string>
+    <string name="hud_adaptive_off">Brillo automático en pausa hasta que se apague la pantalla</string>
     <string name="hud_adaptive_on">El brillo automático está activado</string>
     <string name="hud_needs_access">Abre Gestura para dar acceso primero</string>
     <string name="hud_app_missing">Esa app ya no está instalada</string>
@@ -212,7 +212,7 @@
     <string name="panel_edit">Editar</string>
     <string name="panel_preview">Abrir el panel</string>
     <string name="brightness_adaptive">Desactivar el brillo automático al deslizar</string>
-    <string name="brightness_adaptive_sub">Si está desactivado, deslizar no hace nada mientras el brillo automático está activado</string>
+    <string name="brightness_adaptive_sub">El brillo automático vuelve cuando se apaga la pantalla. Si esto está desactivado, deslizar no hace nada mientras esté activado.</string>
     <string name="brightness_speed">Velocidad al deslizar</string>
     <string name="brightness_speed_slow">Más preciso</string>
     <string name="brightness_speed_fast">Más rápido</string>

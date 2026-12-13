@@ -23,6 +23,7 @@ import android.os.SystemClock
 import android.os.VibrationEffect
 import android.os.VibratorManager
 import android.provider.MediaStore
+import android.provider.Settings
 import android.util.Log
 import android.view.KeyEvent
 import android.view.WindowManager
@@ -118,7 +119,6 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
     private var edgesSuppressedUntil = 0L
     private val gameCache = HashMap<String, Boolean>()
     private var cameraApps: Set<String>? = null
-    private var flipRestore: (() -> Unit)? = null
 
     private lateinit var keyguard: KeyguardManager
     private lateinit var power: PowerManager
@@ -133,6 +133,7 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
                 hud?.hide()
                 island?.screenOff()
                 volume?.cancel()
+                restoreAdaptiveBrightness()
                 EdgeAdjust.active.value = false
             }
             if (intent.action == Intent.ACTION_SCREEN_ON) island?.screenOn()
@@ -166,6 +167,8 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
         }
         power = getSystemService(PowerManager::class.java)
         audio = getSystemService(AudioManager::class.java)
+        // A flip's quiet mode outlives a Gestura that was stopped (or killed) while face down.
+        if (undoFlip()) log { "flip: quiet off after a restart" }
         homePackage = resolveHomePackage()
         watcher = TouchWatcher(this) { onScreenTouchDown() }
         fade = FadeOverlay(this)
@@ -692,46 +695,67 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
 
     private fun inCall(): Boolean = audio.mode != AudioManager.MODE_NORMAL
 
-    /** Face down: turn on the chosen quiet mode, remembering how to undo it. */
+    /**
+     * Face down: turn on the chosen quiet mode, saving which one, so face up (or the next start,
+     * if Gestura was stopped in between) can undo it.
+     */
     private fun flipDown() {
-        if (flipRestore != null) return
+        val state = Prefs.state(this)
+        if (state.getString(Prefs.KEY_FLIP_QUIET, null) != null) return
         val nm = getSystemService(NotificationManager::class.java)
-        when (GesturePrefs.flipMode(this)) {
+        val quiet = when (GesturePrefs.flipMode(this)) {
             FlipMode.DND, FlipMode.PRIORITY_ALARMS -> {
                 if (!nm.isNotificationPolicyAccessGranted) return
                 if (nm.currentInterruptionFilter != NotificationManager.INTERRUPTION_FILTER_ALL) return
-                val filter = if (GesturePrefs.flipMode(this) == FlipMode.DND) {
-                    NotificationManager.INTERRUPTION_FILTER_PRIORITY
-                } else {
-                    NotificationManager.INTERRUPTION_FILTER_ALARMS
-                }
-                nm.setInterruptionFilter(filter)
-                flipRestore = {
-                    if (nm.currentInterruptionFilter == filter) {
-                        nm.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_ALL)
-                    }
-                }
+                val dnd = GesturePrefs.flipMode(this) == FlipMode.DND
+                nm.setInterruptionFilter(
+                    if (dnd) NotificationManager.INTERRUPTION_FILTER_PRIORITY else NotificationManager.INTERRUPTION_FILTER_ALARMS,
+                )
+                if (dnd) FlipQuiet.PRIORITY else FlipQuiet.ALARMS
             }
             FlipMode.VIBRATE -> {
                 if (audio.ringerMode != AudioManager.RINGER_MODE_NORMAL) return
                 if (runCatching { audio.ringerMode = AudioManager.RINGER_MODE_VIBRATE }.isFailure) return
-                flipRestore = {
-                    if (audio.ringerMode == AudioManager.RINGER_MODE_VIBRATE) {
-                        runCatching { audio.ringerMode = AudioManager.RINGER_MODE_NORMAL }
-                    }
-                }
+                FlipQuiet.VIBRATE
             }
         }
+        state.edit().putString(Prefs.KEY_FLIP_QUIET, quiet.name).commit()
         log { "flip: quiet on" }
         buzz(VibrationEffect.EFFECT_DOUBLE_CLICK, always = true)
     }
 
     private fun flipUp() {
-        val restore = flipRestore ?: return
-        flipRestore = null
-        restore()
+        if (!undoFlip()) return
         log { "flip: quiet off" }
         buzz(VibrationEffect.EFFECT_CLICK, always = true)
+    }
+
+    /** Undoes a saved flip's quiet mode if it is still on; returns whether a flip was saved. */
+    private fun undoFlip(): Boolean {
+        val state = Prefs.state(this)
+        val saved = state.getString(Prefs.KEY_FLIP_QUIET, null)?.let { n -> FlipQuiet.entries.firstOrNull { it.name == n } }
+            ?: return false
+        state.edit().remove(Prefs.KEY_FLIP_QUIET).commit()
+        val nm = getSystemService(NotificationManager::class.java)
+        when (flipUndo(saved, nm.currentInterruptionFilter, audio.ringerMode)) {
+            Undo.FILTER_ALL -> runCatching { nm.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_ALL) }
+            Undo.RINGER_NORMAL -> runCatching { audio.ringerMode = AudioManager.RINGER_MODE_NORMAL }
+            Undo.NOTHING -> Unit
+        }
+        return true
+    }
+
+    /** Adaptive brightness back, if the brightness slide turned it off and it is still off. */
+    private fun restoreAdaptiveBrightness() {
+        val state = Prefs.state(this)
+        if (!state.getBoolean(Prefs.KEY_ADAPTIVE_RESTORE, false)) return
+        state.edit().remove(Prefs.KEY_ADAPTIVE_RESTORE).apply()
+        val mode = Settings.System.getInt(contentResolver, Settings.System.SCREEN_BRIGHTNESS_MODE, 0)
+        if (restoreAdaptive(weTurnedItOff = true, modeNow = mode) && Settings.System.canWrite(this)) {
+            runCatching {
+                Settings.System.putInt(contentResolver, Settings.System.SCREEN_BRIGHTNESS_MODE, Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC)
+            }
+        }
     }
 
     private fun volumeKeysApply(): Boolean {
@@ -1170,7 +1194,7 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
         bubble?.hide()
         motion?.release()
         volume?.cancel()
-        flipRestore?.invoke()
+        if (::audio.isInitialized) undoFlip()
         torch?.release()
         watcher = null
         strip = null
@@ -1185,7 +1209,6 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
         runner = null
         brightness = null
         torch = null
-        flipRestore = null
         surface = null
         if (instance === this) instance = null
     }

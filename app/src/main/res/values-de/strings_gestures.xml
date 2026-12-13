@@ -46,7 +46,7 @@
     <string name="hud_rotate_on">Automatisch drehen an</string>
     <string name="hud_rotate_off">Automatisch drehen aus</string>
     <string name="hud_brightness">Helligkeit %1$d%%</string>
-    <string name="hud_adaptive_off">Automatische Helligkeit ausgeschaltet</string>
+    <string name="hud_adaptive_off">Automatische Helligkeit pausiert, bis das Display ausgeht</string>
     <string name="hud_adaptive_on">Automatische Helligkeit ist an</string>
     <string name="hud_needs_access">Öffne zuerst Gestura, um den Zugriff zu erlauben</string>
     <string name="hud_app_missing">Diese App ist nicht mehr installiert</string>
@@ -211,7 +211,7 @@
     <string name="panel_edit">Bearbeiten</string>
     <string name="panel_preview">Leiste öffnen</string>
     <string name="brightness_adaptive">Automatische Helligkeit beim Wischen ausschalten</string>
-    <string name="brightness_adaptive_sub">Wenn das aus ist, passiert beim Wischen nichts, solange die automatische Helligkeit an ist</string>
+    <string name="brightness_adaptive_sub">Die automatische Helligkeit kommt zurück, wenn das Display ausgeht. Ist das aus, passiert beim Wischen nichts, solange sie an ist.</string>
     <string name="brightness_speed">Wischgeschwindigkeit</string>
     <string name="brightness_speed_slow">Feiner</string>
     <string name="brightness_speed_fast">Schneller</string>

@@ -349,6 +349,20 @@ upright; sleep 3
 [[ "$Z1" != 0 ]] && r=ok || r=no
 result "leaving the tester with Home gives flip back" $r "zen $Z1"
 dnd_off
+# The flip's quiet mode is undone even if Gestura was killed while the phone lay face down:
+# Android starts the service again and it finds what the flip turned on.
+if rooted; then
+  home; facedown; sleep 4
+  Z1=$(A shell settings get global zen_mode | tr -d '\r')
+  A shell 'kill -9 $(pidof com.gestura.app)'; sleep 1
+  upright; sleep 10
+  Z2=$(A shell settings get global zen_mode | tr -d '\r')
+  [[ "$Z1" != 0 && "$Z2" = 0 ]] && r=ok || r=no
+  result "flip to silence comes back after Gestura restarts" $r "zen $Z1 then $Z2, $(glog | grep -c 'after a restart') restore lines"
+  dnd_off
+else
+  echo "SKIP  flip to silence comes back after Gestura restarts   [needs root to kill the app]"
+fi
 off flip_on
 
 # ---- put away to lock --------------------------------------------------------------

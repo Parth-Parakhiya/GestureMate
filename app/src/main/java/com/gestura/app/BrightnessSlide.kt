@@ -37,6 +37,7 @@ class BrightnessSlide(private val context: Context, private val hud: () -> Hud?)
             Settings.System.putInt(
                 resolver, Settings.System.SCREEN_BRIGHTNESS_MODE, Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL,
             )
+            Prefs.state(context).edit().putBoolean(Prefs.KEY_ADAPTIVE_RESTORE, true).apply()
             hud()?.show(Icons.Rounded.BrightnessAuto, context.getString(R.string.hud_adaptive_off), key = "brightness")
         }
         val current = Settings.System.getInt(resolver, Settings.System.SCREEN_BRIGHTNESS, 128)

@@ -46,7 +46,7 @@
     <string name="hud_rotate_on">ऑटो-रोटेट चालू है</string>
     <string name="hud_rotate_off">ऑटो-रोटेट बंद है</string>
     <string name="hud_brightness">चमक %1$d%%</string>
-    <string name="hud_adaptive_off">अडैप्टिव ब्राइटनेस बंद की गई</string>
+    <string name="hud_adaptive_off">स्क्रीन बंद होने तक अडैप्टिव ब्राइटनेस रुकी है</string>
     <string name="hud_adaptive_on">अडैप्टिव ब्राइटनेस चालू है</string>
     <string name="hud_needs_access">पहले Gestura खोलकर अनुमति दें</string>
     <string name="hud_app_missing">वह ऐप अब इंस्टॉल नहीं है</string>
@@ -211,7 +211,7 @@
     <string name="panel_edit">बदलाव करें</string>
     <string name="panel_preview">पैनल खोलें</string>
     <string name="brightness_adaptive">स्लाइड करने पर अडैप्टिव ब्राइटनेस बंद करें</string>
-    <string name="brightness_adaptive_sub">बंद होने पर, अडैप्टिव ब्राइटनेस चालू रहते हुए स्लाइड करने से कुछ नहीं होता</string>
+    <string name="brightness_adaptive_sub">स्क्रीन बंद होने पर अडैप्टिव ब्राइटनेस वापस आ जाती है। यह बंद हो, तो उसके चालू रहते स्लाइड करने से कुछ नहीं होता।</string>
     <string name="brightness_speed">स्लाइड की रफ़्तार</string>
     <string name="brightness_speed_slow">ज़्यादा सटीक</string>
     <string name="brightness_speed_fast">ज़्यादा तेज़</string>

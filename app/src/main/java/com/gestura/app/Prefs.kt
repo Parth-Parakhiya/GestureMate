@@ -34,6 +34,10 @@ object Prefs {
     const val KEY_REVIEW_ASKED = "review_asked"
     /** The service has connected at least once on this phone. */
     const val KEY_EVER_ENABLED = "ever_enabled"
+    /** The quiet mode a face-down flip turned on (a FlipQuiet name), until face up undoes it. */
+    const val KEY_FLIP_QUIET = "flip_quiet"
+    /** The brightness slide turned Adaptive brightness off; it comes back when the screen turns off. */
+    const val KEY_ADAPTIVE_RESTORE = "brightness_adaptive_restore"
 
     /** Keys that moved from the settings file to the state file (and their prefixes). */
     private val STATE_KEYS = setOf(KEY_ONBOARDED, KEY_SUCCESS_COUNT, KEY_REVIEW_ASKED, "watchdog_last_notified")
@@ -41,7 +45,8 @@ object Prefs {
     private const val KEY_MIGRATED = "migrated_v1"
 
     fun isStateKey(key: String): Boolean =
-        key in STATE_KEYS || key == KEY_EVER_ENABLED || STATE_PREFIXES.any { key.startsWith(it) } ||
+        key in STATE_KEYS || key == KEY_EVER_ENABLED || key == KEY_FLIP_QUIET || key == KEY_ADAPTIVE_RESTORE ||
+            STATE_PREFIXES.any { key.startsWith(it) } ||
             key.startsWith("watchdog_")
 
     const val MIN_TIMEOUT = 200

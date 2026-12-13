@@ -46,7 +46,7 @@
     <string name="hud_rotate_on">Rotation auto activée</string>
     <string name="hud_rotate_off">Rotation auto désactivée</string>
     <string name="hud_brightness">Luminosité %1$d%%</string>
-    <string name="hud_adaptive_off">Luminosité adaptative désactivée</string>
+    <string name="hud_adaptive_off">Luminosité adaptative en pause jusqu\'à ce que l\'écran s\'éteigne</string>
     <string name="hud_adaptive_on">La luminosité adaptative est activée</string>
     <string name="hud_needs_access">Ouvrez Gestura pour autoriser l\'accès d\'abord</string>
     <string name="hud_app_missing">Cette app n\'est plus installée</string>
@@ -212,7 +212,7 @@
     <string name="panel_edit">Modifier</string>
     <string name="panel_preview">Ouvrir le panneau</string>
     <string name="brightness_adaptive">Désactiver la luminosité adaptative en glissant</string>
-    <string name="brightness_adaptive_sub">Sinon, glisser ne fait rien tant que la luminosité adaptative est activée</string>
+    <string name="brightness_adaptive_sub">La luminosité adaptative revient quand l\'écran s\'éteint. Sinon, glisser ne fait rien tant qu\'elle est activée.</string>
     <string name="brightness_speed">Vitesse de glissement</string>
     <string name="brightness_speed_slow">Plus précis</string>
     <string name="brightness_speed_fast">Plus rapide</string>
