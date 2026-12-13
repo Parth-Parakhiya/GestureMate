@@ -59,7 +59,8 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LargeTopAppBar
+import androidx.compose.material3.LargeFlexibleTopAppBar
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
@@ -194,6 +195,7 @@ internal fun HubRow(feature: Feature, onOpen: () -> Unit) {
     val choice = slot?.let { prefAction(it) }
     val summary = if (on && choice != null && !choice.isNone) actionLabel(choice) else stringResource(feature.desc)
     val title = stringResource(feature.title)
+    val haptic = rememberToggleHaptic()
     ListItem(
         leadingContent = { FeatureIcon(feature, on || !feature.hasSwitch) },
         content = { Text(title) },
@@ -205,7 +207,8 @@ internal fun HubRow(feature: Feature, onOpen: () -> Unit) {
                     Spacer(Modifier.width(16.dp))
                     Switch(
                         checked = on,
-                        onCheckedChange = { setFeatureOn(context, feature, it) },
+                        onCheckedChange = { haptic(it); setFeatureOn(context, feature, it) },
+                        thumbContent = { SwitchThumbIcon(on) },
                         modifier = Modifier.semantics { contentDescription = title },
                     )
                 }
@@ -247,7 +250,7 @@ private fun BackButton(onBack: () -> Unit) {
 
 // ---- one gesture -----------------------------------------------------------------------
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun GestureScreen(feature: Feature, status: AppStatus, onOpenExclusions: () -> Unit, onBack: () -> Unit) {
     BackHandler(onBack = onBack)
@@ -257,7 +260,7 @@ fun GestureScreen(feature: Feature, status: AppStatus, onOpenExclusions: () -> U
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
-            LargeTopAppBar(
+            LargeFlexibleTopAppBar(
                 title = { Text(title) },
                 navigationIcon = { BackButton(onBack) },
                 scrollBehavior = scrollBehavior,
@@ -313,13 +316,14 @@ fun GestureScreen(feature: Feature, status: AppStatus, onOpenExclusions: () -> U
 private fun MainSwitch(title: String, checked: Boolean, onChange: (Boolean) -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val bg by animateColorAsState(if (checked) scheme.primaryContainer else scheme.surfaceContainerHigh, label = "main")
+    val haptic = rememberToggleHaptic()
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(28.dp))
             .background(bg)
-            .toggleable(value = checked, role = Role.Switch, onValueChange = onChange)
+            .toggleable(value = checked, role = Role.Switch, onValueChange = { haptic(it); onChange(it) })
             .padding(horizontal = 24.dp, vertical = 20.dp),
     ) {
         Text(
@@ -329,7 +333,7 @@ private fun MainSwitch(title: String, checked: Boolean, onChange: (Boolean) -> U
             modifier = Modifier.weight(1f),
         )
         Spacer(Modifier.width(16.dp))
-        Switch(checked = checked, onCheckedChange = null)
+        SettingsSwitch(checked)
     }
 }
 
@@ -532,16 +536,17 @@ private fun SlotRow(title: String, slot: Slot, screenOff: Boolean = false, exclu
 private fun PrefSwitch(title: String, subtitle: String?, key: String, enabled: Boolean = true) {
     val context = LocalContext.current
     val on = prefOn(key)
+    val haptic = rememberToggleHaptic()
     ListItem(
         content = { Text(title) },
         supportingContent = subtitle?.let { { Text(it) } },
-        trailingContent = { Switch(checked = on && enabled, onCheckedChange = null, enabled = enabled) },
+        trailingContent = { SettingsSwitch(on && enabled, enabled = enabled) },
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         modifier = Modifier.toggleable(
             value = on,
             enabled = enabled,
             role = Role.Switch,
-            onValueChange = { context.put(key, it) },
+            onValueChange = { haptic(it); context.put(key, it) },
         ),
     )
 }
@@ -907,22 +912,23 @@ private fun IslandOptions(status: AppStatus) {
     val running = status.serviceOn && !status.serviceStopped
     var fitting by remember { mutableStateOf(false) }
     val access = status.islandListener
-    Section(stringResource(R.string.island_live)) {
-        if (!access) {
-            NoticeCard(
-                icon = Icons.Filled.Info,
-                title = stringResource(R.string.island_access_title),
-                body = stringResource(R.string.island_access_body),
-            ) {
-                FilledTonalButton(onClick = {
-                    val component = IslandListener.component(context)
-                    val detail = Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS)
-                        .putExtra(Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME, component.flattenToString())
-                    runCatching { context.startActivity(detail) }
-                        .onFailure { runCatching { context.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) } }
-                }) { Text(stringResource(R.string.g_permission_button)) }
-            }
+    // Outside the group: a card of its own, not a row.
+    if (!access) {
+        NoticeCard(
+            icon = Icons.Filled.Info,
+            title = stringResource(R.string.island_access_title),
+            body = stringResource(R.string.island_access_body),
+        ) {
+            FilledTonalButton(onClick = {
+                val component = IslandListener.component(context)
+                val detail = Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS)
+                    .putExtra(Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME, component.flattenToString())
+                runCatching { context.startActivity(detail) }
+                    .onFailure { runCatching { context.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) } }
+            }) { Text(stringResource(R.string.g_permission_button)) }
         }
+    }
+    Section(stringResource(R.string.island_live)) {
         PrefSwitch(stringResource(R.string.island_live_media), stringResource(R.string.island_live_media_sub), GesturePrefs.ISLAND_LIVE_MEDIA, enabled = access)
         PrefSwitch(stringResource(R.string.island_live_calls), null, GesturePrefs.ISLAND_LIVE_CALLS, enabled = access)
         PrefSwitch(stringResource(R.string.island_live_timers), null, GesturePrefs.ISLAND_LIVE_TIMERS, enabled = access)
@@ -1031,15 +1037,17 @@ private fun minutesText(m: Int): String = stringResource(R.string.island_minutes
 private fun BluetoothSwitch(granted: Boolean) {
     val context = LocalContext.current
     val on = prefOn(GesturePrefs.ISLAND_EV_BLUETOOTH)
+    val haptic = rememberToggleHaptic()
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
         if (ok) context.put(GesturePrefs.ISLAND_EV_BLUETOOTH, true)
     }
     ListItem(
         content = { Text(stringResource(R.string.island_ev_bluetooth)) },
         supportingContent = { Text(stringResource(R.string.island_ev_bluetooth_sub)) },
-        trailingContent = { Switch(checked = on && granted, onCheckedChange = null) },
+        trailingContent = { SettingsSwitch(on && granted) },
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         modifier = Modifier.toggleable(value = on && granted, role = Role.Switch) { want ->
+            haptic(want)
             when {
                 !want -> context.put(GesturePrefs.ISLAND_EV_BLUETOOTH, false)
                 granted -> context.put(GesturePrefs.ISLAND_EV_BLUETOOTH, true)

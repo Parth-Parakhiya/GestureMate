@@ -82,7 +82,7 @@ fun ExclusionsScreen(onBack: () -> Unit) {
                 ListItem(
                     content = { Text(stringResource(R.string.excluded_games)) },
                     supportingContent = { Text(stringResource(R.string.excluded_games_sub)) },
-                    trailingContent = { Switch(checked = ignoreGames, onCheckedChange = null) },
+                    trailingContent = { SettingsSwitch(ignoreGames) },
                     modifier = Modifier.toggleable(ignoreGames, role = Role.Switch) {
                         ignoreGames = it
                         Prefs.of(context).edit().putBoolean(Prefs.KEY_IGNORE_GAMES, it).apply()
@@ -122,7 +122,7 @@ fun ExclusionsScreen(onBack: () -> Unit) {
                             null
                         },
                         trailingContent = {
-                            Switch(checked = checked, onCheckedChange = null, enabled = !coveredByGames)
+                            SettingsSwitch(checked, enabled = !coveredByGames)
                         },
                         modifier = Modifier.toggleable(
                             value = checked,

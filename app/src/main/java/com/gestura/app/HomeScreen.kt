@@ -42,7 +42,8 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LargeTopAppBar
+import androidx.compose.material3.LargeFlexibleTopAppBar
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
@@ -87,7 +88,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun HomeScreen(
     scroll: ScrollState,
@@ -120,7 +121,7 @@ fun HomeScreen(
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
-            LargeTopAppBar(
+            LargeFlexibleTopAppBar(
                 title = { Text(stringResource(R.string.app_name)) },
                 scrollBehavior = scrollBehavior,
             )
@@ -592,7 +593,7 @@ internal fun DisclosureDialog(onAgree: () -> Unit, onDecline: () -> Unit) {
 // ---- Building blocks --------------------------------------------------------
 
 @Composable
-internal fun Section(title: String, content: @Composable ColumnScope.() -> Unit) {
+internal fun Section(title: String, content: @Composable () -> Unit) {
     Column {
         Text(
             text = title,
@@ -602,15 +603,8 @@ internal fun Section(title: String, content: @Composable ColumnScope.() -> Unit)
                 .padding(start = 16.dp, bottom = 8.dp)
                 .semantics { heading() },
         )
-        Card(
-            shape = RoundedCornerShape(24.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainer,
-            ),
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Column(Modifier.padding(vertical = 8.dp), content = content)
-        }
+        // Each row is its own rounded segment with a small gap, as in Android 16 Settings.
+        SegmentedColumn(Modifier.fillMaxWidth(), content)
     }
 }
 
@@ -621,15 +615,16 @@ internal fun SwitchRow(
     checked: Boolean,
     onChange: (Boolean) -> Unit,
 ) {
+    val haptic = rememberToggleHaptic()
     ListItem(
         content = { Text(title) },
         supportingContent = { Text(subtitle) },
-        trailingContent = { Switch(checked = checked, onCheckedChange = null) },
+        trailingContent = { SettingsSwitch(checked) },
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         modifier = Modifier.toggleable(
             value = checked,
             role = Role.Switch,
-            onValueChange = onChange,
+            onValueChange = { haptic(it); onChange(it) },
         ),
     )
 }

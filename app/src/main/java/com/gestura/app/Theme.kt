@@ -1,13 +1,19 @@
 package com.gestura.app
 
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.MaterialExpressiveTheme
+import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 
-/** Material You: colours come from the user's wallpaper, like Pixel system apps. */
+/**
+ * Material You with Android 16's expressive motion: colours come from the user's wallpaper and
+ * springs from the expressive motion scheme, like Pixel system apps.
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun GesturaTheme(content: @Composable () -> Unit) {
     val context = LocalContext.current
@@ -16,5 +22,5 @@ fun GesturaTheme(content: @Composable () -> Unit) {
     } else {
         dynamicLightColorScheme(context)
     }
-    MaterialTheme(colorScheme = colors, content = content)
+    MaterialExpressiveTheme(colorScheme = colors, motionScheme = MotionScheme.expressive(), content = content)
 }
