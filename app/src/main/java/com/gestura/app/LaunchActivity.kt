@@ -55,6 +55,30 @@ class LaunchActivity : Activity() {
                     override fun onDismissError() = finish()
                 })
             }
+            WHAT_UNLOCK -> {
+                // An island action from the lock screen: it runs once the user unlocks.
+                if (!locked) {
+                    UnlockGate.shared?.unlocked()
+                    finish()
+                    return
+                }
+                keyguard.requestDismissKeyguard(this, object : KeyguardManager.KeyguardDismissCallback() {
+                    override fun onDismissSucceeded() {
+                        UnlockGate.shared?.unlocked()
+                        finish()
+                    }
+
+                    override fun onDismissCancelled() {
+                        UnlockGate.shared?.cancelled()
+                        finish()
+                    }
+
+                    override fun onDismissError() {
+                        UnlockGate.shared?.cancelled()
+                        finish()
+                    }
+                })
+            }
             else -> finish()
         }
     }
@@ -87,6 +111,7 @@ class LaunchActivity : Activity() {
         const val WHAT_CAMERA = "camera"
         const val WHAT_APP = "app"
         const val WHAT_ASSISTANT = "assistant"
+        const val WHAT_UNLOCK = "unlock"
 
         fun intent(context: Context, what: String, packageName: String? = null): Intent =
             Intent(context, LaunchActivity::class.java)

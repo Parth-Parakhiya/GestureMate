@@ -160,6 +160,10 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
         instance = this
         Prefs.state(this).edit().putBoolean(Prefs.KEY_EVER_ENABLED, true).apply()
         keyguard = getSystemService(KeyguardManager::class.java)
+        UnlockGate.shared = UnlockGate({ keyguard.isKeyguardLocked }) {
+            if (BuildConfig.DEBUG) Log.d("Gestura", "island: unlock asked")
+            runCatching { startActivity(LaunchActivity.intent(this, LaunchActivity.WHAT_UNLOCK)) }
+        }
         power = getSystemService(PowerManager::class.java)
         audio = getSystemService(AudioManager::class.java)
         homePackage = resolveHomePackage()
@@ -1148,6 +1152,7 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
         if (tornDown) return
         tornDown = true
         handler.removeCallbacksAndMessages(null)
+        UnlockGate.shared = null
         scope.cancel()
         Prefs.of(this).unregisterOnSharedPreferenceChangeListener(this)
         runCatching { unregisterReceiver(screenReceiver) }

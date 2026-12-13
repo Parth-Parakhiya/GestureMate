@@ -15,11 +15,13 @@ class PeekDecisionTest {
         template: String? = null,
         title: String? = "Sam",
         text: String? = "On my way",
+        channelVisibility: Int = NO_OVERRIDE,
     ) = NotifSnapshot(
         key = "k", pkg = pkg, postedAt = 0, whenMs = 0, category = category, ongoing = ongoing,
         groupSummary = groupSummary, importance = importance, visibility = visibility, title = title,
         text = text, subText = null, usesChronometer = false, countDown = false, progress = 0, progressMax = 0,
         indeterminate = false, callType = 0, template = template, promoted = false, color = 0,
+        channelVisibility = channelVisibility,
     )
 
     private fun d(
@@ -28,7 +30,9 @@ class PeekDecisionTest {
         excluded: Set<String> = emptySet(),
         front: String? = "com.other",
         locked: Boolean = false,
-    ) = peekDecision(x, mode, excluded, front, locked, ownPkg = "com.gestura.app")
+        showOnLock: Boolean = true,
+        privateOnLock: Boolean = false,
+    ) = peekDecision(x, mode, excluded, front, locked, ownPkg = "com.gestura.app", showOnLock = showOnLock, privateOnLock = privateOnLock)
 
     @Test fun quietNotificationPeeks() = assertEquals(Peek.FULL, d(n()))
 
@@ -61,4 +65,25 @@ class PeekDecisionTest {
     }
 
     @Test fun appInFrontStillPeeksOnTheLockScreen() = assertEquals(Peek.FULL, d(n(visibility = 1), front = "com.chat", locked = true))
+
+    @Test fun lockScreenNotificationsOffMeansNoPeek() =
+        assertEquals(Peek.NONE, d(n(visibility = 1), locked = true, showOnLock = false))
+
+    @Test fun privateShowsInFullWhenTheUserAllowsIt() =
+        assertEquals(Peek.FULL, d(n(visibility = 0), locked = true, privateOnLock = true))
+
+    @Test fun privateIsAppOnlyWhenTheUserHidesSensitive() =
+        assertEquals(Peek.APP_ONLY, d(n(visibility = 0), locked = true, privateOnLock = false))
+
+    @Test fun channelSecretOverridesAPublicNotification() =
+        assertEquals(Peek.NONE, d(n(visibility = 1, channelVisibility = -1), locked = true, privateOnLock = true))
+
+    @Test fun unlockedIgnoresLockSettings() =
+        assertEquals(Peek.FULL, d(n(visibility = -1, channelVisibility = -1), locked = false, showOnLock = false))
+
+    @Test fun widgetIsNotOfferedWhileLocked() {
+        assertEquals(false, widgetOffered(bound = true, locked = true))
+        assertEquals(true, widgetOffered(bound = true, locked = false))
+        assertEquals(false, widgetOffered(bound = false, locked = false))
+    }
 }

@@ -5,6 +5,7 @@ import android.app.Notification
 import android.app.PendingIntent
 import android.app.RemoteInput
 import android.content.Context
+import android.provider.Settings
 import android.content.Intent
 import android.graphics.drawable.Icon
 import android.os.Build
@@ -22,6 +23,7 @@ import androidx.compose.material.icons.rounded.Update
 import com.gestura.app.BuildConfig
 import com.gestura.app.GesturePrefs
 import com.gestura.app.R
+import com.gestura.app.UnlockGate
 import com.gestura.app.RemoteVolume
 import com.gestura.app.island.IslandImages.image
 
@@ -132,6 +134,8 @@ class IslandSources(private val context: Context, private val island: IslandCont
         val mode = if (GesturePrefs.on(context, GesturePrefs.ISLAND_PEEK_ALL)) PeekMode.ALL else PeekMode.QUIET_ONLY
         val decision = peekDecision(
             s, mode, GesturePrefs.islandPeekExcluded(context), island.frontPkg, island.locked, context.packageName,
+            showOnLock = secureOn("lock_screen_show_notifications"),
+            privateOnLock = secureOn("lock_screen_allow_private_notifications"),
         )
         if (decision != Peek.NONE) island.post(peek(n, decision))
     }
@@ -319,16 +323,32 @@ class IslandSources(private val context: Context, private val island: IslandCont
             val label = a.title?.toString()?.takeIf { it.isNotBlank() } ?: return@mapIndexedNotNull null
             if (i == replyAt && peekKey != null && a.actionIntent != null) {
                 return@mapIndexedNotNull IslandAction(label, null) {
-                    island.openReply(peekKey, label) { text -> sendReply(a, text) }
+                    gated { island.openReply(peekKey, label) { text -> sendReply(a, text) } }
                 }
             }
             val intent = if (a.remoteInputs.isNullOrEmpty()) a.actionIntent else notif.contentIntent
             intent ?: return@mapIndexedNotNull null
+            // From the lock screen a peek's buttons wait for the unlock, like the shade's. A live
+            // activity's own buttons (a timer's pause, a call's hang up) work in place, unless the
+            // app asks for the unlock or the button opens a screen.
+            val unlockFirst = peekKey != null || a.isAuthenticationRequired || intent.isActivity
             IslandAction(label, null) {
-                intent.sendFromIsland(context)
-                after()
+                val go = {
+                    intent.sendFromIsland(context)
+                    after()
+                }
+                if (unlockFirst) gated(go) else go()
             }
         }
+    }
+
+    /** The user's lock-screen notification settings (on unless turned off, or unreadable). */
+    private fun secureOn(name: String): Boolean =
+        runCatching { Settings.Secure.getInt(context.contentResolver, name, 1) != 0 }.getOrDefault(true)
+
+    /** [action] now, or once the user unlocks if the lock screen is showing. */
+    private fun gated(action: () -> Unit) {
+        UnlockGate.shared?.run(action) ?: action()
     }
 
     /** Fills the action's typed input with [text] and sends it, as the notification shade would. */

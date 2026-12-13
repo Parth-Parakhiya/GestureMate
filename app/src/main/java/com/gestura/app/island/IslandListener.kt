@@ -56,7 +56,9 @@ class IslandListener : NotificationListenerService() {
         val n = sbn.notification
         val e = n.extras
         val rank = Ranking()
-        val importance = if (rankingMap?.getRanking(sbn.key, rank) == true) rank.importance else NotificationManager.IMPORTANCE_DEFAULT
+        val ranked = rankingMap?.getRanking(sbn.key, rank) == true
+        val importance = if (ranked) rank.importance else NotificationManager.IMPORTANCE_DEFAULT
+        val channelVisibility = (if (ranked) rank.channel?.lockscreenVisibility else null) ?: NO_OVERRIDE
         val promoted = Build.VERSION.SDK_INT >= 36 && n.flags and Notification.FLAG_PROMOTED_ONGOING != 0
         val snap = NotifSnapshot(
             key = sbn.key,
@@ -81,6 +83,7 @@ class IslandListener : NotificationListenerService() {
             promoted = promoted,
             color = n.color,
             shortText = if (Build.VERSION.SDK_INT >= 36) n.shortCriticalText?.toString() else null,
+            channelVisibility = channelVisibility,
         )
         return IslandNotification(snap, sbn, n.flags and Notification.FLAG_ONLY_ALERT_ONCE != 0)
     }

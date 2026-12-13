@@ -741,6 +741,25 @@ reply_run() { # $1: button | keyboard
 }
 reply_run button
 reply_run keyboard
+
+# On the lock screen a peek's Reply asks to unlock first, as the shade does, instead of opening
+# the box. A swipe lock would just go away, so a PIN for this check (removed after).
+A shell locksettings set-pin 1234 >/dev/null
+A shell input keyevent KEYCODE_SLEEP; sleep 2; A shell input keyevent KEYCODE_WAKEUP; sleep 2
+A logcat -c
+ibr --es island_reply_peek "Lunch?"
+read -r IL IT IR IB < <(itouch)
+A shell input tap $(((${IL:-0} + ${IR:-0}) / 2)) $(((${IT:-0} + ${IB:-0}) / 2)); sleep 1
+read -r EL ET ER EB < <(itouch)
+A shell input tap $((${ER:-0} - 142)) $((${EB:-0} - 90)); sleep 1.5
+B=$(A shell dumpsys window windows | grep -c "GesturaReply}")
+U=$(A logcat -d | grep -c "island: unlock asked")
+F=$(focus)
+[[ -n "${EB:-}" && "$B" = 0 && "$U" -gt 0 && "$F" =~ LaunchActivity|Bouncer|NotificationShade|Keyguard ]] && r=ok || r=no
+result "a reply on the lock screen asks to unlock first" $r "box windows $B, asked $U, card ${EL:-?},${ET:-?},${ER:-?},${EB:-?} | $F"
+A shell input keyevent KEYCODE_BACK; sleep 1
+A shell locksettings clear --old 1234 >/dev/null
+awake; home
 off island_reply
 
 # TalkBack inside the widget card: touch exploration focuses the widget's own views and a double

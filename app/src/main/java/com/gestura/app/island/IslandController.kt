@@ -27,6 +27,7 @@ import com.gestura.app.GesturaService
 import com.gestura.app.GesturePrefs
 import com.gestura.app.R
 import com.gestura.app.RemoteVolume
+import com.gestura.app.UnlockGate
 import com.gestura.app.steppedIndex
 import com.gestura.app.volumeFraction
 import com.gestura.app.volumeIndex
@@ -116,6 +117,8 @@ class IslandController(private val service: GesturaService) {
         private set
     var locked = false
         private set
+    /** A widget is loaded (whether it's offered also depends on the lock screen). */
+    private var widgetBound = false
 
     init {
         current = this
@@ -129,7 +132,11 @@ class IslandController(private val service: GesturaService) {
 
     fun setFront(pkg: String?, locked: Boolean) {
         frontPkg = pkg
+        if (this.locked == locked) return
         this.locked = locked
+        // The widget card opens apps, so the lock screen doesn't offer it.
+        state.widget = widgetOffered(widgetBound, locked)
+        changed()
     }
 
     /** Notification access was granted, revoked or reconnected. */
@@ -392,7 +399,8 @@ class IslandController(private val service: GesturaService) {
 
     /** Loads (or drops) the widget the user put in the island. */
     private fun syncWidget() {
-        state.widget = widget.sync(on())
+        widgetBound = widget.sync(on())
+        state.widget = widgetOffered(widgetBound, locked)
         overlay.setWidget(widget.view)
     }
 
@@ -478,11 +486,11 @@ class IslandController(private val service: GesturaService) {
             IslandMove.EXPAND -> state.expand(now)
             IslandMove.COLLAPSE -> state.collapse(now)
             IslandMove.OPEN_MAIN -> {
-                v.main?.let(::open)
+                v.main?.let { a -> gated { open(a) } }
                 state.collapse(now)
             }
             IslandMove.OPEN_ALERT -> {
-                v.alert?.open?.sendFromIsland(service)
+                v.alert?.open?.let { pi -> gated { pi.sendFromIsland(service) } }
                 state.dismissAlert(now)
             }
             IslandMove.DISMISS -> state.dismissAlert(now)
@@ -509,6 +517,11 @@ class IslandController(private val service: GesturaService) {
         if (!state.view.expanded || reply.isShown) return
         state.collapse(SystemClock.uptimeMillis())
         changed()
+    }
+
+    /** [action] now, or once the user unlocks if the lock screen is showing. */
+    private fun gated(action: () -> Unit) {
+        UnlockGate.shared?.run(action) ?: action()
     }
 
     private fun open(a: IslandActivity) {

@@ -34,7 +34,12 @@ data class NotifSnapshot(
     val color: Int,
     /** Android 16+ getShortCriticalText(): the few words an app writes for status chips ("5 min"). */
     val shortText: String? = null,
+    /** The channel's lock-screen visibility, which the user can set; [NO_OVERRIDE] when it has none. */
+    val channelVisibility: Int = NO_OVERRIDE,
 )
+
+/** Notification.VISIBILITY_NO_OVERRIDE: the channel leaves lock-screen visibility to the notification. */
+const val NO_OVERRIDE = -1000
 
 enum class LiveKind { CALL_INCOMING, CALL, TIMER, STOPWATCH, RECORDER, NAVIGATION, LIVE }
 
@@ -117,6 +122,10 @@ fun peekDecision(
     frontPkg: String?,
     locked: Boolean,
     ownPkg: String,
+    /** The user's "notifications on the lock screen" setting. */
+    showOnLock: Boolean = true,
+    /** The user's "sensitive content" setting: private notifications show in full on the lock screen. */
+    privateOnLock: Boolean = false,
 ): Peek {
     if (n.ongoing || n.groupSummary || n.pkg == ownPkg || n.pkg in excluded) return Peek.NONE
     if (isMediaTemplate(n.template) || n.category == "call" || n.callType != 0) return Peek.NONE
@@ -124,12 +133,17 @@ fun peekDecision(
     if (n.importance < IMPORTANCE_DEFAULT) return Peek.NONE
     if (mode == PeekMode.QUIET_ONLY && n.importance >= IMPORTANCE_HIGH) return Peek.NONE
     if (!locked) return if (n.pkg == frontPkg) Peek.NONE else Peek.FULL
-    return when (n.visibility) {
+    // On the lock screen the island shows no more than the lock screen itself would.
+    if (!showOnLock) return Peek.NONE
+    return when (if (n.channelVisibility != NO_OVERRIDE) n.channelVisibility else n.visibility) {
         VISIBILITY_SECRET -> Peek.NONE
-        VISIBILITY_PRIVATE -> Peek.APP_ONLY
+        VISIBILITY_PRIVATE -> if (privateOnLock) Peek.FULL else Peek.APP_ONLY
         else -> Peek.FULL
     }
 }
+
+/** The widget card is offered only with a widget bound, and never on the lock screen (it opens apps). */
+fun widgetOffered(bound: Boolean, locked: Boolean): Boolean = bound && !locked
 
 /**
  * Whether an updated notification peeks again: a new one always does; an update only when its
