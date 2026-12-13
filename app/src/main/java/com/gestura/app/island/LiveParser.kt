@@ -41,6 +41,14 @@ data class NotifSnapshot(
 /** Notification.VISIBILITY_NO_OVERRIDE: the channel leaves lock-screen visibility to the notification. */
 const val NO_OVERRIDE = -1000
 
+/**
+ * The lock-screen notification settings as (show notifications, show private content), from the
+ * raw Settings.Secure values (null when missing or unreadable). Showing defaults on, as Android
+ * does; private content defaults hidden, so an unknown setting never reveals a message.
+ */
+fun lockScreenPrivacy(showRaw: Int?, privateRaw: Int?): Pair<Boolean, Boolean> =
+    (showRaw?.let { it != 0 } ?: true) to (privateRaw?.let { it != 0 } ?: false)
+
 enum class LiveKind { CALL_INCOMING, CALL, TIMER, STOPWATCH, RECORDER, NAVIGATION, LIVE }
 
 data class LiveItem(

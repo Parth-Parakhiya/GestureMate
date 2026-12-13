@@ -221,11 +221,14 @@ class IslandController(private val service: GesturaService) {
     /** True while the reply box is open (it holds focus, so the service looks past it). */
     val replyOpen: Boolean get() = reply.isShown
 
-    /** Opens a text box under the open notification card [alertKey]. */
-    fun openReply(alertKey: String, hint: String, send: (String) -> Boolean) {
+    /**
+     * Opens a text box under the open notification card [alertKey]. False when that card is no
+     * longer open (the unlock in between can close it), so the caller can open the app instead.
+     */
+    fun openReply(alertKey: String, hint: String, send: (String) -> Boolean): Boolean {
         val v = state.view
         if (BuildConfig.DEBUG) Log.d("Gestura", "island reply for $alertKey (showing ${v.alert?.key}, expanded ${v.expanded})")
-        val alert = v.alert?.takeIf { it.key == alertKey && v.expanded } ?: return
+        val alert = v.alert?.takeIf { it.key == alertKey && v.expanded } ?: return false
         val d = service.resources.displayMetrics.density
         val top = geo.centerY + geo.compactHeight / 2 + (cardBodyDp(alert.content) * d).roundToInt() + (8 * d).roundToInt()
         replyKey = alertKey
@@ -239,6 +242,7 @@ class IslandController(private val service: GesturaService) {
             }
             sent
         }
+        return true
     }
 
     private fun replyClosed() {

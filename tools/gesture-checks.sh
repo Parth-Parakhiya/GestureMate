@@ -237,10 +237,21 @@ for _ in 1 2 3; do rooted && break; A root >/dev/null 2>&1; sleep 3; A wait-for-
 if rooted; then
   DEV=$(A shell getevent -pl 2>/dev/null | tr -d '\r' | awk '/^add device/ {d=$4; n=""} /name:/ {n=$0} /KEY_VOLUMEUP/ && n !~ /touch/ {print d; exit}')
   key() { A shell "sendevent $DEV 1 $1 1; sendevent $DEV 0 0 0; sleep $2; sendevent $DEV 1 $1 0; sendevent $DEV 0 0 0"; sleep 1.5; }
-  # $2 quick presses of key $1, 120 ms apart, in one shell call so adb's own delay can't space them out.
+  # $2 quick presses of key $1, about 100 ms apart, in one shell call so adb's own delay can't space them out.
+  # Each press is one prewritten down-and-up written in one go: four sendevent processes per press
+  # took 330 ms on a slow emulator, past the 300 ms double-press window.
+  for k in 114 115; do
+    python - "$k" <<'PY' >/dev/null
+import struct, sys
+k = int(sys.argv[1])
+def ev(t, c, v): return struct.pack('<qqHHi', 0, 0, t, c, v)
+open('vk_%d.bin' % k, 'wb').write(ev(1, k, 1) + ev(0, 0, 0) + ev(1, k, 0) + ev(0, 0, 0))
+PY
+    A push "vk_$k.bin" "/data/local/tmp/vk_$k.bin" >/dev/null; rm -f "vk_$k.bin"
+  done
   presses() {
     local c="" i
-    for i in $(seq "$2"); do c="$c sendevent $DEV 1 $1 1; sendevent $DEV 0 0 0; sleep 0.05; sendevent $DEV 1 $1 0; sendevent $DEV 0 0 0; sleep 0.07;"; done
+    for i in $(seq "$2"); do c="$c cat /data/local/tmp/vk_$1.bin > $DEV; sleep 0.05;"; done
     A shell "$c"; sleep 1.5
   }
   vol() { A shell cmd media_session volume --stream 3 --get 2>/dev/null | grep -oE "volume is [0-9]+" | grep -oE "[0-9]+"; }
@@ -707,12 +718,14 @@ TAG=peek$RANDOM   # a new key each run: an unchanged repost rightly doesn't peek
 # the post ("NameNotFoundException: root") yet the command still prints the notification.
 AS=""; rooted && AS="su 2000 "
 PO=$(A shell "${AS}cmd notification post -S bigtext -t Sam $TAG 'On my way'" | tail -1); sleep 1
-P=$(A shell dumpsys notification --noredact | grep -c "$TAG")
-[[ -n "$(itouch)" && "$P" -gt 0 ]] && r=ok || r=no
-result "a new notification peeks out of the island" $r "touch '$(itouch)', posted $P, $PO"
-read -r IL IT IR IB < <(itouch)
-A shell input tap $(((IL + IR) / 2)) $(((IT + IB) / 2)); sleep 1
+# Tap first, check after: a peek lasts 4 s, and the slow dumpsys calls could outlast it.
+IP=$(itouch)
+read -r IL IT IR IB <<<"$IP"
+[ -n "${IB:-}" ] && A shell input tap $(((IL + IR) / 2)) $(((IT + IB) / 2)); sleep 1
 read -r EL ET ER EB < <(itouch)
+P=$(A shell dumpsys notification --noredact | grep -c "$TAG")
+[[ -n "$IP" && "$P" -gt 0 ]] && r=ok || r=no
+result "a new notification peeks out of the island" $r "touch '$IP', posted $P, $PO"
 [[ -n "${EB:-}" && $((EB - ET)) -gt $(((IB - IT) * 2)) ]] && r=ok || r=no
 result "tapping a peek opens it" $r "${EL:-?},${ET:-?},${ER:-?},${EB:-?}"
 A shell input swipe $((EL + 40)) $(((ET + EB) / 2)) $((ER - 40)) $(((ET + EB) / 2)) 150; sleep 1.5
@@ -777,11 +790,21 @@ A shell input tap $(((${IL:-0} + ${IR:-0}) / 2)) $(((${IT:-0} + ${IB:-0}) / 2));
 read -r EL ET ER EB < <(itouch)
 A shell input tap $((${ER:-0} - 142)) $((${EB:-0} - 90)); sleep 1.5
 B=$(A shell dumpsys window windows | grep -c "GesturaReply}")
-U=$(A logcat -d | grep -c "island: unlock asked")
+U=$(A logcat -d | grep -c "unlock: asking")
+C=$(A logcat -d | grep -cE "unlock: (cancelled|error)")
 F=$(focus)
-[[ -n "${EB:-}" && "$B" = 0 && "$U" -gt 0 && "$F" =~ LaunchActivity|Bouncer|NotificationShade|Keyguard ]] && r=ok || r=no
-result "a reply on the lock screen asks to unlock first" $r "box windows $B, asked $U, card ${EL:-?},${ET:-?},${ER:-?},${EB:-?} | $F"
-A shell input keyevent KEYCODE_BACK; sleep 1
+# Asked, and still asking: the lock screen keeps its PIN pad up instead of cancelling the ask.
+[[ -n "${EB:-}" && "$B" = 0 && "$U" -gt 0 && "$C" = 0 && "$F" =~ LaunchActivity|Bouncer|NotificationShade|Keyguard ]] && r=ok || r=no
+result "a reply on the lock screen asks to unlock first" $r "box windows $B, asked $U, cancelled $C, card ${EL:-?},${ET:-?},${ER:-?},${EB:-?} | $F"
+# Unlocking with the PIN then goes on with the reply: the box opens, or, if the card closed while
+# the PIN was typed, the notification itself opens (its conversation).
+A shell input text 1234; A shell input keyevent KEYCODE_ENTER; sleep 3
+B=$(A shell dumpsys window windows | grep -c "GesturaReply}")
+O=$(A logcat -d | grep -c "debug peek opened")
+[[ "$B" -gt 0 || "$O" -gt 0 ]] && r=ok || r=no
+result "after the PIN, the reply goes on" $r "box windows $B, opened $O | $(focus)"
+# Back once closes the keyboard, again the box.
+A shell input keyevent KEYCODE_BACK; sleep 1; A shell input keyevent KEYCODE_BACK; sleep 1
 A shell locksettings clear --old 1234 >/dev/null
 awake; home
 off island_reply

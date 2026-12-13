@@ -132,10 +132,11 @@ class IslandSources(private val context: Context, private val island: IslandCont
         peekSeen[s.key] = signature
         if (initial || live != null || !again || !GesturePrefs.on(context, GesturePrefs.ISLAND_PEEKS)) return
         val mode = if (GesturePrefs.on(context, GesturePrefs.ISLAND_PEEK_ALL)) PeekMode.ALL else PeekMode.QUIET_ONLY
+        val (showOnLock, privateOnLock) =
+            lockScreenPrivacy(secureRaw("lock_screen_show_notifications"), secureRaw("lock_screen_allow_private_notifications"))
         val decision = peekDecision(
             s, mode, GesturePrefs.islandPeekExcluded(context), island.frontPkg, island.locked, context.packageName,
-            showOnLock = secureOn("lock_screen_show_notifications"),
-            privateOnLock = secureOn("lock_screen_allow_private_notifications"),
+            showOnLock = showOnLock, privateOnLock = privateOnLock,
         )
         if (decision != Peek.NONE) island.post(peek(n, decision))
     }
@@ -323,7 +324,12 @@ class IslandSources(private val context: Context, private val island: IslandCont
             val label = a.title?.toString()?.takeIf { it.isNotBlank() } ?: return@mapIndexedNotNull null
             if (i == replyAt && peekKey != null && a.actionIntent != null) {
                 return@mapIndexedNotNull IslandAction(label, null) {
-                    gated { island.openReply(peekKey, label) { text -> sendReply(a, text) } }
+                    // If the card closed while the user unlocked, open the conversation instead.
+                    gated {
+                        if (!island.openReply(peekKey, label) { text -> sendReply(a, text) }) {
+                            notif.contentIntent?.sendFromIsland(context)
+                        }
+                    }
                 }
             }
             val intent = if (a.remoteInputs.isNullOrEmpty()) a.actionIntent else notif.contentIntent
@@ -342,9 +348,9 @@ class IslandSources(private val context: Context, private val island: IslandCont
         }
     }
 
-    /** The user's lock-screen notification settings (on unless turned off, or unreadable). */
-    private fun secureOn(name: String): Boolean =
-        runCatching { Settings.Secure.getInt(context.contentResolver, name, 1) != 0 }.getOrDefault(true)
+    /** A raw Settings.Secure value, or null when it is missing or unreadable. */
+    private fun secureRaw(name: String): Int? =
+        runCatching { Settings.Secure.getInt(context.contentResolver, name) }.getOrNull()
 
     /** [action] now, or once the user unlocks if the lock screen is showing. */
     private fun gated(action: () -> Unit) {

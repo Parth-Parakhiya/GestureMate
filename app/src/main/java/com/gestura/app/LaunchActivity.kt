@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.provider.MediaStore
+import android.util.Log
 import android.widget.Toast
 
 /**
@@ -45,15 +46,10 @@ class LaunchActivity : Activity() {
                     finish()
                     return
                 }
-                keyguard.requestDismissKeyguard(this, object : KeyguardManager.KeyguardDismissCallback() {
-                    override fun onDismissSucceeded() {
-                        open(target)
-                        finish()
-                    }
-
-                    override fun onDismissCancelled() = finish()
-                    override fun onDismissError() = finish()
-                })
+                askUnlock { ok ->
+                    if (ok) open(target)
+                    finish()
+                }
             }
             WHAT_UNLOCK -> {
                 // An island action from the lock screen: it runs once the user unlocks.
@@ -62,22 +58,10 @@ class LaunchActivity : Activity() {
                     finish()
                     return
                 }
-                keyguard.requestDismissKeyguard(this, object : KeyguardManager.KeyguardDismissCallback() {
-                    override fun onDismissSucceeded() {
-                        UnlockGate.shared?.unlocked()
-                        finish()
-                    }
-
-                    override fun onDismissCancelled() {
-                        UnlockGate.shared?.cancelled()
-                        finish()
-                    }
-
-                    override fun onDismissError() {
-                        UnlockGate.shared?.cancelled()
-                        finish()
-                    }
-                })
+                askUnlock { ok ->
+                    if (ok) UnlockGate.shared?.unlocked() else UnlockGate.shared?.cancelled()
+                    finish()
+                }
             }
             else -> finish()
         }
@@ -99,6 +83,43 @@ class LaunchActivity : Activity() {
         runCatching { startActivity(target.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
     }
 
+    private var pendingUnlock: (() -> Unit)? = null
+
+    /**
+     * Asks Android to unlock (fingerprint, face or PIN), then reports whether the user did.
+     * The ask waits until this window has finished showing over the lock screen: asked any
+     * earlier, the lock screen hides its PIN pad when that transition ends and cancels the ask.
+     */
+    private fun askUnlock(result: (Boolean) -> Unit) {
+        val keyguard = getSystemService(KeyguardManager::class.java)
+        pendingUnlock = {
+            keyguard.requestDismissKeyguard(this, object : KeyguardManager.KeyguardDismissCallback() {
+                override fun onDismissSucceeded() = done(true, "succeeded")
+                override fun onDismissCancelled() = done(false, "cancelled")
+                override fun onDismissError() = done(false, "error")
+
+                private fun done(ok: Boolean, how: String) {
+                    if (BuildConfig.DEBUG) Log.d("Gestura", "unlock: $how")
+                    result(ok)
+                }
+            })
+        }
+        // In case the system never reports the window as shown.
+        window.decorView.postDelayed({ askNow("fallback") }, UNLOCK_FALLBACK_MS)
+    }
+
+    override fun onEnterAnimationComplete() {
+        super.onEnterAnimationComplete()
+        askNow("shown")
+    }
+
+    private fun askNow(why: String) {
+        val ask = pendingUnlock ?: return
+        pendingUnlock = null
+        if (BuildConfig.DEBUG) Log.d("Gestura", "unlock: asking ($why)")
+        ask()
+    }
+
     override fun finish() {
         super.finish()
         @Suppress("DEPRECATION")
@@ -112,6 +133,7 @@ class LaunchActivity : Activity() {
         const val WHAT_APP = "app"
         const val WHAT_ASSISTANT = "assistant"
         const val WHAT_UNLOCK = "unlock"
+        private const val UNLOCK_FALLBACK_MS = 1000L
 
         fun intent(context: Context, what: String, packageName: String? = null): Intent =
             Intent(context, LaunchActivity::class.java)

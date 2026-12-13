@@ -86,4 +86,12 @@ class PeekDecisionTest {
         assertEquals(true, widgetOffered(bound = true, locked = false))
         assertEquals(false, widgetOffered(bound = false, locked = false))
     }
+
+    @Test fun unknownLockSettingsKeepPrivateNotificationsHidden() =
+        assertEquals(true to false, lockScreenPrivacy(showRaw = null, privateRaw = null))
+
+    @Test fun lockSettingsAreUsedAsSet() {
+        assertEquals(false to true, lockScreenPrivacy(showRaw = 0, privateRaw = 1))
+        assertEquals(true to false, lockScreenPrivacy(showRaw = 1, privateRaw = 0))
+    }
 }

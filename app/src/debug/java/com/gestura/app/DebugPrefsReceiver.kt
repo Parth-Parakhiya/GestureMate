@@ -61,6 +61,10 @@ class DebugPrefsReceiver : BroadcastReceiver() {
             Log.d("Gestura", "debug nav exit")
             return
         }
+        if (intent.action == ACTION_OPENED) {
+            Log.d("Gestura", "debug peek opened")
+            return
+        }
         if (intent.action == ACTION_REPLY) {
             // What a messaging app would get from the island's reply box. Logs the length only.
             val typed = RemoteInput.getResultsFromIntent(intent)?.getCharSequence(REPLY_KEY)
@@ -128,6 +132,11 @@ class DebugPrefsReceiver : BroadcastReceiver() {
                 .setContentTitle(text)
                 .setContentText("Can you reply?")
                 .addAction(reply)
+                .setContentIntent(
+                    PendingIntent.getBroadcast(
+                        ctx, 8, Intent(ctx, DebugPrefsReceiver::class.java).setAction(ACTION_OPENED), PendingIntent.FLAG_IMMUTABLE,
+                    ),
+                )
                 .build()
             c?.let { it.post(it.debugPeek(n, "debug-reply")) }
             Log.d("Gestura", "debug island reply peek (controller=${c != null})")
@@ -405,6 +414,7 @@ class DebugPrefsReceiver : BroadcastReceiver() {
 
     companion object {
         private const val ACTION_REPLY = "com.gestura.app.DEBUG_REPLY"
+        private const val ACTION_OPENED = "com.gestura.app.DEBUG_OPENED"
         private const val ACTION_NAV_EXIT = "com.gestura.app.DEBUG_NAV_EXIT"
         private const val REPLY_KEY = "reply"
         private const val TIMER_ID = 4242
