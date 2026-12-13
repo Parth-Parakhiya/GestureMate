@@ -2,9 +2,13 @@
 <resources>
     <!-- Status card -->
     <string name="status_on_title">Prêt</string>
-    <string name="status_on_body">Appuyez deux fois sur un espace vide de l\'écran d\'accueil pour verrouiller.</string>
+    <string name="status_on_list">Activé : %1$s</string>
+    <plurals name="status_on_some">
+        <item quantity="one">Activé : %1$s et %2$d autre</item>
+        <item quantity="other">Activé : %1$s et %2$d autres</item>
+    </plurals>
     <string name="status_paused_title">En pause</string>
-    <string name="status_paused_body">L\'écran d\'accueil, l\'écran de verrouillage et la barre d\'état sont tous désactivés ci-dessous.</string>
+    <string name="status_paused_body">Tous les gestes sont désactivés. Ouvrez-en un ci-dessous pour l\'activer.</string>
     <string name="status_off_title">Gestura est désactivé</string>
     <string name="status_off_body">Pour que Gestura puisse verrouiller l\'écran, Android vous demande d\'activer son service d\'accessibilité.</string>
     <string name="status_stopped_title">Gestura s\'est arrêté</string>
@@ -135,7 +139,7 @@
 
     <!-- System surfaces -->
     <string name="tile_label">Verrouiller l\'écran</string>
-    <string name="accessibility_description">Permet à Gestura de verrouiller l\'écran quand vous appuyez deux fois sur l\'écran d\'accueil, d\'éteindre l\'écran quand vous appuyez deux fois sur l\'écran de verrouillage, et d\'exécuter toute autre action choisie. Si vous activez le double appui sur la barre d\'état, Gestura vérifie aussi quelle app est ouverte pour ignorer les apps exclues. Gestura vérifie seulement quel écran ou quelle app est affiché et si un contact était un appui ou un balayage. Les gestes supplémentaires que vous activez utilisent aussi les capteurs de mouvement et de proximité, peuvent surveiller les boutons de volume et affichent des poignées, un bouton flottant ou un panneau au-dessus des apps. Gestura ne lit, n\'enregistre et n\'envoie jamais rien de votre écran.</string>
+    <string name="accessibility_description">Permet à Gestura d\'exécuter les gestes que vous activez : double appui sur l\'écran d\'accueil, de verrouillage ou la barre d\'état, poignées sur les bords, bouton flottant, gestes de mouvement comme retourner ou secouer, double appui sur un bouton de volume et l\'île de la caméra. Gestura vérifie quel écran ou appli est affiché et si un contact était un appui ou un balayage, n\'utilise capteurs et boutons de volume que pour les gestes activés, et ne lit, n\'enregistre ni n\'envoie rien de votre écran.</string>
     <string name="toast_enable_service">Gestura : activez d\'abord le service dans les paramètres d\'accessibilité</string>
 
     <!-- Feedback and TalkBack -->
@@ -150,4 +154,5 @@
     <string name="feedback_email_subject">Problème avec Gestura</string>
     <string name="feedback_email_body">Que s\'est-il passé, et à quoi vous attendiez-vous ?</string>
     <string name="feedback_no_email">Aucune app de messagerie trouvée. Écrivez à %1$s</string>
+    <string name="onboarding_step">Étape %1$d sur %2$d</string>
 </resources>

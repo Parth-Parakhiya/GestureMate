@@ -2,9 +2,13 @@
 <resources>
     <!-- Status card -->
     <string name="status_on_title">Bereit</string>
-    <string name="status_on_body">Tippe zweimal auf eine freie Stelle auf dem Startbildschirm, um das Smartphone zu sperren.</string>
+    <string name="status_on_list">An: %1$s</string>
+    <plurals name="status_on_some">
+        <item quantity="one">An: %1$s und %2$d weitere</item>
+        <item quantity="other">An: %1$s und %2$d weitere</item>
+    </plurals>
     <string name="status_paused_title">Pausiert</string>
-    <string name="status_paused_body">Startbildschirm, Sperrbildschirm und Statusleiste sind unten alle deaktiviert.</string>
+    <string name="status_paused_body">Alle Gesten sind aus. Öffne unten eine, um sie einzuschalten.</string>
     <string name="status_off_title">Gestura ist aus</string>
     <string name="status_off_body">Damit Gestura den Bildschirm sperren kann, musst du den Bedienungshilfen-Dienst von Gestura aktivieren.</string>
     <string name="status_stopped_title">Gestura wurde beendet</string>
@@ -133,7 +137,7 @@
 
     <!-- System surfaces -->
     <string name="tile_label">Bildschirm sperren</string>
-    <string name="accessibility_description">Damit kann Gestura den Bildschirm sperren, wenn du zweimal auf den Startbildschirm tippst, das Display ausschalten, wenn du zweimal auf den Sperrbildschirm tippst, und jede andere gewählte Aktion ausführen. Wenn du das Doppeltippen auf die Statusleiste einschaltest, prüft Gestura auch, welche App offen ist, um ausgeschlossene Apps zu überspringen. Gestura prüft nur, welcher Bildschirm oder welche App angezeigt wird und ob eine Berührung ein Tippen oder Wischen war. Weitere Gesten, die du einschaltest, nutzen auch die Bewegungs- und Näherungssensoren, können die Lautstärketasten beobachten und zeigen Griffe, eine schwebende Taste oder eine Leiste über Apps. Gestura liest, speichert oder sendet nie etwas von deinem Bildschirm.</string>
+    <string name="accessibility_description">Damit kann Gestura die Gesten ausführen, die du einschaltest: zweimal Tippen auf Startbildschirm, Sperrbildschirm oder Statusleiste, Randgriffe, die schwebende Taste, Bewegungsgesten wie Umdrehen oder Schütteln, zweimal eine Lautstärketaste drücken und die Kamera-Insel. Gestura prüft, welcher Bildschirm oder welche App zu sehen ist und ob eine Berührung ein Tippen oder Wischen war, nutzt Sensoren und Lautstärketasten nur für eingeschaltete Gesten und liest, speichert oder sendet nie etwas von deinem Bildschirm.</string>
     <string name="toast_enable_service">Gestura: Aktiviere zuerst den Dienst in den Bedienungshilfen</string>
 
     <!-- Feedback and TalkBack -->
@@ -148,4 +152,5 @@
     <string name="feedback_email_subject">Problem mit Gestura</string>
     <string name="feedback_email_body">Was ist passiert und was hast du erwartet?</string>
     <string name="feedback_no_email">Keine E-Mail-App gefunden. Schreibe an %1$s</string>
+    <string name="onboarding_step">Schritt %1$d von %2$d</string>
 </resources>

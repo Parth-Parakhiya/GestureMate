@@ -79,4 +79,9 @@
     <string name="island_stream_cast">Cast</string>
     <string name="island_stream_ring">Klingelton</string>
     <string name="island_stream_alarm">Wecker</string>
+    <plurals name="island_peek_apps_count">
+        <item quantity="one">%d App</item>
+        <item quantity="other">%d Apps</item>
+    </plurals>
+    <string name="island_peek_apps_needs">Schalte zuerst den Benachrichtigungszugriff und die Vorschauen ein</string>
 </resources>

@@ -285,4 +285,6 @@
     <string name="island_test_sub">Zeigt einen Beispiel-Hinweis in der Insel</string>
     <string name="island_test_go">Senden</string>
     <string name="island_test_alert">Hallo von Gestura</string>
+    <string name="bubble_label_action">Gestura-Taste: %1$s</string>
+    <string name="bubble_double_action">Aktion bei zweimal Tippen: %1$s</string>
 </resources>

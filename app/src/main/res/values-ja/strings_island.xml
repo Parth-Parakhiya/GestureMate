@@ -79,4 +79,8 @@
     <string name="island_stream_cast">キャスト</string>
     <string name="island_stream_ring">着信音</string>
     <string name="island_stream_alarm">アラーム</string>
+    <plurals name="island_peek_apps_count">
+        <item quantity="other">%d 個のアプリ</item>
+    </plurals>
+    <string name="island_peek_apps_needs">先に通知へのアクセスとピークをオンにしてください</string>
 </resources>

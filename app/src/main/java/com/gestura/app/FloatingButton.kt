@@ -285,9 +285,38 @@ class FloatingButton(
 
         override fun onInitializeAccessibilityNodeInfo(info: AccessibilityNodeInfo) {
             super.onInitializeAccessibilityNodeInfo(info)
+            // TalkBack says what a tap does, and offers the double-tap action in its actions menu.
+            info.contentDescription = context.getString(
+                R.string.bubble_label_action, actionName(GesturePrefs.action(context, GesturePrefs.BUBBLE_TAP)),
+            )
             info.isClickable = true
             info.isLongClickable = listener.hasAction(Press.LONG)
+            if (listener.hasAction(Press.DOUBLE)) {
+                info.addAction(
+                    AccessibilityNodeInfo.AccessibilityAction(
+                        R.id.bubble_double_action,
+                        context.getString(
+                            R.string.bubble_double_action, actionName(GesturePrefs.action(context, GesturePrefs.BUBBLE_DOUBLE)),
+                        ),
+                    ),
+                )
+            }
         }
+
+        override fun performAccessibilityAction(action: Int, arguments: android.os.Bundle?): Boolean {
+            if (action == R.id.bubble_double_action && listener.hasAction(Press.DOUBLE)) {
+                listener.onBubble(Press.DOUBLE, currentSide())
+                return true
+            }
+            return super.performAccessibilityAction(action, arguments)
+        }
+
+        private fun actionName(choice: ActionChoice): String =
+            if (choice.action == TapAction.OPEN_APP && choice.app != null) {
+                context.getString(R.string.action_open_app_named, ShortcutsPanel.appLabel(context, choice.app))
+            } else {
+                context.getString(choice.action.label)
+            }
     }
 
     companion object {

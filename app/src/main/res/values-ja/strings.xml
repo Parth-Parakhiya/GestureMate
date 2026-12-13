@@ -2,9 +2,12 @@
 <resources>
     <!-- Status card -->
     <string name="status_on_title">準備完了</string>
-    <string name="status_on_body">ホーム画面の空いている場所をダブルタップするとロックできます。</string>
+    <string name="status_on_list">オン: %1$s</string>
+    <plurals name="status_on_some">
+        <item quantity="other">オン: %1$s ほか %2$d 件</item>
+    </plurals>
     <string name="status_paused_title">一時停止中</string>
-    <string name="status_paused_body">下の設定でホーム画面、ロック画面、ステータスバーがすべてオフになっています。</string>
+    <string name="status_paused_body">すべてのジェスチャーがオフです。下から開いてオンにしてください。</string>
     <string name="status_off_title">Gestura はオフです</string>
     <string name="status_off_body">画面をロックするには、Gestura のユーザー補助サービスをオンにする必要があります。</string>
     <string name="status_stopped_title">Gestura が停止しました</string>
@@ -131,7 +134,7 @@
 
     <!-- System surfaces -->
     <string name="tile_label">画面をロック</string>
-    <string name="accessibility_description">ホーム画面をダブルタップすると画面をロックし、ロック画面をダブルタップすると画面をオフにし、選択したその他の操作を実行できるようにします。ステータスバーのダブルタップをオンにすると、除外したアプリをスキップするために、どのアプリが開いているかも確認します。Gestura が確認するのは、表示中の画面やアプリと、操作がタップかスワイプかだけです。オンにした追加のジェスチャーは、モーション センサーと近接センサーも使用し、音量ボタンを監視することがあり、アプリの上にハンドル、フローティング ボタン、パネルを表示します。Gestura が画面の内容を読み取ったり、保存したり、送信したりすることはありません。</string>
+    <string name="accessibility_description">オンにしたジェスチャーを Gestura が実行できるようにします: ホーム画面・ロック画面・ステータスバーのダブルタップ、端のハンドル、フローティング ボタン、裏返しや振るなどのモーション ジェスチャー、音量ボタンの 2 回押し、カメラ アイランド。表示中の画面やアプリと、タッチがタップかスワイプかだけを確認し、センサーと音量ボタンはオンにしたジェスチャーにだけ使います。画面の内容を読み取ったり、保存や送信したりすることはありません。</string>
     <string name="toast_enable_service">Gestura: 先にユーザー補助の設定でサービスをオンにしてください</string>
 
     <!-- Feedback and TalkBack -->
@@ -146,4 +149,5 @@
     <string name="feedback_email_subject">Gestura の不具合報告</string>
     <string name="feedback_email_body">何が起こりましたか？本来どうなるはずでしたか？</string>
     <string name="feedback_no_email">メールアプリが見つかりません。%1$s までご連絡ください</string>
+    <string name="onboarding_step">ステップ %1$d / %2$d</string>
 </resources>

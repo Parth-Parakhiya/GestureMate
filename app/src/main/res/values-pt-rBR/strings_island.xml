@@ -79,4 +79,9 @@
     <string name="island_stream_cast">Transmissão</string>
     <string name="island_stream_ring">Toque</string>
     <string name="island_stream_alarm">Alarme</string>
+    <plurals name="island_peek_apps_count">
+        <item quantity="one">%d app</item>
+        <item quantity="other">%d apps</item>
+    </plurals>
+    <string name="island_peek_apps_needs">Ative primeiro o acesso às notificações e as prévias</string>
 </resources>

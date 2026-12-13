@@ -1,5 +1,6 @@
 package com.gestura.app
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -46,6 +47,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -66,6 +69,8 @@ fun OnboardingScreen(
     var step by rememberSaveable { mutableIntStateOf(0) }
     // Also keyed on step: if the service was already on before reaching this step, skip past it.
     LaunchedEffect(serviceOn, step) { if (serviceOn && step == STEP_TURN_ON) step = STEP_TRY }
+    // Back goes to the previous step, like a pager, before it leaves setup.
+    BackHandler(enabled = step > 0) { step-- }
 
     Scaffold { insets ->
         Column(
@@ -239,7 +244,11 @@ private fun TryIt() {
 
 @Composable
 private fun StepDots(current: Int, count: Int) {
-    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    val description = stringResource(R.string.onboarding_step, current + 1, count)
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        modifier = Modifier.clearAndSetSemantics { contentDescription = description },
+    ) {
         repeat(count) { i ->
             Box(
                 Modifier

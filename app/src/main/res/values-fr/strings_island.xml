@@ -79,4 +79,9 @@
     <string name="island_stream_cast">Cast</string>
     <string name="island_stream_ring">Sonnerie</string>
     <string name="island_stream_alarm">Alarme</string>
+    <plurals name="island_peek_apps_count">
+        <item quantity="one">%d appli</item>
+        <item quantity="other">%d applis</item>
+    </plurals>
+    <string name="island_peek_apps_needs">Activez d\'abord l\'accès aux notifications et les aperçus</string>
 </resources>

@@ -2,9 +2,13 @@
 <resources>
     <!-- Status card -->
     <string name="status_on_title">Listo</string>
-    <string name="status_on_body">Toca dos veces cualquier espacio vacío de la pantalla de inicio para bloquear.</string>
+    <string name="status_on_list">Activado: %1$s</string>
+    <plurals name="status_on_some">
+        <item quantity="one">Activado: %1$s y %2$d más</item>
+        <item quantity="other">Activado: %1$s y %2$d más</item>
+    </plurals>
     <string name="status_paused_title">En pausa</string>
-    <string name="status_paused_body">La pantalla de inicio, la pantalla de bloqueo y la barra de estado están desactivadas abajo.</string>
+    <string name="status_paused_body">Todos los gestos están desactivados. Abre uno abajo para activarlo.</string>
     <string name="status_off_title">Gestura está desactivado</string>
     <string name="status_off_body">Android necesita que actives el servicio de accesibilidad de Gestura para que pueda bloquear la pantalla.</string>
     <string name="status_stopped_title">Gestura se detuvo</string>
@@ -135,7 +139,7 @@
 
     <!-- System surfaces -->
     <string name="tile_label">Bloquear pantalla</string>
-    <string name="accessibility_description">Permite a Gestura bloquear la pantalla cuando tocas dos veces la pantalla de inicio, apagar la pantalla cuando tocas dos veces la pantalla de bloqueo y ejecutar cualquier otra acción que elijas. Si activas el doble toque en la barra de estado, Gestura también comprueba qué app está abierta para omitir las apps excluidas. Gestura solo comprueba qué pantalla o app se muestra y si un toque fue un toque o un deslizamiento. Los gestos extra que actives también usan los sensores de movimiento y de proximidad, pueden observar los botones de volumen y muestran asas, un botón flotante o un panel sobre las apps. Gestura nunca lee, guarda ni envía nada de tu pantalla.</string>
+    <string name="accessibility_description">Permite a Gestura usar los gestos que actives: tocar dos veces la pantalla de inicio, la de bloqueo o la barra de estado, asas en los bordes, el botón flotante, gestos de movimiento como girar o agitar, pulsar dos veces un botón de volumen y la isla de la cámara. Comprueba qué pantalla o app se muestra y si un toque fue un toque o un deslizamiento, usa los sensores y botones de volumen solo para los gestos activados y nunca lee, guarda ni envía nada de tu pantalla.</string>
     <string name="toast_enable_service">Gestura: primero activa el servicio en los ajustes de accesibilidad</string>
 
     <!-- Feedback and TalkBack -->
@@ -150,4 +154,5 @@
     <string name="feedback_email_subject">Problema con Gestura</string>
     <string name="feedback_email_body">¿Qué pasó y qué esperabas que pasara?</string>
     <string name="feedback_no_email">No hay ninguna app de correo. Escribe a %1$s</string>
+    <string name="onboarding_step">Paso %1$d de %2$d</string>
 </resources>

@@ -284,4 +284,6 @@
     <string name="island_test_sub">アイランドにサンプル通知を表示します</string>
     <string name="island_test_go">送信</string>
     <string name="island_test_alert">Gestura からこんにちは</string>
+    <string name="bubble_label_action">Gestura ボタン: %1$s</string>
+    <string name="bubble_double_action">ダブルタップの操作: %1$s</string>
 </resources>

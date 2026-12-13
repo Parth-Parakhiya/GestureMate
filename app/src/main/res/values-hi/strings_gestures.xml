@@ -285,4 +285,6 @@
     <string name="island_test_sub">आइलैंड में एक नमूना अलर्ट दिखाता है</string>
     <string name="island_test_go">भेजें</string>
     <string name="island_test_alert">Gestura की ओर से नमस्ते</string>
+    <string name="bubble_label_action">Gestura बटन: %1$s</string>
+    <string name="bubble_double_action">डबल-टैप ऐक्शन: %1$s</string>
 </resources>

@@ -558,7 +558,11 @@ private fun PrefSlider(
     endLabel: String? = null,
 ) {
     val context = LocalContext.current
-    val value = prefInt(key).coerceIn(range)
+    val saved = prefInt(key).coerceIn(range)
+    // The finger's place while dragging; saved once, when the finger lifts (many settings
+    // restart a detector or redraw an overlay when they change).
+    var dragging by remember(key) { mutableStateOf<Int?>(null) }
+    val value = dragging ?: saved
     val text = valueText(value)
     Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -570,12 +574,16 @@ private fun PrefSlider(
             steps = ((range.last - range.first) / step - 1).coerceAtLeast(0),
             trackRange = range.first.toFloat()..range.last.toFloat(),
         )
-        state.value = value.toFloat()
+        LaunchedEffect(saved) { if (dragging == null) state.value = saved.toFloat() }
         Slider(
             state = state,
             onValueChange = { v ->
-                val snapped = (range.first + ((v - range.first) / step).roundToInt() * step).coerceIn(range)
-                if (snapped != value) context.put(key, snapped)
+                state.value = v
+                dragging = (range.first + ((v - range.first) / step).roundToInt() * step).coerceIn(range)
+            },
+            onValueChangeFinished = {
+                dragging?.let { if (it != saved) context.put(key, it) }
+                dragging = null
             },
             modifier = Modifier.semantics {
                 contentDescription = title
@@ -939,8 +947,15 @@ private fun IslandOptions(status: AppStatus) {
         val excluded = rememberPref(GesturePrefs.ISLAND_PEEK_EXCLUDED) { GesturePrefs.islandPeekExcluded(it) }
         PickerRow(
             title = stringResource(R.string.island_peek_apps),
-            value = if (excluded.isEmpty()) stringResource(R.string.island_none) else excluded.size.toString(),
-        ) { if (access && peeks) picking = true }
+            value = if (excluded.isEmpty()) {
+                stringResource(R.string.island_none)
+            } else {
+                pluralStringResource(R.plurals.island_peek_apps_count, excluded.size, excluded.size)
+            },
+            // Greyed, with the reason, rather than a row that silently does nothing.
+            hint = if (access && peeks) null else stringResource(R.string.island_peek_apps_needs),
+            enabled = access && peeks,
+        ) { picking = true }
         if (picking) PeekAppsDialog(excluded) { picking = false }
     }
     Section(stringResource(R.string.island_widget_title)) {

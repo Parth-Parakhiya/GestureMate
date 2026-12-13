@@ -2,6 +2,7 @@ package com.gestura.app
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -151,7 +152,8 @@ fun ActionPickerSheet(
                         colors = ListItemDefaults.colors(
                             containerColor = if (isSelected) scheme.secondaryContainer else Color.Transparent,
                         ),
-                        modifier = Modifier.clickable(role = Role.RadioButton) {
+                        // Selectable, so TalkBack says which action is chosen ("selected").
+                        modifier = Modifier.selectable(selected = isSelected, role = Role.RadioButton) {
                             if (action == TapAction.OPEN_APP) choosingApp = true else onPick(ActionChoice(action))
                         },
                     )

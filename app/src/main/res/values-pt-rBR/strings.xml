@@ -2,9 +2,13 @@
 <resources>
     <!-- Status card -->
     <string name="status_on_title">Pronto</string>
-    <string name="status_on_body">Toque duas vezes em qualquer espaço vazio da tela inicial para bloquear.</string>
+    <string name="status_on_list">Ativado: %1$s</string>
+    <plurals name="status_on_some">
+        <item quantity="one">Ativado: %1$s e mais %2$d</item>
+        <item quantity="other">Ativado: %1$s e mais %2$d</item>
+    </plurals>
     <string name="status_paused_title">Pausado</string>
-    <string name="status_paused_body">A tela inicial, a tela de bloqueio e a barra de status estão desativadas abaixo.</string>
+    <string name="status_paused_body">Todos os gestos estão desativados. Abra um abaixo para ativá-lo.</string>
     <string name="status_off_title">O Gestura está desativado</string>
     <string name="status_off_body">O Android precisa que você ative o serviço de acessibilidade do Gestura para que ele possa bloquear a tela.</string>
     <string name="status_stopped_title">O Gestura parou</string>
@@ -135,7 +139,7 @@
 
     <!-- System surfaces -->
     <string name="tile_label">Bloquear tela</string>
-    <string name="accessibility_description">Permite que o Gestura bloqueie a tela quando você toca duas vezes na tela inicial, desligue a tela quando você toca duas vezes na tela de bloqueio e execute qualquer outra ação que você escolher. Se você ativar o toque duplo na barra de status, o Gestura também verifica qual app está aberto para pular os apps excluídos. O Gestura só verifica qual tela ou app está aparecendo e se um toque foi um toque ou um deslize. Os gestos extras que você ativar também usam os sensores de movimento e de proximidade, podem observar os botões de volume e mostram alças, um botão flutuante ou um painel sobre os apps. O Gestura nunca lê, salva nem envia nada da sua tela.</string>
+    <string name="accessibility_description">Permite que o Gestura execute os gestos que você ativar: toque duplo na tela inicial, na tela de bloqueio ou na barra de status, alças nas bordas, o botão flutuante, gestos de movimento como virar ou sacudir, pressionar um botão de volume duas vezes e a ilha da câmera. Ele verifica qual tela ou app está aparecendo e se um toque foi um toque ou um deslize, usa sensores e botões de volume só para os gestos ativados e nunca lê, salva nem envia nada da sua tela.</string>
     <string name="toast_enable_service">Gestura: primeiro ative o serviço nas configurações de acessibilidade</string>
 
     <!-- Feedback and TalkBack -->
@@ -150,4 +154,5 @@
     <string name="feedback_email_subject">Problema no Gestura</string>
     <string name="feedback_email_body">O que aconteceu e o que você esperava?</string>
     <string name="feedback_no_email">Nenhum app de e-mail encontrado. Escreva para %1$s</string>
+    <string name="onboarding_step">Etapa %1$d de %2$d</string>
 </resources>

@@ -318,4 +318,6 @@
     <string name="island_test_sub">Shows a sample alert in the island</string>
     <string name="island_test_go">Send</string>
     <string name="island_test_alert">Hello from Gestura</string>
+    <string name="bubble_label_action">Gestura button: %1$s</string>
+    <string name="bubble_double_action">Double-tap action: %1$s</string>
 </resources>

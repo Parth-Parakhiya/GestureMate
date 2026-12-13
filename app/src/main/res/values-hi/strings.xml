@@ -2,9 +2,13 @@
 <resources>
     <!-- Status card -->
     <string name="status_on_title">तैयार है</string>
-    <string name="status_on_body">लॉक करने के लिए होम स्क्रीन पर किसी भी खाली जगह पर दो बार टैप करें.</string>
+    <string name="status_on_list">चालू: %1$s</string>
+    <plurals name="status_on_some">
+        <item quantity="one">चालू: %1$s और %2$d और</item>
+        <item quantity="other">चालू: %1$s और %2$d और</item>
+    </plurals>
     <string name="status_paused_title">रोका गया</string>
-    <string name="status_paused_body">नीचे होम स्क्रीन, लॉक स्क्रीन और स्टेटस बार, तीनों बंद हैं.</string>
+    <string name="status_paused_body">सभी जेस्चर बंद हैं। चालू करने के लिए नीचे कोई एक खोलें।</string>
     <string name="status_off_title">Gestura बंद है</string>
     <string name="status_off_body">स्क्रीन लॉक करने के लिए, Android को Gestura की सुलभता सेवा चालू करने की ज़रूरत है.</string>
     <string name="status_stopped_title">Gestura रुक गया</string>
@@ -133,7 +137,7 @@
 
     <!-- System surfaces -->
     <string name="tile_label">स्क्रीन लॉक करें</string>
-    <string name="accessibility_description">Gestura को होम स्क्रीन पर डबल-टैप करने पर स्क्रीन लॉक करने, लॉक स्क्रीन पर डबल-टैप करने पर स्क्रीन बंद करने, और आपकी चुनी हुई कोई भी दूसरी कार्रवाई चलाने देता है। अगर आप स्टेटस बार पर डबल-टैप चालू करते हैं, तो Gestura यह भी देखता है कि कौन-सा ऐप खुला है, ताकि बाहर रखे गए ऐप छोड़ सके। Gestura सिर्फ़ यह देखता है कि कौन-सी स्क्रीन या ऐप दिख रहा है और छूना टैप था या स्वाइप। आपके चालू किए गए अतिरिक्त जेस्चर मोशन और प्रॉक्सिमिटी सेंसर भी इस्तेमाल करते हैं, वॉल्यूम बटन पर नज़र रख सकते हैं, और ऐप के ऊपर हैंडल, फ़्लोटिंग बटन या पैनल दिखाते हैं। Gestura आपकी स्क्रीन से कभी कुछ नहीं पढ़ता, सेव करता या भेजता।</string>
+    <string name="accessibility_description">Gestura को वे जेस्चर चलाने देता है जो आप चालू करते हैं: होम स्क्रीन, लॉक स्क्रीन या स्टेटस बार पर डबल-टैप, किनारे के हैंडल, फ़्लोटिंग बटन, पलटने या हिलाने जैसे मोशन जेस्चर, वॉल्यूम बटन दो बार दबाना और कैमरा आइलैंड। यह देखता है कि कौन सी स्क्रीन या ऐप दिख रहा है और छूना टैप था या स्वाइप, सेंसर और वॉल्यूम बटन सिर्फ़ चालू जेस्चर के लिए इस्तेमाल करता है, और आपकी स्क्रीन की कोई चीज़ कभी पढ़ता, सेव या भेजता नहीं है।</string>
     <string name="toast_enable_service">Gestura: पहले सुलभता सेटिंग में सेवा चालू करें</string>
 
     <!-- Feedback and TalkBack -->
@@ -148,4 +152,5 @@
     <string name="feedback_email_subject">Gestura में समस्या</string>
     <string name="feedback_email_body">क्या हुआ और आपको क्या उम्मीद थी?</string>
     <string name="feedback_no_email">कोई ईमेल ऐप्लिकेशन नहीं मिला. %1$s पर लिखें</string>
+    <string name="onboarding_step">चरण %1$d / %2$d</string>
 </resources>

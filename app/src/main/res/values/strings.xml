@@ -4,9 +4,13 @@
 
     <!-- Status card -->
     <string name="status_on_title">Ready</string>
-    <string name="status_on_body">Double-tap any empty spot on your home screen to lock.</string>
+    <string name="status_on_list">On: %1$s</string>
+    <plurals name="status_on_some">
+        <item quantity="one">On: %1$s and %2$d more</item>
+        <item quantity="other">On: %1$s and %2$d more</item>
+    </plurals>
     <string name="status_paused_title">Paused</string>
-    <string name="status_paused_body">Home screen, lock screen and status bar are all turned off below.</string>
+    <string name="status_paused_body">Every gesture is turned off. Open one below to turn it on.</string>
     <string name="status_off_title">Gestura is off</string>
     <string name="status_off_body">Android needs you to turn on Gestura\'s accessibility service before it can lock your screen.</string>
     <string name="status_stopped_title">Gestura stopped</string>
@@ -135,7 +139,7 @@
 
     <!-- System surfaces -->
     <string name="tile_label">Lock screen</string>
-    <string name="accessibility_description">Lets Gestura lock your screen when you double-tap your home screen, turn the display off when you double-tap the lock screen, and run any other tap action you choose. If you turn on the status-bar double-tap, Gestura also checks which app is open so it can skip excluded apps. Gestura only checks which screen or app is showing and whether a touch was a tap or a swipe. Extra gestures you turn on also use the motion and proximity sensors, can watch the volume keys, and show handles, a floating button or a panel over apps. Gestura never reads, saves or sends anything on your screen.</string>
+    <string name="accessibility_description">Lets Gestura run the gestures you turn on: double taps on the home screen, lock screen or status bar; edge handles; the floating button; motion gestures such as flip, chop or shake; pressing a volume key twice; and the camera island. It checks which screen or app is showing and whether a touch was a tap or a swipe, uses the motion sensors and volume keys only for gestures you turn on, and draws its handles, button, panel and island over apps. It never reads, saves or sends anything on your screen.</string>
     <string name="toast_enable_service">Gestura: turn on the service in Accessibility settings first</string>
 
     <!-- Feedback and TalkBack -->
@@ -150,4 +154,5 @@
     <string name="feedback_email_subject">Gestura problem report</string>
     <string name="feedback_email_body">What happened, and what did you expect?</string>
     <string name="feedback_no_email">No email app found. Write to %1$s</string>
+    <string name="onboarding_step">Step %1$d of %2$d</string>
 </resources>

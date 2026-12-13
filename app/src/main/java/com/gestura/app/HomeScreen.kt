@@ -31,6 +31,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.PauseCircle
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
@@ -64,6 +65,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -136,6 +138,7 @@ fun HomeScreen(
             StatusCard(
                 status = status,
                 anyEnabled = doubleTapOn || gesturesOn(context) > 0,
+                onNames = Feature.entries.filter { featureOn(it) }.map { stringResource(it.title) },
                 onTurnOn = { showDisclosure = true },
                 onOpenSettings = onOpenAccessibility,
             )
@@ -401,6 +404,8 @@ private data class Check(val label: Int, val done: Boolean)
 private fun StatusCard(
     status: AppStatus,
     anyEnabled: Boolean,
+    /** The names of the features that are on, in the list's order. */
+    onNames: List<String>,
     onTurnOn: () -> Unit,
     onOpenSettings: () -> Unit,
 ) {
@@ -411,12 +416,22 @@ private fun StatusCard(
     )
     val content = if (good) scheme.onPrimaryContainer else scheme.onErrorContainer
 
-    data class Look(val icon: ImageVector, val title: Int, val body: Int)
+    data class Look(val icon: ImageVector, val title: Int, val body: String)
     val look = when {
-        !status.serviceOn -> Look(Icons.Filled.Warning, R.string.status_off_title, R.string.status_off_body)
-        status.serviceStopped -> Look(Icons.Filled.Refresh, R.string.status_stopped_title, R.string.status_stopped_body)
-        !anyEnabled -> Look(Icons.Filled.Lock, R.string.status_paused_title, R.string.status_paused_body)
-        else -> Look(Icons.Filled.CheckCircle, R.string.status_on_title, R.string.status_on_body)
+        !status.serviceOn -> Look(Icons.Filled.Warning, R.string.status_off_title, stringResource(R.string.status_off_body))
+        status.serviceStopped -> Look(Icons.Filled.Refresh, R.string.status_stopped_title, stringResource(R.string.status_stopped_body))
+        !anyEnabled -> Look(Icons.Filled.PauseCircle, R.string.status_paused_title, stringResource(R.string.status_paused_body))
+        else -> {
+            // What's on, by name, so the card says what Gestura is doing for you right now.
+            val summary = statusSummary(onNames)
+            val names = summary.shown.joinToString(", ")
+            val body = if (summary.more > 0) {
+                pluralStringResource(R.plurals.status_on_some, summary.more, names, summary.more)
+            } else {
+                stringResource(R.string.status_on_list, names)
+            }
+            Look(Icons.Filled.CheckCircle, R.string.status_on_title, body)
+        }
     }
 
     Card(
@@ -445,7 +460,7 @@ private fun StatusCard(
                 modifier = Modifier.semantics { heading() },
             )
             Spacer(Modifier.height(6.dp))
-            Text(stringResource(look.body), style = MaterialTheme.typography.bodyLarge)
+            Text(look.body, style = MaterialTheme.typography.bodyLarge)
 
             if (!good) {
                 Spacer(Modifier.height(20.dp))
@@ -620,7 +635,7 @@ internal fun SwitchRow(
 }
 
 @Composable
-internal fun PickerRow(title: String, value: String, hint: String? = null, onClick: () -> Unit) {
+internal fun PickerRow(title: String, value: String, hint: String? = null, enabled: Boolean = true, onClick: () -> Unit) {
     ListItem(
         content = { Text(title) },
         supportingContent = {
@@ -636,7 +651,9 @@ internal fun PickerRow(title: String, value: String, hint: String? = null, onCli
             }
         },
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-        modifier = Modifier.clickable(role = Role.Button, onClick = onClick),
+        modifier = Modifier
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .alpha(if (enabled) 1f else 0.38f),
     )
 }
 

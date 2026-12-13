@@ -286,4 +286,6 @@
     <string name="island_test_sub">Affiche un exemple d\'alerte dans l\'île</string>
     <string name="island_test_go">Envoyer</string>
     <string name="island_test_alert">Bonjour de Gestura</string>
+    <string name="bubble_label_action">Bouton Gestura : %1$s</string>
+    <string name="bubble_double_action">Action du double appui : %1$s</string>
 </resources>

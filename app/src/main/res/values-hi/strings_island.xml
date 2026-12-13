@@ -79,4 +79,9 @@
     <string name="island_stream_cast">कास्ट</string>
     <string name="island_stream_ring">रिंग</string>
     <string name="island_stream_alarm">अलार्म</string>
+    <plurals name="island_peek_apps_count">
+        <item quantity="one">%d ऐप</item>
+        <item quantity="other">%d ऐप</item>
+    </plurals>
+    <string name="island_peek_apps_needs">पहले नोटिफ़िकेशन ऐक्सेस और पीक चालू करें</string>
 </resources>
