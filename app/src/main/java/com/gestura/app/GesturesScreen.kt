@@ -108,6 +108,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.core.graphics.drawable.toBitmap
 import com.gestura.app.island.IslandFitPreview
 import com.gestura.app.island.IslandListener
@@ -420,9 +421,10 @@ private fun slotsOf(feature: Feature): List<Slot> = when (feature) {
 
 @Composable
 private fun TryItCard(feature: Feature, serviceOn: Boolean) {
-    DisposableEffect(feature) {
+    // Only while the page is on screen: after Home or the screen going off, the gesture works again.
+    LifecycleResumeEffect(feature) {
         GestureLab.startTesting(feature)
-        onDispose { GestureLab.stopTesting(feature) }
+        onPauseOrDispose { GestureLab.stopTesting(feature) }
     }
     var hitAt by remember { mutableLongStateOf(0L) }
     var strength by remember { mutableFloatStateOf(-1f) }

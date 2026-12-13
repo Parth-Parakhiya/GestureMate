@@ -339,6 +339,16 @@ upright; sleep 3
 Z2=$(A shell settings get global zen_mode | tr -d '\r')
 [[ "$Z1" != 0 && "$Z2" = 0 ]] && r=ok || r=no
 result "flip face down turns on Do Not Disturb, face up turns it off" $r "zen $Z1 then $Z2"
+# The flip page's live tester takes flips only while the page is on screen: after Home, a flip
+# silences the phone again.
+A shell am start -n com.gestura.app/.MainActivity --es com.gestura.app.FEATURE FLIP >/dev/null; sleep 2
+home; dnd_off
+facedown; sleep 4
+Z1=$(A shell settings get global zen_mode | tr -d '\r')
+upright; sleep 3
+[[ "$Z1" != 0 ]] && r=ok || r=no
+result "leaving the tester with Home gives flip back" $r "zen $Z1"
+dnd_off
 off flip_on
 
 # ---- put away to lock --------------------------------------------------------------
