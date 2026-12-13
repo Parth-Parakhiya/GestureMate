@@ -154,7 +154,6 @@
     <string name="wave_media_only_sub">オフにすると、画面がオンのときはいつでも使えます。バッテリーの消費が少し増えます。</string>
     <string name="volume_up">音量アップを長押し</string>
     <string name="volume_down">音量ダウンを長押し</string>
-    <string name="volume_hold">長押しの時間</string>
     <string name="volume_note">通話中、カメラアプリ、画面オフのときは、音量ボタンは通常どおり動作します。</string>
     <string name="edge_sides">ハンドル</string>
     <string name="edge_left">左端</string>

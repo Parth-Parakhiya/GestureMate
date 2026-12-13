@@ -156,7 +156,6 @@
     <string name="wave_media_only_sub">Desative para acenar sempre que a tela estiver ligada. Usa um pouco mais de bateria.</string>
     <string name="volume_up">Segurar aumentar volume</string>
     <string name="volume_down">Segurar diminuir volume</string>
-    <string name="volume_hold">Segurar por</string>
     <string name="volume_note">Os botões de volume funcionam normalmente durante chamadas, em apps de câmera e com a tela desligada.</string>
     <string name="edge_sides">Alças</string>
     <string name="edge_left">Borda esquerda</string>

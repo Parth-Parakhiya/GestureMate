@@ -155,7 +155,6 @@
     <string name="wave_media_only_sub">स्क्रीन चालू रहने पर हमेशा इस्तेमाल करने के लिए बंद करें। थोड़ी ज़्यादा बैटरी खर्च होती है।</string>
     <string name="volume_up">वॉल्यूम बढ़ाएं दबाए रखें</string>
     <string name="volume_down">वॉल्यूम घटाएं दबाए रखें</string>
-    <string name="volume_hold">इतनी देर दबाए रखें</string>
     <string name="volume_note">कॉल के दौरान, कैमरा ऐप में और स्क्रीन बंद होने पर वॉल्यूम बटन सामान्य रूप से काम करते हैं।</string>
     <string name="edge_sides">हैंडल</string>
     <string name="edge_left">बायां किनारा</string>

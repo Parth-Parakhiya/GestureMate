@@ -6,22 +6,20 @@ import android.media.VolumeProvider
 import android.media.session.MediaController.PlaybackInfo
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.view.KeyEvent
 import kotlin.math.roundToInt
 
-/** Who handles a volume key press. */
+/** Who handles a volume key press that isn't part of a double press. */
 enum class VolumeRoute {
     /** Android, untouched: calls, ringing, camera shutters, screen off. */
     PASS,
-    /** Held back to time a hold; a short press is replayed. */
-    HOLD,
     /** Media volume changes without Android's panel; the island shows the level. */
     ISLAND,
 }
 
-fun volumeRoute(allowed: Boolean, normalMode: Boolean, holdSet: Boolean, island: Boolean): VolumeRoute = when {
+fun volumeRoute(allowed: Boolean, normalMode: Boolean, island: Boolean): VolumeRoute = when {
     !allowed || !normalMode -> VolumeRoute.PASS
-    holdSet -> VolumeRoute.HOLD
     island -> VolumeRoute.ISLAND
     else -> VolumeRoute.PASS
 }
@@ -51,14 +49,13 @@ fun steppedIndex(index: Int, min: Int, max: Int, up: Boolean): Int = (index + if
 class RemoteVolume(val current: Int, val max: Int, val adjust: (direction: Int) -> Unit, val set: (index: Int) -> Unit)
 
 /**
- * Press and hold a volume key for an action (Samsung, Motorola and OnePlus
- * side-key shortcuts). To tell a hold from a press, Gestura has to hold back the
- * key press; a short press is then replayed as a normal volume change with
- * Android's own volume panel, so it looks and feels the same.
+ * Press a volume key twice for an action. The first press changes the volume as usual, and
+ * holding a key is Android's fast volume, untouched. A quick second press is held back for a
+ * moment: if no third press follows, the first press's step is undone and the action runs;
+ * three or more quick presses are all volume (see [DoublePress]).
  *
- * Keys are left alone (never held back) during calls and ringing, in camera
- * apps (where they take photos), when no hold action is set for that key, and
- * on the lock screen if the user turned that off.
+ * Keys are left alone during calls and ringing, in camera apps (where they take photos), when no
+ * action is set for that key, and on the lock screen if the user turned that off.
  *
  * With "Volume in the island", presses change media volume without Android's panel and the
  * island shows the level instead ([islandReady] says whether the island can show it right now).
@@ -66,17 +63,27 @@ class RemoteVolume(val current: Int, val max: Int, val adjust: (direction: Int) 
 class VolumeKeys(
     private val context: Context,
     private val shouldHandle: () -> Boolean,
-    private val onHold: (Slot) -> Unit,
+    private val onDouble: (Slot) -> Unit,
     private val islandReady: () -> Boolean,
     private val stepInIsland: (up: Boolean) -> Unit,
+    /** Shows the island's level again after a double press put the volume back. */
+    private val refreshLevel: () -> Unit,
 ) {
     private val audio = context.getSystemService(AudioManager::class.java)
     private val handler = Handler(Looper.getMainLooper())
-    private var held: Int? = null
-    /** The key stepping the volume in the island. */
+    private val press = DoublePress(WINDOW_MS)
+    /** Keys whose DOWN was consumed: their UP is consumed too, and only theirs. */
+    private val consumed = mutableSetOf<Int>()
+    /** Keys down right now. */
+    private val down = mutableSetOf<Int>()
+    /** The key stepping the volume here (consumed keys get no repeats from Android). */
     private var stepping: Int? = null
+    /** The levels before a run's first press, to put back if the run is a double press. */
+    private var before: Map<Int, Int> = emptyMap()
+    private var firstInIsland = false
+    private var pending: Int? = null
 
-    // A consumed key gets no repeats from Android, so holding it ramps the volume from here.
+    // Holding a consumed key ramps the volume from here.
     private val ramp = object : Runnable {
         override fun run() {
             val key = stepping ?: return
@@ -84,20 +91,32 @@ class VolumeKeys(
             handler.postDelayed(this, RAMP_EVERY_MS)
         }
     }
-    private var fired = false
 
-    private val hold = Runnable {
-        val key = held ?: return@Runnable
-        fired = true
-        onHold(slotFor(key))
+    private val settle = Runnable {
+        val key = pending ?: return@Runnable
+        pending = null
+        val stillDown = key in down
+        if (press.settle(SystemClock.uptimeMillis(), stillDown)) {
+            // Exactly two presses: undo the first one's step, then the action.
+            streamsToRestore(before, levels()).forEach { (stream, level) ->
+                runCatching { audio.setStreamVolume(stream, level, 0) }
+            }
+            if (firstInIsland) refreshLevel()
+            onDouble(slotFor(key))
+        } else if (stillDown) {
+            // The second press is being held: it's volume after all, ramping like a held key.
+            startStepping(key, RAMP_EVERY_MS)
+        }
     }
 
     /** Should key events be filtered at all? (Asked when settings change.) */
-    fun wanted(): Boolean = holdSet(KeyEvent.KEYCODE_VOLUME_UP) || holdSet(KeyEvent.KEYCODE_VOLUME_DOWN) ||
+    fun wanted(): Boolean = doubleSet(KeyEvent.KEYCODE_VOLUME_UP) || doubleSet(KeyEvent.KEYCODE_VOLUME_DOWN) ||
         (GesturePrefs.on(context, GesturePrefs.ISLAND_ON) && GesturePrefs.on(context, GesturePrefs.ISLAND_VOLUME))
 
-    private fun holdSet(key: Int) =
+    private fun doubleSet(key: Int) =
         GesturePrefs.on(context, GesturePrefs.VOLUME_ON) && !GesturePrefs.action(context, slotFor(key)).isNone
+
+    private fun levels(): Map<Int, Int> = STREAMS.mapNotNull { s -> runCatching { s to audio.getStreamVolume(s) }.getOrNull() }.toMap()
 
     /**
      * One volume step for [key]: in the island while it can show the level, else (a card opened
@@ -118,8 +137,16 @@ class VolumeKeys(
         }
     }
 
+    /** One step now, then more every [RAMP_EVERY_MS] while [key] stays down, after [after] ms. */
+    private fun startStepping(key: Int, after: Long) {
+        handler.removeCallbacks(ramp)
+        stepping = key
+        step(key)
+        handler.postDelayed(ramp, after)
+    }
+
     private fun slotFor(key: Int) =
-        if (key == KeyEvent.KEYCODE_VOLUME_UP) GesturePrefs.VOLUME_UP_HOLD else GesturePrefs.VOLUME_DOWN_HOLD
+        if (key == KeyEvent.KEYCODE_VOLUME_UP) GesturePrefs.VOLUME_UP_DOUBLE else GesturePrefs.VOLUME_DOWN_DOUBLE
 
     /** Returns true if the event was consumed. */
     fun onKeyEvent(event: KeyEvent): Boolean {
@@ -127,64 +154,79 @@ class VolumeKeys(
         if (key != KeyEvent.KEYCODE_VOLUME_UP && key != KeyEvent.KEYCODE_VOLUME_DOWN) return false
         when (event.action) {
             KeyEvent.ACTION_DOWN -> {
-                if (held != null) return held == key // repeats of the key we're timing
-                if (stepping != null) return true // our own ramp steps while it's held
-                if (event.repeatCount > 0) return false
-                val route = volumeRoute(
-                    allowed = shouldHandle(),
-                    normalMode = audio.mode == AudioManager.MODE_NORMAL,
-                    holdSet = holdSet(key),
-                    island = islandReady(),
-                )
-                when (route) {
-                    VolumeRoute.PASS -> return false
-                    VolumeRoute.ISLAND -> {
-                        stepping = key
-                        step(key)
-                        handler.postDelayed(ramp, RAMP_AFTER_MS)
-                        return true
-                    }
-                    VolumeRoute.HOLD -> Unit
+                if (event.repeatCount > 0) return key in consumed
+                down += key
+                val allowed = shouldHandle()
+                val normal = audio.mode == AudioManager.MODE_NORMAL
+                val route = volumeRoute(allowed, normal, islandReady())
+                if (!allowed || !normal || !doubleSet(key)) {
+                    cancelRun()
+                    if (route == VolumeRoute.PASS) return false
+                    consumed += key
+                    startStepping(key, RAMP_AFTER_MS)
+                    return true
                 }
-                held = key
-                fired = false
-                handler.postDelayed(hold, GesturePrefs.int(context, GesturePrefs.VOLUME_HOLD_MS).toLong())
+                when (press.down(key, SystemClock.uptimeMillis())) {
+                    PressMeaning.FIRST -> {
+                        handler.removeCallbacks(settle)
+                        pending = null
+                        before = levels()
+                        firstInIsland = route == VolumeRoute.ISLAND
+                        // Without the island, Android steps (and ramps a held key) natively.
+                        if (!firstInIsland) return false
+                        consumed += key
+                        startStepping(key, RAMP_AFTER_MS)
+                    }
+                    PressMeaning.HOLD_BACK -> {
+                        consumed += key
+                        pending = key
+                        handler.postDelayed(settle, WINDOW_MS)
+                    }
+                    PressMeaning.CATCH_UP -> {
+                        handler.removeCallbacks(settle)
+                        pending = null
+                        consumed += key
+                        step(key) // the press held back
+                        startStepping(key, RAMP_AFTER_MS)
+                    }
+                    PressMeaning.VOLUME -> {
+                        if (route == VolumeRoute.PASS) return false
+                        consumed += key
+                        startStepping(key, RAMP_AFTER_MS)
+                    }
+                }
                 return true
             }
             KeyEvent.ACTION_UP -> {
-                if (stepping != null) {
-                    if (stepping == key) {
-                        stepping = null
-                        handler.removeCallbacks(ramp)
-                    }
-                    return true
+                down -= key
+                if (stepping == key) {
+                    stepping = null
+                    handler.removeCallbacks(ramp)
                 }
-                if (held != key) return false
-                handler.removeCallbacks(hold)
-                held = null
-                if (!fired && islandReady()) {
-                    stepInIsland(key == KeyEvent.KEYCODE_VOLUME_UP)
-                } else if (!fired) {
-                    // A normal press: change the volume exactly as Android would.
-                    audio.adjustSuggestedStreamVolume(
-                        if (key == KeyEvent.KEYCODE_VOLUME_UP) AudioManager.ADJUST_RAISE else AudioManager.ADJUST_LOWER,
-                        AudioManager.USE_DEFAULT_STREAM_TYPE,
-                        AudioManager.FLAG_SHOW_UI or AudioManager.FLAG_PLAY_SOUND,
-                    )
-                }
-                return true
+                return consumed.remove(key)
             }
         }
         return false
     }
 
+    /** Forget any run in progress: the next press starts afresh. */
+    private fun cancelRun() {
+        handler.removeCallbacks(settle)
+        pending = null
+        press.reset()
+    }
+
     fun cancel() {
-        handler.removeCallbacks(hold)
-        held = null
+        cancelRun()
         stepping = null
         handler.removeCallbacks(ramp)
+        down.clear()
     }
 }
 
+/** How long after a second press a third may come and make the run volume. */
+private const val WINDOW_MS = 300L
 private const val RAMP_AFTER_MS = 400L
 private const val RAMP_EVERY_MS = 80L
+/** The streams a volume key can move outside calls. */
+private val STREAMS = listOf(AudioManager.STREAM_MUSIC, AudioManager.STREAM_RING, AudioManager.STREAM_NOTIFICATION)

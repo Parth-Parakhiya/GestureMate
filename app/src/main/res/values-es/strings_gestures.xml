@@ -156,7 +156,6 @@
     <string name="wave_media_only_sub">Desactívalo para usarlo siempre que la pantalla esté encendida. Gasta un poco más de batería.</string>
     <string name="volume_up">Mantener subir volumen</string>
     <string name="volume_down">Mantener bajar volumen</string>
-    <string name="volume_hold">Mantener durante</string>
     <string name="volume_note">Los botones de volumen funcionan como siempre durante llamadas, en apps de cámara y con la pantalla apagada.</string>
     <string name="edge_sides">Asas</string>
     <string name="edge_left">Borde izquierdo</string>

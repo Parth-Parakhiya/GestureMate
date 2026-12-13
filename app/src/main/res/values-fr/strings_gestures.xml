@@ -156,7 +156,6 @@
     <string name="wave_media_only_sub">Désactivez pour l\'utiliser dès que l\'écran est allumé. Consomme un peu plus de batterie.</string>
     <string name="volume_up">Maintenir volume haut</string>
     <string name="volume_down">Maintenir volume bas</string>
-    <string name="volume_hold">Maintenir pendant</string>
     <string name="volume_note">Les boutons de volume gardent leur rôle habituel pendant les appels, dans les apps photo et écran éteint.</string>
     <string name="edge_sides">Poignées</string>
     <string name="edge_left">Bord gauche</string>

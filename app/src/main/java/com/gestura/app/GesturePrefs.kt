@@ -71,7 +71,6 @@ object GesturePrefs {
 
     const val WAVE_MEDIA_ONLY = "wave_media_only"
 
-    const val VOLUME_HOLD_MS = "volume_hold_ms"
     const val VOLUME_LOCK_SCREEN = "volume_lock_screen"
 
     const val EDGE_LEFT = "edge_left_on"
@@ -170,8 +169,9 @@ object GesturePrefs {
     val WAVE = Slot("wave_action", ActionChoice.of(TapAction.PLAY_PAUSE))
     val WAVE_TWICE = Slot("wave_twice_action", ActionChoice.of(TapAction.NEXT_TRACK))
     val COVER_HOLD = Slot("cover_hold_action", ActionChoice.NONE)
-    val VOLUME_UP_HOLD = Slot("volume_up_hold_action", ActionChoice.of(TapAction.FLASHLIGHT))
-    val VOLUME_DOWN_HOLD = Slot("volume_down_hold_action", ActionChoice.NONE)
+    // Pressing twice took over from holding; the stored keys stay, so each choice carries over.
+    val VOLUME_UP_DOUBLE = Slot("volume_up_hold_action", ActionChoice.of(TapAction.FLASHLIGHT))
+    val VOLUME_DOWN_DOUBLE = Slot("volume_down_hold_action", ActionChoice.NONE)
     val BUBBLE_TAP = Slot("bubble_tap_action", ActionChoice.of(TapAction.SHORTCUTS_PANEL))
     val BUBBLE_DOUBLE = Slot("bubble_double_action", ActionChoice.of(TapAction.LOCK))
     val BUBBLE_LONG = Slot("bubble_long_action", ActionChoice.NONE)
@@ -203,7 +203,6 @@ object GesturePrefs {
     const val DEFAULT_SENS = 50
     const val DEFAULT_FLIP_HOLD_MS = 1500
     const val DEFAULT_PUT_AWAY_DELAY_MS = 2000
-    const val DEFAULT_VOLUME_HOLD_MS = 500
     const val DEFAULT_EDGE_POSITION = 400
     const val DEFAULT_EDGE_LENGTH_DP = 160
     const val DEFAULT_EDGE_WIDTH_DP = 16
@@ -256,7 +255,6 @@ object GesturePrefs {
         CHOP_SENS, TWIST_SENS, BACK_TAP_SENS, SHAKE_SENS -> DEFAULT_SENS
         FLIP_HOLD_MS -> DEFAULT_FLIP_HOLD_MS
         PUT_AWAY_DELAY_MS -> DEFAULT_PUT_AWAY_DELAY_MS
-        VOLUME_HOLD_MS -> DEFAULT_VOLUME_HOLD_MS
         edgePosition(Side.LEFT), edgePosition(Side.RIGHT) -> DEFAULT_EDGE_POSITION
         edgeLength(Side.LEFT), edgeLength(Side.RIGHT) -> DEFAULT_EDGE_LENGTH_DP
         EDGE_WIDTH_DP -> DEFAULT_EDGE_WIDTH_DP

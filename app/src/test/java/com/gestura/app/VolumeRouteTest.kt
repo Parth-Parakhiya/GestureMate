@@ -7,20 +7,14 @@ class VolumeRouteTest {
 
     @Test
     fun callsCamerasAndScreenOffKeepAndroidsBehaviour() {
-        assertEquals(VolumeRoute.PASS, volumeRoute(allowed = false, normalMode = true, holdSet = true, island = true))
-        assertEquals(VolumeRoute.PASS, volumeRoute(allowed = true, normalMode = false, holdSet = true, island = true))
+        assertEquals(VolumeRoute.PASS, volumeRoute(allowed = false, normalMode = true, island = true))
+        assertEquals(VolumeRoute.PASS, volumeRoute(allowed = true, normalMode = false, island = true))
     }
 
     @Test
-    fun holdActionWinsSoAShortPressCanBeReplayed() {
-        assertEquals(VolumeRoute.HOLD, volumeRoute(allowed = true, normalMode = true, holdSet = true, island = true))
-        assertEquals(VolumeRoute.HOLD, volumeRoute(allowed = true, normalMode = true, holdSet = true, island = false))
-    }
-
-    @Test
-    fun islandTakesPlainPresses() {
-        assertEquals(VolumeRoute.ISLAND, volumeRoute(allowed = true, normalMode = true, holdSet = false, island = true))
-        assertEquals(VolumeRoute.PASS, volumeRoute(allowed = true, normalMode = true, holdSet = false, island = false))
+    fun islandTakesPresses() {
+        assertEquals(VolumeRoute.ISLAND, volumeRoute(allowed = true, normalMode = true, island = true))
+        assertEquals(VolumeRoute.PASS, volumeRoute(allowed = true, normalMode = true, island = false))
     }
 
     @Test

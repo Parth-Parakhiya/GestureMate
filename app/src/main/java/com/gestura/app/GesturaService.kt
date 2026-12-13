@@ -191,9 +191,10 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
         volume = VolumeKeys(
             this,
             ::volumeKeysApply,
-            onHold = { slot -> runGesture(GesturePrefs.action(this, slot)) },
+            onDouble = { slot -> runGesture(GesturePrefs.action(this, slot)) },
             islandReady = { island?.volumeReady() == true },
             stepInIsland = { up -> island?.volumeStep(up) },
+            refreshLevel = { if (island?.volumeReady() == true) island?.showVolume() },
         )
 
         Prefs.of(this).registerOnSharedPreferenceChangeListener(this)

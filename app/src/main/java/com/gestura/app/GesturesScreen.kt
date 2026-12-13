@@ -174,7 +174,7 @@ private fun Feature.primarySlot(): Slot? = when (this) {
     Feature.BACK_TAP -> GesturePrefs.BACK_TAP_DOUBLE
     Feature.SHAKE -> GesturePrefs.SHAKE
     Feature.WAVE -> GesturePrefs.WAVE
-    Feature.VOLUME -> GesturePrefs.VOLUME_UP_HOLD
+    Feature.VOLUME -> GesturePrefs.VOLUME_UP_DOUBLE
     Feature.BUBBLE -> GesturePrefs.BUBBLE_TAP
     else -> null
 }
@@ -410,7 +410,7 @@ private fun slotsOf(feature: Feature): List<Slot> = when (feature) {
     Feature.BACK_TAP -> listOf(GesturePrefs.BACK_TAP_DOUBLE, GesturePrefs.BACK_TAP_TRIPLE)
     Feature.SHAKE -> listOf(GesturePrefs.SHAKE)
     Feature.WAVE -> listOf(GesturePrefs.WAVE, GesturePrefs.WAVE_TWICE, GesturePrefs.COVER_HOLD)
-    Feature.VOLUME -> listOf(GesturePrefs.VOLUME_UP_HOLD, GesturePrefs.VOLUME_DOWN_HOLD)
+    Feature.VOLUME -> listOf(GesturePrefs.VOLUME_UP_DOUBLE, GesturePrefs.VOLUME_DOWN_DOUBLE)
     Feature.BUBBLE -> listOf(GesturePrefs.BUBBLE_TAP, GesturePrefs.BUBBLE_DOUBLE, GesturePrefs.BUBBLE_LONG)
     Feature.EDGE -> Side.entries.flatMap { side -> EdgeMove.entries.map { GesturePrefs.edge(side, it) } }
     else -> emptyList()
@@ -778,14 +778,10 @@ private fun WaveOptions() {
 @Composable
 private fun VolumeOptions() {
     Section(stringResource(R.string.g_action)) {
-        SlotRow(stringResource(R.string.volume_up), GesturePrefs.VOLUME_UP_HOLD)
-        SlotRow(stringResource(R.string.volume_down), GesturePrefs.VOLUME_DOWN_HOLD)
+        SlotRow(stringResource(R.string.volume_up), GesturePrefs.VOLUME_UP_DOUBLE)
+        SlotRow(stringResource(R.string.volume_down), GesturePrefs.VOLUME_DOWN_DOUBLE)
     }
     Section(stringResource(R.string.g_options)) {
-        PrefSlider(
-            stringResource(R.string.volume_hold), GesturePrefs.VOLUME_HOLD_MS, 300..1000, 50,
-            valueText = { secondsText(it) },
-        )
         PrefSwitch(stringResource(R.string.g_lock_screen), stringResource(R.string.g_lock_screen_sub), GesturePrefs.VOLUME_LOCK_SCREEN)
         NoteText(stringResource(R.string.volume_note))
     }

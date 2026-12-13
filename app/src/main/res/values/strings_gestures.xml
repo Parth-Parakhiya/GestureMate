@@ -178,7 +178,6 @@
     <!-- Volume keys -->
     <string name="volume_up">Hold volume up</string>
     <string name="volume_down">Hold volume down</string>
-    <string name="volume_hold">Hold for</string>
     <string name="volume_note">Volume keys keep their usual jobs during calls and in camera apps, and while the screen is off.</string>
 
     <!-- Edge -->

@@ -155,7 +155,6 @@
     <string name="wave_media_only_sub">Ausschalten, um immer bei eingeschaltetem Display zu winken. Braucht etwas mehr Akku.</string>
     <string name="volume_up">Lauter halten</string>
     <string name="volume_down">Leiser halten</string>
-    <string name="volume_hold">Halten für</string>
     <string name="volume_note">Während Anrufen, in Kamera-Apps und bei ausgeschaltetem Display funktionieren die Lautstärketasten wie gewohnt.</string>
     <string name="edge_sides">Griffe</string>
     <string name="edge_left">Linker Rand</string>
