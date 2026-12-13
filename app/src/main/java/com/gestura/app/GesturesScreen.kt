@@ -11,7 +11,6 @@ import android.hardware.SensorManager
 import android.os.Build
 import android.provider.Settings
 import android.view.WindowManager
-import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.animateColorAsState
@@ -253,7 +252,6 @@ private fun BackButton(onBack: () -> Unit) {
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun GestureScreen(feature: Feature, status: AppStatus, onOpenExclusions: () -> Unit, onBack: () -> Unit) {
-    BackHandler(onBack = onBack)
     val context = LocalContext.current
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val title = stringResource(feature.title)

@@ -638,13 +638,14 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
         openSettings(Feature.EDGE)
     }
 
-    /** Opens Gestura's settings on [feature]'s page (the panel's Edit button). */
     /** The island page's "Send a test alert". */
     fun islandTest() {
         island?.post(IslandAlert("test", IslandContent(Icons.Rounded.WavingHand, getString(R.string.island_test_alert)), 3000))
     }
 
+    /** Opens Gestura's settings on [feature]'s page (the panel's Edit button). */
     fun openSettings(feature: Feature) {
+        PageRequest.ask(feature)
         runCatching { startActivity(MainActivity.intentFor(this, feature)) }
     }
 

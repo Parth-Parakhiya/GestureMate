@@ -1,0 +1,76 @@
+package com.gestura.app
+
+/** A page of the settings app. Home is always the bottom of the stack. */
+sealed interface Page {
+    data object Home : Page
+    data class Gesture(val feature: Feature) : Page
+    data object Exclusions : Page
+}
+
+fun Page.encode(): String = when (this) {
+    Page.Home -> "Home"
+    is Page.Gesture -> "Gesture:${feature.name}"
+    Page.Exclusions -> "Exclusions"
+}
+
+/** The page a token names, or null for anything unknown (an older or newer build's token). */
+fun decodePage(s: String): Page? {
+    val name = s.substringBefore(':')
+    val arg = s.substringAfter(':', "")
+    return when (name) {
+        "Home" -> Page.Home
+        "Gesture" -> Feature.entries.firstOrNull { it.name == arg }?.let { Page.Gesture(it) }
+        "Exclusions" -> Page.Exclusions
+        else -> null
+    }
+}
+
+/**
+ * The pages the user went through, Home first; Back pops one. Saved across rotation and process
+ * death as one string.
+ */
+class BackStack(pages: List<Page> = listOf(Page.Home)) {
+    private val list = pages.toMutableList().apply {
+        if (firstOrNull() != Page.Home) add(0, Page.Home)
+    }
+
+    val pages: List<Page> get() = list
+    val top: Page get() = list.last()
+    val depth: Int get() = list.size
+
+    fun push(p: Page) {
+        list += p
+    }
+
+    /** False at Home, which stays. */
+    fun pop(): Boolean {
+        if (list.size <= 1) return false
+        list.removeAt(list.lastIndex)
+        return true
+    }
+
+    fun copy(): BackStack = BackStack(list)
+
+    fun encode(): String = list.joinToString("|") { it.encode() }
+
+    companion object {
+        fun decode(s: String?): BackStack =
+            BackStack(s?.split('|')?.mapNotNull { decodePage(it) }.orEmpty())
+    }
+}
+
+/**
+ * A page the service asked Gestura to open (the panel's Edit button). Handed over in memory as well
+ * as in the intent: when Android brings Gestura's task back from a saved state it can drop the new
+ * intent altogether, and the old page would show. MainActivity takes it whenever it comes to the
+ * front. The service and the settings screen share one process, so memory is enough.
+ */
+object PageRequest {
+    @Volatile private var pending: Feature? = null
+
+    fun ask(feature: Feature) {
+        pending = feature
+    }
+
+    fun take(): Feature? = synchronized(this) { pending.also { pending = null } }
+}

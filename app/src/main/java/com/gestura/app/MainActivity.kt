@@ -12,6 +12,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.util.Log
 import android.provider.Settings
 import android.view.accessibility.AccessibilityManager
 import android.widget.Toast
@@ -19,11 +20,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.togetherWith
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -35,8 +32,8 @@ import com.google.android.play.core.review.ReviewManagerFactory
 private const val REVIEW_AFTER_SUCCESSES = 20
 private const val ISSUES_URL = "https://github.com/Parth-Parakhiya/TapNap/issues/new"
 private const val SUPPORT_EMAIL = "parthparakhiya.dev@gmail.com"
-private const val KEY_SCREEN = "screen"
-private const val KEY_FEATURE = "feature"
+private const val KEY_STACK = "stack"
+private const val KEY_ONBOARDING = "onboarding"
 private const val EXTRA_FEATURE = "com.gestura.app.FEATURE"
 
 /** Everything the screen needs to know about the outside world, refreshed on resume. */
@@ -60,13 +57,18 @@ data class AppStatus(
 
 class MainActivity : ComponentActivity() {
 
-    /** [depth] orders screens for the slide direction: deeper screens come in from the right. */
-    private enum class Screen(val depth: Int) { ONBOARDING(0), MAIN(0), GESTURE(1), EXCLUSIONS(2) }
-
     private var status by mutableStateOf(AppStatus())
-    private var screen by mutableStateOf(Screen.MAIN)
-    private var exclusionsFrom = Screen.MAIN
-    private var feature by mutableStateOf(Feature.CHOP)
+    private var onboarding by mutableStateOf(false)
+    /** The pages the user went through; a new copy on every change so Compose sees it. */
+    private var stack by mutableStateOf(BackStack())
+
+    private fun open(page: Page) {
+        stack = stack.copy().also { it.push(page) }
+    }
+
+    private fun back() {
+        if (stack.depth > 1) stack = stack.copy().also { it.pop() }
+    }
 
     private val notificationPermission =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
@@ -78,14 +80,9 @@ class MainActivity : ComponentActivity() {
 
         val serviceOn = AccessibilityStatus.isGesturaEnabled(this)
         if (serviceOn && !Prefs.onboarded(this)) markOnboarded() // existing users skip the intro
-        // Keep the current screen across rotation and theme changes.
-        val saved = savedInstanceState?.getString(KEY_SCREEN)?.let { name ->
-            Screen.entries.firstOrNull { it.name == name }
-        }
-        screen = saved ?: if (Prefs.onboarded(this)) Screen.MAIN else Screen.ONBOARDING
-        savedInstanceState?.getString(KEY_FEATURE)?.let { name ->
-            Feature.entries.firstOrNull { it.name == name }?.let { feature = it }
-        }
+        // Keep the current page, and the way back, across rotation, theme changes and process death.
+        onboarding = savedInstanceState?.getBoolean(KEY_ONBOARDING) ?: !Prefs.onboarded(this)
+        stack = BackStack.decode(savedInstanceState?.getString(KEY_STACK))
         if (savedInstanceState == null) openFeatureFrom(intent)
 
         setContent {
@@ -93,74 +90,58 @@ class MainActivity : ComponentActivity() {
                 val openAccessibility = {
                     startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
                 }
-                // Held here, outside the screen switch, so going back to the list
+                // Held here, outside the page switch, so going back to the list
                 // lands where you left it.
                 val homeScroll = rememberScrollState()
                 @OptIn(ExperimentalMaterial3Api::class)
                 val homeBar = rememberTopAppBarState()
-                AnimatedContent(
-                    targetState = screen to feature,
-                    transitionSpec = {
-                        // The new page pushes the old one aside (forward goes left). No fading:
-                        // a fade-through leaves the screen blank for a moment, which flashes.
-                        val forward = targetState.first.depth > initialState.first.depth
-                        val dir = if (forward) 1 else -1
-                        slideInHorizontally(tween(280)) { dir * it }
-                            .togetherWith(slideOutHorizontally(tween(280)) { -dir * it })
-                    },
-                    label = "screen",
-                ) { (shown, shownFeature) ->
-                when (shown) {
-                    Screen.ONBOARDING -> OnboardingScreen(
+                val pageContent: @Composable (Page) -> Unit = { page ->
+                    when (page) {
+                        Page.Home -> HomeScreen(
+                            scroll = homeScroll,
+                            appBar = homeBar,
+                            status = status,
+                            onOpenAccessibility = openAccessibility,
+                            onAddTile = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                                { addTile() }
+                            } else {
+                                null
+                            },
+                            onLockNow = { GesturaService.lockOrPrompt(this@MainActivity) },
+                            onRemindChanged = { on ->
+                                if (on) askForNotifications() else Watchdog.check(this@MainActivity) // clears it
+                            },
+                            onDismissChecks = {
+                                QuickChecks.dismiss(this@MainActivity)
+                                refreshStatus()
+                            },
+                            onOpenExclusions = { open(Page.Exclusions) },
+                            onOpenFeature = { open(Page.Gesture(it)) },
+                            onReportByEmail = { reportByEmail() },
+                            onReportOnGitHub = { reportOnGitHub() },
+                        )
+                        Page.Exclusions -> ExclusionsScreen(onBack = { back() })
+                        is Page.Gesture -> GestureScreen(
+                            feature = page.feature,
+                            status = status,
+                            onOpenExclusions = { open(Page.Exclusions) },
+                            onBack = { back() },
+                        )
+                    }
+                }
+                if (onboarding) {
+                    OnboardingScreen(
                         serviceOn = status.serviceOn,
                         onOpenAccessibility = openAccessibility,
                         onFinish = { completed ->
                             markOnboarded()
-                            screen = Screen.MAIN
+                            onboarding = false
                             // Only someone who finished setup gets asked about reminders.
                             if (completed && Prefs.remind(this@MainActivity)) askForNotifications()
                         },
                     )
-                    Screen.MAIN -> HomeScreen(
-                        scroll = homeScroll,
-                        appBar = homeBar,
-                        status = status,
-                        onOpenAccessibility = openAccessibility,
-                        onAddTile = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                            { addTile() }
-                        } else {
-                            null
-                        },
-                        onLockNow = { GesturaService.lockOrPrompt(this@MainActivity) },
-                        onRemindChanged = { on ->
-                            if (on) askForNotifications() else Watchdog.check(this@MainActivity) // clears it
-                        },
-                        onDismissChecks = {
-                            QuickChecks.dismiss(this@MainActivity)
-                            refreshStatus()
-                        },
-                        onOpenExclusions = {
-                            exclusionsFrom = Screen.MAIN
-                            screen = Screen.EXCLUSIONS
-                        },
-                        onOpenFeature = {
-                            feature = it
-                            screen = Screen.GESTURE
-                        },
-                        onReportByEmail = { reportByEmail() },
-                        onReportOnGitHub = { reportOnGitHub() },
-                    )
-                    Screen.EXCLUSIONS -> ExclusionsScreen(onBack = { screen = exclusionsFrom })
-                    Screen.GESTURE -> GestureScreen(
-                        feature = shownFeature,
-                        status = status,
-                        onOpenExclusions = {
-                            exclusionsFrom = Screen.GESTURE
-                            screen = Screen.EXCLUSIONS
-                        },
-                        onBack = { screen = Screen.MAIN },
-                    )
-                }
+                } else {
+                    PagesHost(stack = stack, onBack = { back() }, content = pageContent)
                 }
             }
         }
@@ -171,6 +152,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        // The panel's Edit button, even if Android brought us back without its intent.
+        PageRequest.take()?.let { openFeature(it, "request") }
         refreshStatusSoon()
         Watchdog.check(this)
         maybeAskForReview()
@@ -210,8 +193,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        outState.putString(KEY_SCREEN, screen.name)
-        outState.putString(KEY_FEATURE, feature.name)
+        outState.putString(KEY_STACK, stack.encode())
+        outState.putBoolean(KEY_ONBOARDING, onboarding)
     }
 
     @Deprecated("AppWidgetHost only reports a widget's setup screen through onActivityResult")
@@ -228,10 +211,13 @@ class MainActivity : ComponentActivity() {
     /** Opened from the shortcuts panel's Edit button (or similar): go straight to that page. */
     private fun openFeatureFrom(intent: Intent?) {
         val name = intent?.getStringExtra(EXTRA_FEATURE) ?: return
-        val f = Feature.entries.firstOrNull { it.name == name } ?: return
+        Feature.entries.firstOrNull { it.name == name }?.let { openFeature(it, "intent") }
+    }
+
+    private fun openFeature(f: Feature, from: String) {
         if (!Prefs.onboarded(this)) return
-        feature = f
-        screen = Screen.GESTURE
+        if (BuildConfig.DEBUG) Log.d("Gestura", "launch: open ${f.name} ($from)")
+        stack = BackStack(listOf(Page.Home, Page.Gesture(f)))
     }
 
     /** Phone and app details that make a problem report reproducible. Nothing personal. */
@@ -289,7 +275,7 @@ class MainActivity : ComponentActivity() {
      */
     private fun maybeAskForReview() {
         val prefs = Prefs.state(this)
-        if (screen != Screen.MAIN || prefs.getBoolean(Prefs.KEY_REVIEW_ASKED, false)) return
+        if (onboarding || stack.top != Page.Home || prefs.getBoolean(Prefs.KEY_REVIEW_ASKED, false)) return
         if (prefs.getInt(Prefs.KEY_SUCCESS_COUNT, 0) < REVIEW_AFTER_SUCCESSES) return
         prefs.edit().putBoolean(Prefs.KEY_REVIEW_ASKED, true).apply()
         val manager = ReviewManagerFactory.create(this)

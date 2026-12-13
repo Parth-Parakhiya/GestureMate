@@ -1,0 +1,51 @@
+package com.gestura.app
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class NavTest {
+    @Test fun popAtRootStays() {
+        val s = BackStack()
+        assertFalse(s.pop())
+        assertEquals(Page.Home, s.top)
+    }
+
+    @Test fun pushThenPop() {
+        val s = BackStack()
+        s.push(Page.Gesture(Feature.CHOP))
+        s.push(Page.Exclusions)
+        assertTrue(s.pop())
+        assertEquals(Page.Gesture(Feature.CHOP), s.top)
+        assertEquals(2, s.depth)
+    }
+
+    @Test fun stackRoundTrips() {
+        val s = BackStack(listOf(Page.Home, Page.Gesture(Feature.ISLAND), Page.Exclusions))
+        assertEquals(s.encode(), BackStack.decode(s.encode()).encode())
+        assertEquals(Page.Exclusions, BackStack.decode(s.encode()).top)
+    }
+
+    @Test fun unreadableStackIsHome() {
+        assertEquals(Page.Home, BackStack.decode("Gesture:NOPE|??").top)
+        assertEquals(1, BackStack.decode(null).depth)
+    }
+
+    @Test fun stackNeverStartsWithoutHome() =
+        assertEquals(Page.Home, BackStack.decode(Page.Exclusions.encode()).pages.first())
+
+    // The panel's Edit button asks for a page; Android may bring Gestura back without the new intent.
+
+    @Test fun aPageRequestIsTakenOnce() {
+        PageRequest.ask(Feature.DOUBLE_TAP)
+        assertEquals(Feature.DOUBLE_TAP, PageRequest.take())
+        assertEquals(null, PageRequest.take())
+    }
+
+    @Test fun theLatestPageRequestWins() {
+        PageRequest.ask(Feature.FLIP)
+        PageRequest.ask(Feature.CHOP)
+        assertEquals(Feature.CHOP, PageRequest.take())
+    }
+}

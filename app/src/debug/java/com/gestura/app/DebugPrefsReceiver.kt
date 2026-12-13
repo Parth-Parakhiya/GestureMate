@@ -45,10 +45,18 @@ import com.gestura.app.island.LiveDetail
  *   --es island_peek "title|text"       a notification peek built the way a posted one's is
  *   --es island_widget pkg/cls          put that widget in the island (run `appwidget grantbind --package com.gestura.app` first)
  *   --ez dnd_off true                   end Do Not Disturb, including Gestura's own rule
+ *   --es open_settings DOUBLE_TAP|…     open that gesture's page the way the panel's Edit button does
  */
 class DebugPrefsReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         appContext = context.applicationContext
+        intent.getStringExtra("open_settings")?.let { name ->
+            val f = Feature.entries.firstOrNull { it.name == name }
+            val service = GesturaService.instance
+            if (f != null) service?.openSettings(f)
+            Log.d("Gestura", "debug open settings $name (service ${service != null})")
+            return
+        }
         if (intent.action == ACTION_BUTTON) {
             // A debug notification's button; a call's ends the call.
             val which = intent.getStringExtra("button").orEmpty()

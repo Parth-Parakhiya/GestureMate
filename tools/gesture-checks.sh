@@ -875,8 +875,75 @@ off island_on
 A shell cmd overlay disable com.android.internal.display.cutout.emulation.emu01; sleep 2
 A shell dumpsys battery reset
 
+# ---- settings pages ------------------------------------------------------------------------
+# uiautomator sees Gestura's own pages (not its overlays): find a row by its text, scrolling down
+# if it's below the fold, and tap it.
+ui() { A exec-out uiautomator dump /dev/tty 2>/dev/null; }
+ui_has() { ui | grep -qF "text=\"$1\""; }
+ui_tap() {
+  local b x1 y1 x2 y2
+  for _ in 1 2 3 4 5 6; do
+    b=$(ui | tr '>' '\n' | grep -F "text=\"$1\"" | grep -oE 'bounds="\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]"' | head -1 | grep -oE '[0-9]+' | tr '\n' ' ')
+    if [ -n "$b" ]; then
+      read -r x1 y1 x2 y2 <<<"$b"; A shell input tap $(((x1 + x2) / 2)) $(((y1 + y2) / 2)); sleep 2.5; return 0
+    fi
+    A shell input swipe $CX $((H * 75 / 100)) $CX $((H * 35 / 100)) 300; sleep 1
+  done
+  return 1
+}
+# Opens Gestura on gesture $2's page through the panel's Edit button's own code (the service starts
+# MainActivity.intentFor), then waits for the page's main switch ($1, e.g. "Use Double-tap").
+# Notifications are granted first: Gestura asks on launch and the prompt would cover the page.
+# PAGE says what was on screen if the page never came.
+gestura_page() {
+  local want=$1 feature=$2; PAGE=""
+  awake; A shell pm grant com.gestura.app android.permission.POST_NOTIFICATIONS 2>/dev/null
+  clear_log
+  A shell am broadcast -n com.gestura.app/.DebugPrefsReceiver --es open_settings "$feature" >/dev/null
+  for _ in $(seq 1 10); do
+    sleep 2; ui_has "$want" && return 0
+  done
+  PAGE=$(ui | tr '>' '\n' | grep -oE 'text="[^"]+"' | head -3 | tr '\n' ' ')
+  PAGE="${PAGE:-empty screen dump}; $(A shell dumpsys activity activities | grep -E 'Hist' | grep -i gestura | head -2 | tr -s ' '); $(glog | grep -E 'launch:|open settings' | tail -3 | tr '\n' ' ')"
+  return 1
+}
+
+# Back walks the way you came: Double-tap page → Excluded apps → Back lands on Double-tap again.
+pref status_bar_in_apps --ez value true   # the Excluded apps row shows only then
+T=no; gestura_page "Use Double-tap" DOUBLE_TAP && ui_tap "Excluded apps" && T=yes
+A shell input keyevent KEYCODE_BACK; sleep 2.5
+U=$(ui)
+[[ "$T" = yes && "$U" == *'text="Use Double-tap"'* && "$U" != *'text="All games"'* ]] && r=ok || r=no
+result "back from Excluded apps returns to the gesture page" $r "tapped $T ${PAGE}, $(echo "$U" | grep -oE 'text="(Use Double-tap|All games|Gestura|Ready)"' | sort -u | tr '\n' ' ')"
+home
+
+# Predictive back: during a slow back swipe the page underneath shows behind the shrinking page;
+# letting go goes back. uiautomator waits for the screen to settle, so it can't read the page
+# mid-swipe: the debug build logs the moment the page underneath appears instead. The old pages
+# had no preview at all.
+T=no; gestura_page "Use Double-tap" DOUBLE_TAP && ui_tap "Excluded apps" && T=yes
+A logcat -c
+A shell input swipe 2 $((H / 2)) $((W * 40 / 100)) $((H / 2)) 2500; sleep 2.5
+P=$(A logcat -d | grep -oE "back preview: [^ ]+ under [^ ]+" | tail -1)
+U=$(ui)
+[[ "$T" = yes && "$P" == "back preview: Gesture:DOUBLE_TAP under Exclusions" &&
+   "$U" == *'text="Use Double-tap"'* && "$U" != *'text="All games"'* ]] && r=ok || r=no
+result "a slow back swipe shows the page underneath, then goes back" $r "tapped $T ${PAGE}, ${P:-no preview}, after: $(echo "$U" | grep -oE 'text="(Use Double-tap|All games)"' | sort -u | tr '\n' ' ')"
+home
+
+# The way back survives rotation: Double-tap → Excluded apps → rotate → Back lands on Double-tap.
+ROT=$(A shell settings get system accelerometer_rotation | tr -d '\r')
+T=no; gestura_page "Use Double-tap" DOUBLE_TAP && ui_tap "Excluded apps" && T=yes
+A shell settings put system accelerometer_rotation 0; A shell settings put system user_rotation 1; sleep 3
+A shell input keyevent KEYCODE_BACK; sleep 2.5
+U=$(ui)
+A shell settings put system user_rotation 0; A shell settings put system accelerometer_rotation "${ROT:-0}"; sleep 2
+[[ "$T" = yes && "$U" == *'text="Use Double-tap"'* && "$U" != *'text="All games"'* ]] && r=ok || r=no
+result "after rotating, Back still returns to the gesture page" $r "tapped $T ${PAGE}, $(echo "$U" | grep -oE 'text="(Use Double-tap|All games)"' | sort -u | tr '\n' ' ')"
+home
+
 # Put back what these checks changed, so later runs start from defaults.
-for k in pocket_guard edge_on edge_left_on edge_right_on edge_right_position edge_right_length_dp   bubble_on brightness_slide_on volume_on flip_on put_away_on wave_on motion_lock_screen island_on island_peek_all island_reply island_volume panel_style panel_items panel_strip_columns triple_action; do pref $k; done
+for k in status_bar_in_apps pocket_guard edge_on edge_left_on edge_right_on edge_right_position edge_right_length_dp   bubble_on brightness_slide_on volume_on flip_on put_away_on wave_on motion_lock_screen island_on island_peek_all island_reply island_volume panel_style panel_items panel_strip_columns triple_action; do pref $k; done
 dnd_off
 
 C=$(A logcat -d -b crash | grep -c "com.gestura.app")
