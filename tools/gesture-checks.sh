@@ -397,6 +397,7 @@ result "island alert goes away by itself" $r "touch '$(itouch)'"
 # A long notification's pill stays compact: its icon and one short label, close to the camera.
 # (adb shell hands the text to the device's shell, hence the inner quotes.)
 CUT=$(glog | grep -oE 'island geometry idle [0-9]+x' | tail -1 | grep -oE '[0-9]+')
+CC=$(glog | grep -oE 'island geometry idle [0-9]+x[0-9]+ centre [0-9]+' | tail -1 | grep -oE '[0-9]+$')   # the camera's x
 ibr --es island_peek "\"Parth's soundcore Liberty 5 • Low battery|Left 10% Case 40% Right 20%\""
 read -r PL PT PR PB < <(itouch)
 PW=$(( ${PR:-0} - ${PL:-0} ))
@@ -417,6 +418,19 @@ read -r IL IT IR IB < <(itouch)
 if [ -z "${IL:-}" ]; then
   result "island shows charging" no "no touch window"
 else
+  # The ring shows the level; the percentage is the status bar's, so the pill's far side stays
+  # empty: no lit pixel between the camera and the start of the pill's rounded end. (Its width can't tell: a side
+  # is never narrower than the slot, and "57%" fits in one.)
+  sleep 1   # let the pill finish growing
+  A shell screencap /sdcard/chg.raw
+  LIT=$("$ADB" -s "$SERIAL" exec-out "cat /sdcard/chg.raw" | python -c "
+import sys
+d = sys.stdin.buffer.read(); w = int.from_bytes(d[0:4], 'little'); h = int.from_bytes(d[4:8], 'little'); off = len(d) - w * h * 4
+x0, x1, y0, y1 = ${CC:-0} + ${CUT:-0} // 2 + 4, $IR - ($IB - $IT) // 2 - 4, $IT + 6, $IB - 6
+print(sum(1 for y in range(y0, y1) for x in range(x0, x1) if sum(d[off + (y * w + x) * 4: off + (y * w + x) * 4 + 3]) > 150))")
+  A shell rm -f /sdcard/chg.raw
+  [[ -n "$CC" && "$LIT" = 0 ]] && r=ok || r=no
+  result "charging shows no percentage in the pill" $r "$LIT lit pixels right of the camera, pill $IL-$IR, camera ${CC:-?}"
   IX=$(((IL + IR) / 2)); IY=$(((IT + IB) / 2))
   A shell input tap $IX $IY; sleep 1
   read -r EL ET ER EB < <(itouch)

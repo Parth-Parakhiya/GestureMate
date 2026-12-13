@@ -197,7 +197,8 @@ internal fun compactOf(c: IslandContent, activity: Boolean): Compact {
         is LiveDetail.Navigation -> Compact(null, Trailing.Words(short ?: text, true))
         is LiveDetail.Progress ->
             Compact(null, Trailing.Words(short ?: l.fraction?.let { "${(it * 100).roundToInt()}%" } ?: text, true))
-        is LiveDetail.Charging -> Compact(null, Trailing.Words(text, true))
+        // The ring shows the level; the status bar already shows the number.
+        is LiveDetail.Charging -> Compact(null, Trailing.Empty)
         is LiveDetail.Volume -> Compact(null, Trailing.Level(l.fraction, l.set))
         is LiveDetail.Torch -> Compact(null, Trailing.Words(short ?: text, true))
         null -> when {

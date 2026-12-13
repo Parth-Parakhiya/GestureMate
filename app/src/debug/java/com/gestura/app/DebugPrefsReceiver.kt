@@ -24,6 +24,7 @@ import com.gestura.app.island.IslandContent
 import com.gestura.app.island.IslandController
 import com.gestura.app.island.IslandGesture
 import com.gestura.app.island.IslandPriority
+import com.gestura.app.island.LiveDetail
 
 /**
  * Debug builds only: lets on-device tests change settings from the PC.
@@ -137,7 +138,10 @@ class DebugPrefsReceiver : BroadcastReceiver() {
                 c?.upsert(
                     IslandActivity(
                         "charging", IslandPriority.CHARGING, now,
-                        IslandContent(Icons.Rounded.Bolt, "57%", detail = null, progress = 0.57f, accent = 0xFF7DDC8BL),
+                        IslandContent(
+                            Icons.Rounded.Bolt, "57%", detail = null, progress = 0.57f, accent = 0xFF7DDC8BL,
+                            live = LiveDetail.Charging(57, null, null, null, null),
+                        ),
                     ),
                 )
             } else {
