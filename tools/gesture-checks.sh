@@ -54,8 +54,9 @@ fullscreen() { frames | awk -v w=$W -v h=$H '$1 == 0 && $2 == 0 && $3 == w && $4
 # The camera service lists flashlight changes newest first.
 torch_on()  { A shell dumpsys media.camera | grep -E "Torch for camera id [0-9]+ turned (on|off)" | head -1 | grep -q "turned on"; }
 # A check that toggles the flashlight can leave it on (a key hold that comes out short is just a
-# volume press): turn it off so the next checks start from a dark flashlight.
-torch_off() { torch_on && { pref debug_fire --es value CHOP; sleep 2; }; true; }
+# volume press): turn it off so the next checks start from a dark flashlight. A chop can be ignored
+# (one right after another is), so check and try again: a flashlight left on keeps the island busy.
+torch_off() { for _ in 1 2 3; do torch_on || return 0; pref debug_fire --es value CHOP; sleep 2; done; true; }
 M() { A shell input motionevent "$@"; }
 sensor() { A emu sensor set "$@" >/dev/null; }
 upright()  { sensor acceleration 0:9.81:0; }

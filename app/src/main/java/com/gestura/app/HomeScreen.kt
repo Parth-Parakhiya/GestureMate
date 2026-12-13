@@ -569,7 +569,11 @@ private fun QuickCheckCard(checks: List<Check>, onDismiss: () -> Unit) {
             }
         }
         Spacer(Modifier.height(4.dp))
-        TextButton(onClick = onDismiss) { Text(stringResource(R.string.check_dismiss)) }
+        // The card's own text colour: the theme's primary can be as light as the card in dark theme.
+        TextButton(
+            onClick = onDismiss,
+            colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onTertiaryContainer),
+        ) { Text(stringResource(R.string.check_dismiss)) }
     }
 }
 

@@ -17,6 +17,8 @@ Built for Pixel phones, which don't have this gesture built in. Requires Android
   - **Buttons and sensors:** hold volume up or down (short presses still change volume; never in calls or camera apps), and wave over the screen to pause or skip music.
   - **Pocket protection** stops motion gestures while the phone is in a pocket.
   - **More actions:** home, back, split screen, camera, assistant, open any app, media controls, volume panel, Do Not Disturb, ring/vibrate and auto-rotate.
+- **The island around the camera** has its own settings page; its system alerts are in four groups (battery and power, connections, sound and display, Gestura's own), each on a page of its own.
+- **Settings search:** a search bar on the home page finds any setting, in every language, and opens its page with the setting highlighted.
 - **Quick Settings tile**, haptic feedback, a fade-to-black lock animation, adjustable tap speed and a practice pad.
 - **First-run setup** that explains the accessibility permission before asking for it.
 - **Languages:** English, Spanish, German, French, Brazilian Portuguese, Hindi and Japanese, with Android 13's per-app language picker.

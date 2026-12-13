@@ -45,6 +45,7 @@ Before each new release, raise `versionCode` (and usually `versionName`) in `app
 > • Works with the Pixel Launcher, Nova, Niagara and other launchers.
 > • Quick Settings tile, haptic feedback, adjustable tap speed and a practice pad.
 > • Tells you if Android ever switches it off.
+> • Search finds any setting and opens it highlighted.
 >
 > **More gestures (each off until you turn it on)**
 > • Chop twice for the flashlight, twist for the camera, tap the back of the phone, shake, or flip it face down for Do Not Disturb.
@@ -53,7 +54,7 @@ Before each new release, raise `versionCode` (and usually `versionName`) in `app
 > • A floating button, a shortcuts panel, a hand wave over the screen, and a swipe on the status bar for brightness.
 > • The shortcuts panel switches the flashlight, Do Not Disturb, vibrate, silent, media mute, auto-brightness and "stay awake" in place. It shows whether Wi-Fi, Bluetooth, location and battery saver are on, and opens Android's own controls for them, since Android doesn't let apps switch those. It opens as a card beside the thumb over a dimmed screen, or as a narrow strip against the edge, and a long press on a toggle opens its page in Android's settings, as in Quick Settings.
 > • Press a volume key twice for an action of your choice.
-> • An island around the camera: music with album art, a seek bar, controls, the app's own buttons and a volume slider; calls with the caller's photo; timers, the stopwatch and the recorder in big digits; turn-by-turn navigation; the flashlight with a brightness slider; a volume card with media, ring and alarm sliders; live updates like deliveries and scores; new notifications with their buttons; a charging card with power and temperature; and system moments like headphones, ring mode and Do Not Disturb. Tap, hold or swipe it; with two activities going, swipe sideways to switch between them.
+> • An island around the camera: music with album art, a seek bar, controls, the app's own buttons and a volume slider; calls with the caller's photo; timers, the stopwatch and the recorder in big digits; turn-by-turn navigation; the flashlight with a brightness slider; a volume card with media, ring and alarm sliders; live updates like deliveries and scores; new notifications with their buttons; a charging card with power and temperature; and system moments like headphones, ring mode and Do Not Disturb. Tap, hold or swipe it; with two activities going, swipe sideways to switch between them. Its alerts are grouped like Android's own settings: battery, connections, and sound and display.
 >
 > Private by design: no internet access, no ads, no data collection. Gestura uses Android's Accessibility Service only to detect your taps and gestures, show the handles and button you turn on, and run the actions you pick. It never reads what's on your screen.
 
