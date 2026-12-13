@@ -45,6 +45,7 @@ val SETTINGS_INDEX: List<SearchEntry> = buildList {
             R.string.setting_excluded.only,
             R.string.setting_double_action.only,
             R.string.setting_triple_action.only,
+            R.string.setting_speed.only,
         ),
     )
     for (f in listOf(Feature.CHOP, Feature.TWIST, Feature.SHAKE)) {
@@ -85,6 +86,9 @@ val SETTINGS_INDEX: List<SearchEntry> = buildList {
         gesture(
             Feature.EDGE,
             R.string.edge_left.only, R.string.edge_right.only,
+            R.string.edge_swipe_in.only, R.string.edge_swipe_in_up.only, R.string.edge_swipe_in_down.only,
+            R.string.edge_swipe_in_hold.only, R.string.edge_slide_up.only, R.string.edge_slide_down.only,
+            R.string.edge_double_tap.only, R.string.edge_style.only,
             R.string.edge_adjust_button sub R.string.edge_adjust_button_sub,
             R.string.edge_position.only, R.string.edge_length.only, R.string.edge_width.only,
             R.string.edge_hide_fullscreen.only, R.string.edge_hide_keyboard.only,
@@ -107,7 +111,7 @@ val SETTINGS_INDEX: List<SearchEntry> = buildList {
     addAll(
         gesture(
             Feature.PANEL,
-            R.string.panel_strip_columns.only, R.string.panel_columns.only, R.string.panel_labels.only,
+            R.string.panel_style.only, R.string.panel_strip_columns.only, R.string.panel_columns.only, R.string.panel_labels.only,
             R.string.panel_recents sub R.string.panel_recents_sub, R.string.panel_blur.only,
         ),
     )
@@ -151,9 +155,12 @@ fun pathTo(page: Page): List<Page> = when (page) {
 private val DASHES_AND_SPACES = Regex("[\\u2010-\\u2015\\-\\s]")
 private val MARKS = Regex("\\p{Mn}+")
 
-/** Lowercase, without accents, hyphens, dashes or spaces: "Wi‑Fi" and "wifi" are the same. */
+/**
+ * Lowercase, without accents, hyphens, dashes or spaces, full-width letters made plain (as a
+ * Japanese keyboard types them): "Wi‑Fi", "wifi" and "ｗｉｆｉ" are the same.
+ */
 fun normalizeQuery(s: String): String =
-    MARKS.replace(Normalizer.normalize(s.lowercase(), Normalizer.Form.NFD), "").replace(DASHES_AND_SPACES, "")
+    MARKS.replace(Normalizer.normalize(s.lowercase(), Normalizer.Form.NFKD), "").replace(DASHES_AND_SPACES, "")
 
 /**
  * The entries matching [query], best first: a title that starts with it, then a title that has it,

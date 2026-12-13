@@ -115,8 +115,23 @@ fun SegmentedColumn(modifier: Modifier = Modifier, content: @Composable () -> Un
     }
 }
 
-/** The title of the row search opened this page for, if any. Given by MainActivity to the page shown. */
-val LocalHighlight = compositionLocalOf<String?> { null }
+/**
+ * One pick from search: the title of the row to show. Each pick is a new one, so picking the same
+ * row again shows it again; once shown, the row coming back (scrolled away, or hidden and shown
+ * by another setting) doesn't flash again.
+ */
+class Highlight(private val title: String) {
+    private var shown = false
+
+    fun wants(row: String) = !shown && row == title
+
+    fun done() {
+        shown = true
+    }
+}
+
+/** The row search opened this page for, if any. Given by MainActivity to the page shown. */
+val LocalHighlight = compositionLocalOf<Highlight?> { null }
 
 /**
  * For a row titled [title]: when search opened the page for it, scrolls the row into view once and
@@ -125,19 +140,21 @@ val LocalHighlight = compositionLocalOf<String?> { null }
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun searchHighlight(title: String): Modifier {
-    if (LocalHighlight.current != title) return Modifier
+    val highlight = LocalHighlight.current
+    if (highlight == null || !highlight.wants(title)) return Modifier
     val requester = remember { BringIntoViewRequester() }
     var size by remember { mutableStateOf(IntSize.Zero) }
     val room = with(LocalDensity.current) { 160.dp.toPx() }
     val flash = MaterialTheme.colorScheme.surfaceContainerHighest
     val color = remember { Animatable(flash.copy(alpha = 0f)) }
-    LaunchedEffect(Unit) {
+    LaunchedEffect(highlight) {
         delay(300) // the page slides in first
         // With room around it: well clear of the screen's edge and the navigation bar.
         requester.bringIntoView(Rect(0f, -room, size.width.toFloat(), size.height + room))
         color.animateTo(flash, tween(400))
         delay(700)
         color.animateTo(flash.copy(alpha = 0f), tween(400))
+        highlight.done()
     }
     return Modifier
         .onSizeChanged { size = it }

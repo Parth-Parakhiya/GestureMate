@@ -63,8 +63,8 @@ class MainActivity : ComponentActivity() {
     /** The pages the user went through; a new copy on every change so Compose sees it. */
     private var stack by mutableStateOf(BackStack())
 
-    /** The title of the row search opened the top page for; cleared by any other move. */
-    private var highlight by mutableStateOf<String?>(null)
+    /** The row search opened the top page for; cleared by any other move. */
+    private var highlight by mutableStateOf<Highlight?>(null)
 
     private fun open(page: Page) {
         highlight = null
@@ -78,7 +78,7 @@ class MainActivity : ComponentActivity() {
 
     private fun openFromSearch(path: List<Page>, row: String) {
         stack = BackStack(path)
-        highlight = row
+        highlight = Highlight(row)
     }
 
     private val notificationPermission =

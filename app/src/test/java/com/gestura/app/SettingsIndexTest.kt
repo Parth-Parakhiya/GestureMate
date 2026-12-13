@@ -15,6 +15,8 @@ class SettingsIndexTest {
 
     @Test fun prefixBeforeInfix() = assertEquals(listOf(4, 3), q("t", 3, 4))
 
+    @Test fun fullWidthLettersFound() = assertEquals(listOf(2), q("ｖｐｎ", 1, 2))
+
     @Test fun blankFindsNothing() = assertEquals(emptyList<Int>(), q("  ", 1, 2))
 
     @Test fun titleBeforeSubtitleOrPage() {
@@ -34,7 +36,15 @@ class SettingsIndexTest {
             File("src/main/java/com/gestura/app/$it").readText()
         }
         val rowCall = Regex("""(?:PrefSwitch|SwitchRow|PickerRow|ActionRow|OptionsRow|PrefSlider|SlotRow)\(\s*(?:title = )?stringResource\(R\.string\.([a-z0-9_]+)""")
-        val rows = rowCall.findAll(src).map { it.groupValues[1] }.toSet()
+        // Rows drawn another way: a label over segmented buttons, the edge moves' list, a slider's
+        // label held in a val, and the panel's style picker (its section title is its label).
+        val otherRows = listOf(
+            Regex("""Text\(\s*stringResource\(R\.string\.([a-z0-9_]+)\),\s*style = MaterialTheme\.typography\.bodyLarge,\s*modifier = Modifier\.padding\(start = 16\.dp, top = 12\.dp\)"""),
+            Regex("""EdgeMove\.[A-Z_]+ to R\.string\.([a-z0-9_]+)"""),
+            Regex("""val label = stringResource\(R\.string\.([a-z0-9_]+)\)"""),
+        )
+        val rows = rowCall.findAll(src).map { it.groupValues[1] }.toSet() +
+            otherRows.flatMap { r -> r.findAll(src).map { it.groupValues[1] } } + "panel_style"
         val indexed = File("src/main/java/com/gestura/app/SettingsIndex.kt").readText().let { s ->
             Regex("""R\.string\.([a-z0-9_]+)""").findAll(s).map { it.groupValues[1] }.toSet()
         }

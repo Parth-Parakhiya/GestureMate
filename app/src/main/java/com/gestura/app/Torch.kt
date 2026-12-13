@@ -25,11 +25,16 @@ class Torch(context: Context) {
     var isOn = false
         private set
 
+    // Only this is ever cancelled: Android delivers the torch callback below through the same
+    // handler, and clearing the whole handler once threw away an "it's on" message, after which
+    // every toggle tried to turn the flashlight on again.
+    private val autoOff = Runnable { cameraId?.let { id -> runCatching { cameras.setTorchMode(id, false) } } }
+
     private val callback = object : CameraManager.TorchCallback() {
         override fun onTorchModeChanged(id: String, enabled: Boolean) {
             if (id != cameraId) return
             isOn = enabled
-            if (!enabled) handler.removeCallbacksAndMessages(null)
+            if (!enabled) handler.removeCallbacks(autoOff)
         }
     }
 
@@ -52,10 +57,8 @@ class Torch(context: Context) {
                 cameras.setTorchMode(id, true)
             }
         }.isSuccess
-        handler.removeCallbacksAndMessages(null)
-        if (ok && autoOffMinutes > 0) {
-            handler.postDelayed({ runCatching { cameras.setTorchMode(id, false) } }, autoOffMinutes * 60_000L)
-        }
+        handler.removeCallbacks(autoOff)
+        if (ok && autoOffMinutes > 0) handler.postDelayed(autoOff, autoOffMinutes * 60_000L)
         return ok
     }
 

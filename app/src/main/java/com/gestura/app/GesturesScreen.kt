@@ -896,10 +896,11 @@ private fun EdgeOptions(status: AppStatus) {
     }
     Section(stringResource(R.string.edge_look)) {
         val style = rememberPref(GesturePrefs.EDGE_STYLE) { GesturePrefs.edgeStyle(it) }
+        val styleLabel = stringResource(R.string.edge_style)
         Text(
-            stringResource(R.string.edge_style),
+            styleLabel,
             style = MaterialTheme.typography.bodyLarge,
-            modifier = Modifier.padding(start = 16.dp, top = 12.dp),
+            modifier = searchHighlight(styleLabel).padding(start = 16.dp, top = 12.dp),
         )
         Segmented(
             listOf(
@@ -969,10 +970,11 @@ private fun PanelOptions(status: AppStatus) {
         ) { Text(stringResource(R.string.panel_preview)) }
     }
     val panelStyle = rememberPref(GesturePrefs.PANEL_STYLE) { GesturePrefs.panelStyle(it) }
-    Section(stringResource(R.string.panel_style)) {
+    val styleTitle = stringResource(R.string.panel_style)
+    Section(styleTitle) {
         Row(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp).height(IntrinsicSize.Min).selectableGroup(),
+            modifier = searchHighlight(styleTitle).padding(horizontal = 16.dp, vertical = 8.dp).height(IntrinsicSize.Min).selectableGroup(),
         ) {
             PanelStyleChoice(
                 PanelStyle.CARD, stringResource(R.string.panel_style_card), stringResource(R.string.panel_style_card_sub),

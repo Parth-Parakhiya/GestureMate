@@ -730,7 +730,7 @@ private fun SpeedSlider(timeoutMs: Int, onChange: (Int) -> Unit) {
     val label = stringResource(R.string.setting_speed)
     val valueText = stringResource(R.string.setting_speed_value, timeoutMs)
 
-    Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+    Column(searchHighlight(label).padding(horizontal = 16.dp, vertical = 12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
             Text(valueText, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)

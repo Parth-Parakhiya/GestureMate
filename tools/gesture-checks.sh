@@ -415,6 +415,14 @@ home; sleep 1
 fire CHOP; [[ $(ran FLASHLIGHT) -ge 1 ]] && r=ok || r=no
 result "chop runs the flashlight" $r "$(glog | grep action | tail -1)"
 fire CHOP
+# Chop again and again: the flashlight goes on and off each time. Gestura once lost track of the
+# flashlight being on (its own timer cleanup also threw away Android's "it's on" message), and
+# then every chop tried to turn it on again, so it stayed on.
+T=""; torch_off
+for i in 1 2 3 4 5 6; do fire CHOP; torch_on && T="${T}1" || T="${T}0"; done
+torch_off
+[[ "$T" = 101010 ]] && r=ok || r=no
+result "chop turns the flashlight on and off, again and again" $r "on/off after each chop: $T"
 fire BACK_TAP_2; [[ $(ran SCREENSHOT) -ge 1 ]] && r=ok || r=no
 result "back tap takes a screenshot" $r "$(glog | grep action | tail -1)"
 fire SHAKE; [[ $(ran NEXT_TRACK) -ge 1 ]] && r=ok || r=no

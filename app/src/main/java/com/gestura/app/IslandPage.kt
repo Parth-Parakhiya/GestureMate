@@ -170,10 +170,11 @@ internal fun IslandOptions(status: AppStatus, onOpenAlerts: (AlertGroup) -> Unit
     }
     Section(stringResource(R.string.island_look)) {
         val size = rememberPref(GesturePrefs.ISLAND_SIZE) { GesturePrefs.islandSize(it) }
+        val sizeLabel = stringResource(R.string.island_size)
         Text(
-            stringResource(R.string.island_size),
+            sizeLabel,
             style = MaterialTheme.typography.bodyLarge,
-            modifier = Modifier.padding(start = 16.dp, top = 12.dp),
+            modifier = searchHighlight(sizeLabel).padding(start = 16.dp, top = 12.dp),
         )
         Segmented(
             listOf(
@@ -216,12 +217,13 @@ private fun BluetoothSwitch(granted: Boolean) {
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
         if (ok) context.put(GesturePrefs.ISLAND_EV_BLUETOOTH, true)
     }
+    val title = stringResource(R.string.island_ev_bluetooth)
     ListItem(
-        content = { Text(stringResource(R.string.island_ev_bluetooth)) },
+        content = { Text(title) },
         supportingContent = { Text(stringResource(R.string.island_ev_bluetooth_sub)) },
         trailingContent = { SettingsSwitch(on && granted) },
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-        modifier = Modifier.toggleable(value = on && granted, role = Role.Switch) { want ->
+        modifier = searchHighlight(title).toggleable(value = on && granted, role = Role.Switch) { want ->
             haptic(want)
             when {
                 !want -> context.put(GesturePrefs.ISLAND_EV_BLUETOOTH, false)
