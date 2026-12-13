@@ -122,7 +122,7 @@ import kotlinx.coroutines.withContext
 
 /** A setting's value that updates whenever it changes (here, in another screen or in the service). */
 @Composable
-private fun <T> rememberPref(vararg keys: String, read: (Context) -> T): T {
+internal fun <T> rememberPref(vararg keys: String, read: (Context) -> T): T {
     val context = LocalContext.current
     var value by remember(*keys) { mutableStateOf(read(context)) }
     DisposableEffect(*keys) {
@@ -185,14 +185,43 @@ fun gesturesOn(context: Context): Int = Feature.entries.count { it.isGesture && 
 
 // ---- the list --------------------------------------------------------------------------
 
-/** One gesture in the home screen's list: icon, name, what it does, and its switch. */
+/**
+ * The line under a gesture's name on the home screen, as Pixel's Settings shows it: "On · what it
+ * does", "On" or "Off". A row without a switch (the panel) says what it is instead.
+ */
+fun rowSummary(
+    on: Boolean,
+    hasSwitch: Boolean,
+    action: String?,
+    onText: String,
+    offText: String,
+    onWith: (String) -> String,
+    desc: String,
+): String = when {
+    !hasSwitch -> desc
+    on && action != null -> onWith(action)
+    on -> onText
+    else -> offText
+}
+
+/** One gesture in the home screen's list: icon, name, whether it's on (and what it does), its switch. */
 @Composable
 internal fun HubRow(feature: Feature, onOpen: () -> Unit) {
     val context = LocalContext.current
     val on = featureOn(feature)
     val slot = feature.primarySlot()
     val choice = slot?.let { prefAction(it) }
-    val summary = if (on && choice != null && !choice.isNone) actionLabel(choice) else stringResource(feature.desc)
+    val action = choice?.takeUnless { it.isNone }?.let { actionLabel(it) }
+    val onWithAction = action?.let { stringResource(R.string.row_on_with, it) }
+    val summary = rowSummary(
+        on = on,
+        hasSwitch = feature.hasSwitch,
+        action = action,
+        onText = stringResource(R.string.row_on),
+        offText = stringResource(R.string.row_off),
+        onWith = { onWithAction ?: it },
+        desc = stringResource(feature.desc),
+    )
     val title = stringResource(feature.title)
     val haptic = rememberToggleHaptic()
     ListItem(

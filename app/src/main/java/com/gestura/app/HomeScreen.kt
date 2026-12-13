@@ -85,6 +85,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.gestura.app.island.PillPreview
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
@@ -170,34 +171,33 @@ fun HomeScreen(
                 QuickCheckCard(checks = checks, onDismiss = onDismissChecks)
             }
 
-            // Every gesture, grouped like Android's own Settings > System > Gestures.
-            Feature.Section.entries.filter { it != Feature.Section.SETTINGS }.forEach { section ->
+            IslandCard(onOpen = { onOpenFeature(Feature.ISLAND) })
+
+            // Every gesture, grouped the way Pixel's Settings would group them. Protection & more
+            // also holds the settings that apply to all gestures.
+            homeGroups().forEach { (section, features) ->
                 Section(stringResource(section.title)) {
-                    Feature.entries.filter { it.section == section }.forEach { feature ->
-                        HubRow(feature, onOpen = { onOpenFeature(feature) })
+                    features.forEach { feature -> HubRow(feature, onOpen = { onOpenFeature(feature) }) }
+                    if (section == Feature.Section.PROTECTION) {
+                        SwitchRow(
+                            title = stringResource(R.string.setting_haptics),
+                            subtitle = stringResource(R.string.setting_haptics_sub),
+                            checked = haptics,
+                        ) {
+                            haptics = it
+                            prefs.edit().putBoolean(Prefs.KEY_HAPTICS, it).apply()
+                        }
+                        SwitchRow(
+                            title = stringResource(R.string.setting_fade),
+                            subtitle = stringResource(R.string.setting_fade_sub),
+                            checked = fade,
+                        ) {
+                            fade = it
+                            prefs.edit().putBoolean(Prefs.KEY_FADE, it).apply()
+                        }
+                        ExcludedAppsRow(onOpenExclusions)
                     }
                 }
-            }
-
-            Section(stringResource(R.string.gestures_section_settings)) {
-                SwitchRow(
-                    title = stringResource(R.string.setting_haptics),
-                    subtitle = stringResource(R.string.setting_haptics_sub),
-                    checked = haptics,
-                ) {
-                    haptics = it
-                    prefs.edit().putBoolean(Prefs.KEY_HAPTICS, it).apply()
-                }
-                SwitchRow(
-                    title = stringResource(R.string.setting_fade),
-                    subtitle = stringResource(R.string.setting_fade_sub),
-                    checked = fade,
-                ) {
-                    fade = it
-                    prefs.edit().putBoolean(Prefs.KEY_FADE, it).apply()
-                }
-                HubRow(Feature.POCKET, onOpen = { onOpenFeature(Feature.POCKET) })
-                ExcludedAppsRow(onOpenExclusions)
             }
 
             Section(stringResource(R.string.section_more)) {
@@ -288,6 +288,63 @@ private fun ExcludedAppsRow(onOpen: () -> Unit) {
         },
         onClick = onOpen,
     )
+}
+
+/**
+ * The island gets a card of its own at the top, like the hero card on Pixel's Settings pages: a
+ * live preview of the pill at the chosen size, its switch, and the way into its settings.
+ */
+@Composable
+private fun IslandCard(onOpen: () -> Unit) {
+    val context = LocalContext.current
+    val on = featureOn(Feature.ISLAND)
+    val size = rememberPref(GesturePrefs.ISLAND_SIZE) { GesturePrefs.islandSize(it) }
+    val haptic = rememberToggleHaptic()
+    val scheme = MaterialTheme.colorScheme
+    Card(
+        shape = RoundedCornerShape(28.dp),
+        colors = CardDefaults.cardColors(containerColor = scheme.surfaceContainerHigh),
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            // The top of a screen with the pill around its camera. Not black: the pill is.
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .height(72.dp)
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(scheme.primaryContainer),
+                contentAlignment = Alignment.Center,
+            ) {
+                PillPreview(size, Modifier.alpha(if (on) 1f else 0.38f))
+            }
+            // Title and switch read as one control: "Island, on".
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(16.dp))
+                    .toggleable(
+                        value = on,
+                        role = Role.Switch,
+                        onValueChange = { haptic(it); setFeatureOn(context, Feature.ISLAND, it) },
+                    )
+                    .padding(horizontal = 8.dp, vertical = 8.dp),
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.island_title), style = MaterialTheme.typography.titleLarge)
+                    Text(
+                        stringResource(R.string.island_desc),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = scheme.onSurfaceVariant,
+                    )
+                }
+                SettingsSwitch(on)
+            }
+            FilledTonalButton(onClick = onOpen, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.island_card_open))
+            }
+        }
+    }
 }
 
 /** The double-tap page: where it works, what it does, and how fast. */

@@ -57,14 +57,17 @@
     <string name="hud_flashlight_off_soon">Flashlight turns off in %1$d min</string>
 
     <!-- Gestures hub -->
-    <string name="gestures_section_taps">Taps</string>
     <string name="double_tap_title">Double-tap</string>
     <string name="double_tap_desc">Lock with a double-tap</string>
     <string name="double_tap_how">Double-tap an empty spot on your home screen to lock, or double-tap the lock screen to turn the display back off. You can also double-tap the status bar inside apps.</string>
     <string name="gestures_section_motion">Motion</string>
-    <string name="gestures_section_touch">On screen</string>
-    <string name="gestures_section_buttons">Buttons and sensors</string>
-    <string name="gestures_section_settings">For all gestures</string>
+    <string name="gestures_section_buttons">Buttons</string>
+    <string name="section_taps_touch">Taps &amp; touch</string>
+    <string name="section_protection">Protection &amp; more</string>
+    <string name="row_on">On</string>
+    <string name="row_off">Off</string>
+    <string name="row_on_with">On · %1$s</string>
+    <string name="island_card_open">Island settings</string>
 
     <string name="chop_title">Chop chop</string>
     <string name="chop_desc">Two quick chopping motions</string>

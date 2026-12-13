@@ -908,6 +908,22 @@ gestura_page() {
   return 1
 }
 
+# Home, like Pixel's Settings: the island's own card on top, then the gestures in four groups.
+# A fresh Gestura (clear task) opens on home whatever page earlier checks left it on.
+awake; A shell pm grant com.gestura.app android.permission.POST_NOTIFICATIONS 2>/dev/null
+A shell am start --activity-clear-task -n com.gestura.app/.MainActivity >/dev/null; sleep 8
+ALL=""
+for _ in 1 2 3 4 5 6; do
+  ALL="$ALL$(ui)"; A shell input swipe $CX $((H * 75 / 100)) $CX $((H * 30 / 100)) 300; sleep 1.5
+done
+miss=""
+for t in "Island settings" "Taps &amp; touch" "Motion" "Buttons" "Protection &amp; more"; do
+  [[ "$ALL" == *"text=\"$t\""* ]] || miss="$miss $t;"
+done
+[ -z "$miss" ] && r=ok || r=no
+result "home shows the island card and the four groups" $r "missing:${miss:- none}"
+home
+
 # Back walks the way you came: Double-tap page → Excluded apps → Back lands on Double-tap again.
 pref status_bar_in_apps --ez value true   # the Excluded apps row shows only then
 T=no; gestura_page "Use Double-tap" DOUBLE_TAP && ui_tap "Excluded apps" && T=yes
