@@ -107,6 +107,12 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFontFamilyResolver
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.runtime.CompositionLocalProvider
+import com.gestura.app.ISLAND_PILL_FONT_CAP
+import com.gestura.app.cappedDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -233,7 +239,12 @@ internal fun IslandUi(view: IslandState.View, geo: IslandGeometry, input: Island
     fun Dp.px() = with(density) { roundToPx() }
     val mode = modeOf(view)
     val style = MaterialTheme.typography.labelLarge
-    val measurer = rememberTextMeasurer()
+    // The pill's text keeps its size at any font scale (it fits a fixed height around the camera),
+    // so it's measured and drawn with the font scale capped.
+    val pillDensity = cappedDensity(density, ISLAND_PILL_FONT_CAP)
+    val fonts = LocalFontFamilyResolver.current
+    val direction = LocalLayoutDirection.current
+    val measurer = remember(pillDensity, fonts, direction) { TextMeasurer(fonts, pillDensity, direction) }
     fun textWidth(s: String, st: TextStyle = style) = measurer.measure(s, st, maxLines = 1).size.width
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -418,11 +429,13 @@ internal fun IslandUi(view: IslandState.View, geo: IslandGeometry, input: Island
                     when (m) {
                         Mode.Idle -> Unit
                         Mode.Widget -> WidgetCard(input, with(density) { h.toDp() })
-                        is Mode.Compact -> CompactContent(
-                            m.content, specOf(m, if (second != null) geo.slot / 2 + h else 0),
-                            with(density) { pad.toDp() }, with(density) { (leadW + gap).toDp() },
-                            with(density) { titleMax.coerceAtLeast(0).toDp() }, m.key, input,
-                        )
+                        is Mode.Compact -> CompositionLocalProvider(LocalDensity provides pillDensity) {
+                            CompactContent(
+                                m.content, specOf(m, if (second != null) geo.slot / 2 + h else 0),
+                                with(density) { pad.toDp() }, with(density) { (leadW + gap).toDp() },
+                                with(density) { titleMax.coerceAtLeast(0).toDp() }, m.key, input,
+                            )
+                        }
                         is Mode.Expanded -> ExpandedContent(m.content, m.key, with(density) { h.toDp() }, input)
                     }
                 }

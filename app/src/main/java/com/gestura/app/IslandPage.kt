@@ -170,13 +170,8 @@ internal fun IslandOptions(status: AppStatus, onOpenAlerts: (AlertGroup) -> Unit
     }
     Section(stringResource(R.string.island_look)) {
         val size = rememberPref(GesturePrefs.ISLAND_SIZE) { GesturePrefs.islandSize(it) }
-        val sizeLabel = stringResource(R.string.island_size)
-        Text(
-            sizeLabel,
-            style = MaterialTheme.typography.bodyLarge,
-            modifier = searchHighlight(sizeLabel).padding(start = 16.dp, top = 12.dp),
-        )
-        Segmented(
+        LabeledSegmented(
+            stringResource(R.string.island_size),
             listOf(
                 IslandSize.SMALL to stringResource(R.string.island_size_small),
                 IslandSize.MEDIUM to stringResource(R.string.island_size_medium),
@@ -249,14 +244,17 @@ private fun IslandWidgetRow() {
         if (pending < 0) return@rememberLauncherForActivityResult
         if (r.resultCode == Activity.RESULT_OK && activity != null) IslandWidgetSetup.bound(activity, pending) else IslandWidgetSetup.cancel(context, pending)
     }
-    PickerRow(
-        title = stringResource(R.string.island_widget),
-        value = label ?: stringResource(R.string.island_none),
-        hint = stringResource(R.string.island_widget_sub),
-    ) { picking = true }
-    if (label != null) {
-        TextButton(onClick = { IslandWidgetSetup.remove(context) }, modifier = Modifier.padding(start = 8.dp)) {
-            Text(stringResource(R.string.island_widget_remove))
+    // One segment: the row and, under it, its Remove button.
+    Column {
+        PickerRow(
+            title = stringResource(R.string.island_widget),
+            value = label ?: stringResource(R.string.island_none),
+            hint = stringResource(R.string.island_widget_sub),
+        ) { picking = true }
+        if (label != null) {
+            TextButton(onClick = { IslandWidgetSetup.remove(context) }, modifier = Modifier.padding(start = 8.dp, bottom = 4.dp)) {
+                Text(stringResource(R.string.island_widget_remove))
+            }
         }
     }
     if (picking) {

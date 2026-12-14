@@ -1,5 +1,9 @@
 package com.gestura.app.island
 
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
+import com.gestura.app.ISLAND_CARD_FONT_CAP
+import com.gestura.app.cappedDensity
 import android.accessibilityservice.AccessibilityService
 import android.annotation.SuppressLint
 import android.content.Context
@@ -195,8 +199,11 @@ class IslandOverlay(
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnLifecycleDestroyed(lifecycle))
             setContent {
                 MaterialTheme(colorScheme = dynamicDarkColorScheme(service)) {
-                    val g = geo
-                    if (g != null) IslandUi(state, g, input, ::onBounds)
+                    // Large text grows the island's cards only so far: they sit in a fixed band at the top.
+                    CompositionLocalProvider(LocalDensity provides cappedDensity(LocalDensity.current, ISLAND_CARD_FONT_CAP)) {
+                        val g = geo
+                        if (g != null) IslandUi(state, g, input, ::onBounds)
+                    }
                 }
             }
         }

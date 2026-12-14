@@ -271,6 +271,7 @@
     <string name="island_collapse">展開表示を閉じるまで</string>
     <string name="island_look">外観</string>
     <string name="island_size">サイズ</string>
+    <string name="island_size_preview">アイランドのサイズ: %1$s</string>
     <string name="island_size_small">小</string>
     <string name="island_size_medium">中</string>
     <string name="island_size_large">大</string>

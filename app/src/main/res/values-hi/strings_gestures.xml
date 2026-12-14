@@ -272,6 +272,7 @@
     <string name="island_collapse">बड़ा आइलैंड इतने समय बाद बंद करें</string>
     <string name="island_look">रूप</string>
     <string name="island_size">आकार</string>
+    <string name="island_size_preview">आइलैंड का साइज़: %1$s</string>
     <string name="island_size_small">छोटा</string>
     <string name="island_size_medium">मध्यम</string>
     <string name="island_size_large">बड़ा</string>

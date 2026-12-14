@@ -35,7 +35,7 @@ class SettingsIndexTest {
         val src = listOf("HomeScreen.kt", "GesturesScreen.kt", "IslandPage.kt").joinToString("\n") {
             File("src/main/java/com/gestura/app/$it").readText()
         }
-        val rowCall = Regex("""(?:PrefSwitch|SwitchRow|PickerRow|ActionRow|OptionsRow|PrefSlider|SlotRow)\(\s*(?:title = )?stringResource\(R\.string\.([a-z0-9_]+)""")
+        val rowCall = Regex("""(?:PrefSwitch|SwitchRow|PickerRow|ActionRow|OptionsRow|PrefSlider|SlotRow|LabeledSegmented)\(\s*(?:title = )?stringResource\(R\.string\.([a-z0-9_]+)""")
         // Rows drawn another way: a label over segmented buttons, the edge moves' list, a slider's
         // label held in a val, and the panel's style picker (its section title is its label).
         val otherRows = listOf(

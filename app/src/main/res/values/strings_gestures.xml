@@ -305,6 +305,7 @@
     <string name="island_collapse">Close the expanded island after</string>
     <string name="island_look">Look</string>
     <string name="island_size">Size</string>
+    <string name="island_size_preview">Island size: %1$s</string>
     <string name="island_size_small">Small</string>
     <string name="island_size_medium">Medium</string>
     <string name="island_size_large">Large</string>

@@ -476,6 +476,21 @@ PW=$(( ${PR:-0} - ${PL:-0} ))
 result "a long notification's pill stays compact" $r "width $PW, screen $W, cutout '${CUT}'"
 sleep 4.5
 
+# Large text: like the status bar, the pill keeps its height around the camera at font scale 2.0.
+FS=$(A shell settings get system font_scale | tr -d '\r')
+fontscale_back() { if [[ -z "$FS" || "$FS" == null ]]; then A shell settings delete system font_scale >/dev/null; else A shell settings put system font_scale "$FS"; fi; sleep 3; }
+ibr --es island_peek "\"Large text|Check\""
+read -r _ T1 _ B1 < <(itouch)
+sleep 4.5
+A shell settings put system font_scale 2.0; sleep 3
+ibr --es island_peek "\"Large text|Check\""
+read -r _ T2 _ B2 < <(itouch)
+sleep 4.5
+fontscale_back
+H1=$(( ${B1:-0} - ${T1:-0} )); H2=$(( ${B2:-0} - ${T2:-0} )); D=$(( H1 - H2 )); D=${D#-}
+[[ -n "${T1:-}" && -n "${T2:-}" && $H1 -gt 0 && $D -le 2 ]] && r=ok || r=no
+result "the island pill keeps its height at font scale 2.0" $r "height $H1 at ${FS:-default}, $H2 at 2.0"
+
 # The Volume action opens the island's volume card. The island's volume is on by default.
 pref island_volume; pref triple_action --es value VOLUME_PANEL; home; clear_log
 A shell "input tap $CX $((H * 40 / 100)); input tap $CX $((H * 40 / 100)); input tap $CX $((H * 40 / 100))"; sleep 1.5
@@ -1034,7 +1049,7 @@ TOP1=$(top_activity)
 D=no; ui_tap "Your data stays on this phone" && D=yes
 ui_tap "Not now"
 B=no; ui_has "Search settings" && B=yes
-P=no; gestura_page "Use Chop" CHOP && P=yes
+P=no; gestura_page "Use Chop chop" CHOP && P=yes
 A shell am start --activity-clear-task -n com.gestura.app/.MainActivity >/dev/null; sleep 6
 ui_tap "Open accessibility settings"; ui_tap "Agree and continue"
 TOP2=$(top_activity)
@@ -1073,6 +1088,40 @@ N=no; ui_tap "Never reads the text on your screen" && N=yes
 pref onboarded --ez value true
 [[ $T = yes && $N = yes ]] && r=ok || r=no
 result "setup's privacy step lists what Gestura never does" $r "started $T, never-row $N"
+home
+
+# TalkBack hears what the island's size preview shows.
+T=no; gestura_page "Use Island" ISLAND && T=yes
+L=$(ui | tr '>' '\n' | grep -oE 'content-desc="Island size: [^"]+"' | head -1)
+[[ $T = yes && -n "$L" ]] && r=ok || r=no
+result "TalkBack hears the island size" $r "page $T, ${L:-no description}"
+home
+
+# Large text: at font scale 2.0 no settings text runs off the screen or into another text.
+# Each page is read three times, scrolling between; the first offender is reported.
+clipped() { tr '>' '\n' | awk -v w=$W 'BEGIN { n = 0 }
+  /text="[^"]+"/ && /bounds=/ { match($0, /bounds="\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]"/); split(substr($0, RSTART, RLENGTH), b, /[^0-9]+/)
+    match($0, /text="[^"]+"/); t = substr($0, RSTART + 6, RLENGTH - 7)
+    if (b[2] < 0 || b[4] > w) { print "off screen: " t; exit }
+    for (i = 0; i < n; i++) {
+      ox = (b[4] < R[i] ? b[4] : R[i]) - (b[2] > L[i] ? b[2] : L[i]); oy = (b[5] < B[i] ? b[5] : B[i]) - (b[3] > T[i] ? b[3] : T[i])
+      if (ox > 4 && oy > 4 && t != S[i]) { print "\"" t "\" overlaps \"" S[i] "\""; exit }
+    }
+    L[n] = b[2]; T[n] = b[3]; R[n] = b[4]; B[n] = b[5]; S[n] = t; n++ }'; }
+page_clipped() { local i c; for i in 1 2 3; do c=$(ui | clipped); [ -n "$c" ] && { echo "$1: $c"; return; }; A shell input swipe $CX $((H * 75 / 100)) $CX $((H * 30 / 100)) 300; sleep 1.2; done; }
+FS=$(A shell settings get system font_scale | tr -d '\r')
+A shell settings put system font_scale 2.0; sleep 3
+C=""
+awake; A shell am start --activity-clear-task -n com.gestura.app/.MainActivity >/dev/null; sleep 6
+C+=$(page_clipped Home)
+gestura_page "Use Island" ISLAND && C+=$(page_clipped Island)
+gestura_page "Use Chop chop" CHOP && C+=$(page_clipped Chop)
+gestura_page "Use Edge gestures" EDGE && C+=$(page_clipped Edge)
+A shell am start --activity-clear-task -n com.gestura.app/.MainActivity >/dev/null; sleep 6
+ui_tap "Excluded apps" && C+=$(page_clipped "Excluded apps")
+fontscale_back
+[ -z "$C" ] && r=ok || r=no
+result "settings pages show no clipped text at font scale 2.0" $r "$C"
 home
 
 # Put back what these checks changed, so later runs start from defaults.

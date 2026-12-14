@@ -273,6 +273,7 @@
     <string name="island_collapse">Fechar a visualização expandida após</string>
     <string name="island_look">Aparência</string>
     <string name="island_size">Tamanho</string>
+    <string name="island_size_preview">Tamanho da ilha: %1$s</string>
     <string name="island_size_small">Pequena</string>
     <string name="island_size_medium">Média</string>
     <string name="island_size_large">Grande</string>

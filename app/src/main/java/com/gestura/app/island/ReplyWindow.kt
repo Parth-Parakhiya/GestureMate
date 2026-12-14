@@ -1,5 +1,9 @@
 package com.gestura.app.island
 
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
+import com.gestura.app.ISLAND_CARD_FONT_CAP
+import com.gestura.app.cappedDensity
 import android.accessibilityservice.AccessibilityService
 import android.annotation.SuppressLint
 import android.content.Context
@@ -71,7 +75,10 @@ class ReplyWindow(private val service: AccessibilityService, private val onClose
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnLifecycleDestroyed(lifecycle))
             setContent {
                 MaterialTheme(colorScheme = dynamicDarkColorScheme(service)) {
-                    ReplyBox(hint) { text -> if (send(text)) frame.post { hide() } }
+                    // Large text grows the island's cards only so far: they sit in a fixed band at the top.
+                    CompositionLocalProvider(LocalDensity provides cappedDensity(LocalDensity.current, ISLAND_CARD_FONT_CAP)) {
+                        ReplyBox(hint) { text -> if (send(text)) frame.post { hide() } }
+                    }
                 }
             }
         }

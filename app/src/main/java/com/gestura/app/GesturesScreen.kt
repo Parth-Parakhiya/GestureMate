@@ -692,6 +692,25 @@ internal fun <T> OptionsRow(title: String, options: List<Pair<T, String>>, selec
 
 @Composable
 internal fun <T> Segmented(options: List<Pair<T, String>>, selected: T, onPick: (T) -> Unit) {
+    // Large text: one-word buttons would clip, so the choices become radio rows that wrap.
+    if (stackSegments(LocalDensity.current.fontScale, options.size)) {
+        Column(Modifier.fillMaxWidth().selectableGroup().padding(vertical = 4.dp)) {
+            options.forEach { (value, label) ->
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .selectable(selected = value == selected, role = Role.RadioButton) { onPick(value) }
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    RadioButton(selected = value == selected, onClick = null)
+                    Spacer(Modifier.width(16.dp))
+                    Text(label, style = MaterialTheme.typography.bodyLarge)
+                }
+            }
+        }
+        return
+    }
     SingleChoiceSegmentedButtonRow(
         Modifier
             .fillMaxWidth()
@@ -704,6 +723,19 @@ internal fun <T> Segmented(options: List<Pair<T, String>>, selected: T, onPick: 
                 shape = SegmentedButtonDefaults.itemShape(index = i, count = options.size),
             ) { Text(label, maxLines = 1) }
         }
+    }
+}
+
+/** A label and its segmented choice, as one segment of its section. */
+@Composable
+internal fun <T> LabeledSegmented(label: String, options: List<Pair<T, String>>, selected: T, onPick: (T) -> Unit) {
+    Column(searchHighlight(label).fillMaxWidth()) {
+        Text(
+            label,
+            style = MaterialTheme.typography.bodyLarge,
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp),
+        )
+        Segmented(options, selected, onPick)
     }
 }
 
@@ -897,13 +929,8 @@ private fun EdgeOptions(status: AppStatus) {
     }
     Section(stringResource(R.string.edge_look)) {
         val style = rememberPref(GesturePrefs.EDGE_STYLE) { GesturePrefs.edgeStyle(it) }
-        val styleLabel = stringResource(R.string.edge_style)
-        Text(
-            styleLabel,
-            style = MaterialTheme.typography.bodyLarge,
-            modifier = searchHighlight(styleLabel).padding(start = 16.dp, top = 12.dp),
-        )
-        Segmented(
+        LabeledSegmented(
+            stringResource(R.string.edge_style),
             listOf(
                 HandleStyle.HIDDEN to stringResource(R.string.edge_style_hidden),
                 HandleStyle.SUBTLE to stringResource(R.string.edge_style_subtle),

@@ -25,12 +25,16 @@ private val CAMERA_DP = 10.dp
  */
 @Composable
 fun PillPreview(size: IslandSize, modifier: Modifier = Modifier) {
+    // TalkBack reads what it shows: "Island size: Medium".
     val label = stringResource(
-        when (size) {
-            IslandSize.SMALL -> R.string.island_size_small
-            IslandSize.MEDIUM -> R.string.island_size_medium
-            IslandSize.LARGE -> R.string.island_size_large
-        },
+        R.string.island_size_preview,
+        stringResource(
+            when (size) {
+                IslandSize.SMALL -> R.string.island_size_small
+                IslandSize.MEDIUM -> R.string.island_size_medium
+                IslandSize.LARGE -> R.string.island_size_large
+            },
+        ),
     )
     // Same parts as the real compact pill (pillSides): a slot each side of a camera-wide gap.
     val width by animateDpAsState((2 * size.slotDp + size.heightDp).dp, label = "pillWidth")

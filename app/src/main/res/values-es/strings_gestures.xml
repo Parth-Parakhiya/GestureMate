@@ -273,6 +273,7 @@
     <string name="island_collapse">Cerrar la vista ampliada tras</string>
     <string name="island_look">Aspecto</string>
     <string name="island_size">Tamaño</string>
+    <string name="island_size_preview">Tamaño de la isla: %1$s</string>
     <string name="island_size_small">Pequeño</string>
     <string name="island_size_medium">Mediano</string>
     <string name="island_size_large">Grande</string>

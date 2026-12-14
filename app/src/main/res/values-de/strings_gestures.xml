@@ -272,6 +272,7 @@
     <string name="island_collapse">Große Ansicht schließen nach</string>
     <string name="island_look">Aussehen</string>
     <string name="island_size">Größe</string>
+    <string name="island_size_preview">Inselgröße: %1$s</string>
     <string name="island_size_small">Klein</string>
     <string name="island_size_medium">Mittel</string>
     <string name="island_size_large">Groß</string>

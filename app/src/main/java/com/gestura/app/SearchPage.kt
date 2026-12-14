@@ -1,5 +1,8 @@
 package com.gestura.app
 
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -69,7 +72,8 @@ fun SettingsSearch(onOpen: (path: List<Page>, highlight: String) -> Unit, modifi
                 stringResource(R.string.search_none),
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(24.dp),
+                // Said as it appears, so a TalkBack user typing hears there's nothing.
+                modifier = Modifier.padding(24.dp).semantics { liveRegion = LiveRegionMode.Polite },
             )
         }
         LazyColumn {

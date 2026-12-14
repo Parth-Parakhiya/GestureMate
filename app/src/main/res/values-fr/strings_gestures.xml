@@ -273,6 +273,7 @@
     <string name="island_collapse">Refermer la vue agrandie après</string>
     <string name="island_look">Apparence</string>
     <string name="island_size">Taille</string>
+    <string name="island_size_preview">Taille de l\'île : %1$s</string>
     <string name="island_size_small">Petite</string>
     <string name="island_size_medium">Moyenne</string>
     <string name="island_size_large">Grande</string>
