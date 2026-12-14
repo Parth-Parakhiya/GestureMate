@@ -961,12 +961,14 @@ result "home shows the island card and the four groups" $r "missing:${miss:- non
 home
 
 # Back walks the way you came: Double-tap page → Excluded apps → Back lands on Double-tap again.
+# Back keeps the page where it was scrolled to (Excluded apps is below the fold), so the page is
+# known by its title, which never scrolls away, and its back arrow (Home has a "Double-tap" row too).
 pref status_bar_in_apps --ez value true   # the Excluded apps row shows only then
 T=no; gestura_page "Use Double-tap" DOUBLE_TAP && ui_tap "Excluded apps" && T=yes
 A shell input keyevent KEYCODE_BACK; sleep 2.5
 U=$(ui)
-[[ "$T" = yes && "$U" == *'text="Use Double-tap"'* && "$U" != *'text="All games"'* ]] && r=ok || r=no
-result "back from Excluded apps returns to the gesture page" $r "tapped $T ${PAGE}, $(echo "$U" | grep -oE 'text="(Use Double-tap|All games|Gestura|Ready)"' | sort -u | tr '\n' ' ')"
+[[ "$T" = yes && "$U" == *'text="Double-tap"'* && "$U" == *'content-desc="Back"'* && "$U" != *'text="All games"'* ]] && r=ok || r=no
+result "back from Excluded apps returns to the gesture page" $r "tapped $T ${PAGE}, $(echo "$U" | grep -oE 'text="(Double-tap|All games|Gestura|Ready)"' | sort -u | tr '\n' ' ')"
 home
 
 # Predictive back: during a slow back swipe the page underneath shows behind the shrinking page;
@@ -979,8 +981,8 @@ A shell input swipe 2 $((H / 2)) $((W * 40 / 100)) $((H / 2)) 2500; sleep 2.5
 P=$(A logcat -d | grep -oE "back preview: [^ ]+ under [^ ]+" | tail -1)
 U=$(ui)
 [[ "$T" = yes && "$P" == "back preview: Gesture:DOUBLE_TAP under Exclusions" &&
-   "$U" == *'text="Use Double-tap"'* && "$U" != *'text="All games"'* ]] && r=ok || r=no
-result "a slow back swipe shows the page underneath, then goes back" $r "tapped $T ${PAGE}, ${P:-no preview}, after: $(echo "$U" | grep -oE 'text="(Use Double-tap|All games)"' | sort -u | tr '\n' ' ')"
+   "$U" == *'text="Double-tap"'* && "$U" == *'content-desc="Back"'* && "$U" != *'text="All games"'* ]] && r=ok || r=no
+result "a slow back swipe shows the page underneath, then goes back" $r "tapped $T ${PAGE}, ${P:-no preview}, after: $(echo "$U" | grep -oE 'text="(Double-tap|All games)"' | sort -u | tr '\n' ' ')"
 home
 
 # The way back survives rotation: Double-tap → Excluded apps → rotate → Back lands on Double-tap.
@@ -990,8 +992,8 @@ A shell settings put system accelerometer_rotation 0; A shell settings put syste
 A shell input keyevent KEYCODE_BACK; sleep 2.5
 U=$(ui)
 A shell settings put system user_rotation 0; A shell settings put system accelerometer_rotation "${ROT:-0}"; sleep 2
-[[ "$T" = yes && "$U" == *'text="Use Double-tap"'* && "$U" != *'text="All games"'* ]] && r=ok || r=no
-result "after rotating, Back still returns to the gesture page" $r "tapped $T ${PAGE}, $(echo "$U" | grep -oE 'text="(Use Double-tap|All games)"' | sort -u | tr '\n' ' ')"
+[[ "$T" = yes && "$U" == *'text="Double-tap"'* && "$U" == *'content-desc="Back"'* && "$U" != *'text="All games"'* ]] && r=ok || r=no
+result "after rotating, Back still returns to the gesture page" $r "tapped $T ${PAGE}, $(echo "$U" | grep -oE 'text="(Double-tap|All games)"' | sort -u | tr '\n' ' ')"
 home
 
 # The island's alerts sit in four groups, each on its own page: Connections holds Wi‑Fi and VPN,
@@ -1098,14 +1100,22 @@ awake; A shell am start --activity-clear-task -n com.gestura.app/.MainActivity >
 T=no; ui_tap "Get started" && T=yes
 N=no; ui_tap "Never reads the text on your screen" && N=yes
 pref onboarded --ez value true
+# A fresh Gestura, so the next check doesn't find setup still open.
+A shell am start --activity-clear-task -n com.gestura.app/.MainActivity >/dev/null; sleep 4
 service_back "$SVCS"
 [[ $T = yes && $N = yes ]] && r=ok || r=no
 result "setup's privacy step lists what Gestura never does" $r "started $T, never-row $N"
 home
 
 # TalkBack hears what the island's size preview shows.
+# The preview is below the fold: scroll down to it.
 T=no; gestura_page "Use Island" ISLAND && T=yes
-L=$(ui | tr '>' '\n' | grep -oE 'content-desc="Island size: [^"]+"' | head -1)
+L=""
+for _ in 1 2 3 4 5 6; do
+  L=$(ui | tr '>' '\n' | grep -oE 'content-desc="Island size: [^"]+"' | head -1)
+  [ -n "$L" ] && break
+  A shell input swipe $CX $((H * 75 / 100)) $CX $((H * 35 / 100)) 300; sleep 1
+done
 [[ $T = yes && -n "$L" ]] && r=ok || r=no
 result "TalkBack hears the island size" $r "page $T, ${L:-no description}"
 home

@@ -48,6 +48,18 @@ class PageStatesTest {
         assertEquals(-120f, restored.bar.heightOffset, 0f)
     }
 
+    // A page restored fully collapsed has a zero-height big title, so the bar never measures its
+    // limit again: without the saved limit it counts as expanded and shows no title at all.
+    @Test
+    fun aCollapsedTitleBarStaysCollapsedAfterRotating() {
+        val states = PageStates()
+        val s = states.of(stack, 1, island)
+        s.bar.heightOffsetLimit = -300f
+        s.bar.heightOffset = -300f
+        val restored = PageStates(states.save()).of(BackStack.decode(stack.encode()), 1, island)
+        assertEquals(1f, restored.bar.collapsedFraction, 0.001f)
+    }
+
     @Test
     fun aPageOpenedAnewFromOutsideStartsAtTheTop() {
         val states = PageStates()

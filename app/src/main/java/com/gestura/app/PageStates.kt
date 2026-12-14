@@ -32,7 +32,9 @@ class PageStates(saved: Map<String, FloatArray> = emptyMap()) {
             val s = restored.remove(key)
             PageState(
                 ScrollState(s?.get(0)?.toInt() ?: 0),
-                TopAppBarState(-Float.MAX_VALUE, s?.get(1) ?: 0f, s?.get(2) ?: 0f),
+                // The bar's limit is saved too: a bar restored fully collapsed never measures it
+                // again, and without it the bar counts as expanded and shows no title.
+                TopAppBarState(s?.getOrNull(3) ?: -Float.MAX_VALUE, s?.get(1) ?: 0f, s?.get(2) ?: 0f),
             )
         }
     }
@@ -46,7 +48,7 @@ class PageStates(saved: Map<String, FloatArray> = emptyMap()) {
 
     fun save(): HashMap<String, FloatArray> {
         val out = HashMap<String, FloatArray>(restored)
-        live.forEach { (k, s) -> out[k.substringAfter(':')] = floatArrayOf(s.scroll.value.toFloat(), s.bar.heightOffset, s.bar.contentOffset) }
+        live.forEach { (k, s) -> out[k.substringAfter(':')] = floatArrayOf(s.scroll.value.toFloat(), s.bar.heightOffset, s.bar.contentOffset, s.bar.heightOffsetLimit) }
         return out
     }
 
