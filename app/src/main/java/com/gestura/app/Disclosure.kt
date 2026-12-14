@@ -172,8 +172,10 @@ fun DisclosurePage(onAgree: () -> Unit, onDecline: () -> Unit) {
         Column(
             Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
+                // Insets outside the scroll: the text stops above the buttons instead of running
+                // under them (the button row has no background of its own).
                 .padding(insets)
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {

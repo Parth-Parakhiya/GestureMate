@@ -1143,6 +1143,15 @@ gestura_page "Use Chop chop" CHOP && C+=$(page_clipped Chop "Chop chop")
 gestura_page "Use Edge gestures" EDGE && C+=$(page_clipped Edge "Edge gestures")
 A shell am start --activity-clear-task -n com.gestura.app/.MainActivity >/dev/null; sleep 6
 ui_tap "Excluded apps" && C+=$(page_clipped "Excluded apps" "Excluded apps")
+# The disclosure page: its text must stop above the Not now / Agree buttons, not run under them.
+SVCS=$(A shell settings get secure enabled_accessibility_services | tr -d '\r')
+A shell settings put secure enabled_accessibility_services null; sleep 2
+pref disclosure_agreed --ez value false
+A shell am start --activity-clear-task -n com.gestura.app/.MainActivity >/dev/null; sleep 6
+ui_tap "Open accessibility settings" && C+=$(page_clipped Disclosure "Before you turn on Gestura")
+pref disclosure_agreed
+A shell am start --activity-clear-task -n com.gestura.app/.MainActivity >/dev/null; sleep 4
+service_back "$SVCS"
 fontscale_back
 [ -z "$C" ] && r=ok || r=no
 result "settings pages show no clipped text at font scale 2.0" $r "$C"
