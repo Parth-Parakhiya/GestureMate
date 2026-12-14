@@ -77,4 +77,14 @@ class NavTest {
         val s = BackStack.decode(BackStack(listOf(Page.Home, Page.Disclosure)).encode())
         assertEquals(Page.Disclosure, s.top)
     }
+
+    // Search opening a Home row rebuilds [Home] with a new opening: Home must not slide onto itself.
+    @Test fun samePageDoesNotSlide() {
+        val home = BackStack()
+        assertEquals(0, pageSlide(home, BackStack()))
+        val chop = BackStack(listOf(Page.Home, Page.Gesture(Feature.CHOP)))
+        assertEquals(1, pageSlide(home, chop))
+        assertEquals(-1, pageSlide(chop, home))
+        assertEquals(0, pageSlide(chop, BackStack(listOf(Page.Home, Page.Gesture(Feature.CHOP)))))
+    }
 }

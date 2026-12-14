@@ -144,9 +144,9 @@ fun HomeScreen(
                 status = status,
                 anyEnabled = doubleTapOn || gesturesOn(context) > 0,
                 onNames = Feature.entries.filter { featureOn(it) }.map { stringResource(it.title) },
-                // The disclosure comes first only until Gestura has been on once; after that the
-                // button goes straight to Gestura's switch.
-                onTurnOn = { if (Prefs.everEnabled(context)) onOpenAccessibility() else onShowDisclosure() },
+                // The disclosure comes first until the user has tapped Agree on it (having the
+                // service on once doesn't count: it may have been turned on from Android's settings).
+                onTurnOn = { if (Prefs.disclosureAgreed(context)) onOpenAccessibility() else onShowDisclosure() },
                 onOpenSettings = onOpenAccessibility,
                 onOpenSecurity = { openSecuritySettings(context) },
             )

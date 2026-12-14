@@ -116,8 +116,15 @@ object Watchdog {
                 Intent(Settings.ACTION_SECURITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                 PendingIntent.FLAG_IMMUTABLE,
             )
-        } else {
+        } else if (Prefs.disclosureAgreed(context)) {
             accessibilityPendingIntent(context)
+        } else {
+            // Not agreed to the disclosure yet: Gestura first, which shows it before Android's switch.
+            PendingIntent.getActivity(
+                context, 0,
+                Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                PendingIntent.FLAG_IMMUTABLE,
+            )
         }
         val notification = Notification.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_gestura)

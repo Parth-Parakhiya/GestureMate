@@ -22,4 +22,16 @@ class DisclosureTest {
         assertFalse(needsRestrictedGuide(33, 0, everEnabled = false)) // unspecified (adb)
         assertFalse(needsRestrictedGuide(33, 4, everEnabled = true))
     }
+
+    // Android 16 has Advanced Protection but doesn't turn accessibility services off for it; 17 does.
+    @Test fun advancedProtectionOnlyBlocksFromAndroid17() {
+        assertFalse(advancedProtectionBlocks(sdk = 36, enabled = true))
+        assertTrue(advancedProtectionBlocks(sdk = 37, enabled = true))
+        assertFalse(advancedProtectionBlocks(sdk = 37, enabled = false))
+    }
+
+    // Only a tap on Agree skips the disclosure later: having the service on once doesn't prove it.
+    @Test fun disclosureAgreementIsKeptOnThisPhone() {
+        assertTrue(Prefs.isStateKey(Prefs.KEY_DISCLOSURE_AGREED))
+    }
 }

@@ -38,6 +38,8 @@ object Prefs {
     const val KEY_REVIEW_ASKED = "review_asked"
     /** The service has connected at least once on this phone. */
     const val KEY_EVER_ENABLED = "ever_enabled"
+    /** The user tapped Agree on the accessibility disclosure, on this phone. Only this skips it later. */
+    const val KEY_DISCLOSURE_AGREED = "disclosure_agreed"
     /** The quiet mode a face-down flip turned on (a FlipQuiet name), until face up undoes it. */
     const val KEY_FLIP_QUIET = "flip_quiet"
     /** The brightness slide turned Adaptive brightness off; it comes back when the screen turns off. */
@@ -49,7 +51,7 @@ object Prefs {
     private const val KEY_MIGRATED = "migrated_v1"
 
     fun isStateKey(key: String): Boolean =
-        key in STATE_KEYS || key == KEY_EVER_ENABLED || key == KEY_FLIP_QUIET || key == KEY_ADAPTIVE_RESTORE ||
+        key in STATE_KEYS || key == KEY_EVER_ENABLED || key == KEY_DISCLOSURE_AGREED || key == KEY_FLIP_QUIET || key == KEY_ADAPTIVE_RESTORE ||
             STATE_PREFIXES.any { key.startsWith(it) } ||
             key.startsWith("watchdog_")
 
@@ -187,6 +189,12 @@ object Prefs {
     fun remind(context: Context): Boolean = of(context).getBoolean(KEY_REMIND, true)
 
     fun onboarded(context: Context): Boolean = state(context).getBoolean(KEY_ONBOARDED, false)
+
+    fun disclosureAgreed(context: Context): Boolean = state(context).getBoolean(KEY_DISCLOSURE_AGREED, false)
+
+    fun agreeToDisclosure(context: Context) {
+        state(context).edit().putBoolean(KEY_DISCLOSURE_AGREED, true).apply()
+    }
 
     fun everEnabled(context: Context): Boolean = state(context).getBoolean(KEY_EVER_ENABLED, false)
 

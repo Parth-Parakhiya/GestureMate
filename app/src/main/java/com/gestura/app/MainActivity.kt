@@ -144,7 +144,7 @@ class MainActivity : ComponentActivity() {
                             )
                             is Page.IslandAlerts -> AlertGroupPage(page.group, status, onBack = { back() })
                             Page.Disclosure -> DisclosurePage(
-                                onAgree = { back(); openAccessibility() },
+                                onAgree = { Prefs.agreeToDisclosure(this@MainActivity); back(); openAccessibility() },
                                 onDecline = { back() },
                             )
                         }

@@ -66,6 +66,12 @@ fun offReason(serviceOn: Boolean, stopped: Boolean, advancedProtection: Boolean)
     else -> OffReason.OFF
 }
 
+/**
+ * Android 17 turns off accessibility services that aren't accessibility tools while Advanced
+ * Protection is on. Android 16 has Advanced Protection too, but leaves them alone.
+ */
+fun advancedProtectionBlocks(sdk: Int, enabled: Boolean): Boolean = sdk >= 37 && enabled
+
 /** PackageInstaller.PACKAGE_SOURCE_DOWNLOADED_FILE and PACKAGE_SOURCE_LOCAL_FILE (API 33). */
 private val SIDELOADED_SOURCES = setOf(3, 4)
 

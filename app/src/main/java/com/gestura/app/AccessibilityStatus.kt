@@ -28,14 +28,15 @@ object AccessibilityStatus {
         ComponentName(context, GesturaService::class.java) in enabledServices(context)
 
     /**
-     * Android 16+'s Advanced Protection turns off accessibility services that aren't accessibility
+     * Android 17's Advanced Protection turns off accessibility services that aren't accessibility
      * tools, Gestura's included. Needs QUERY_ADVANCED_PROTECTION_MODE (a normal permission).
      */
     fun advancedProtectionOn(context: Context): Boolean {
         if (Build.VERSION.SDK_INT < 36) return false
-        return runCatching {
+        val enabled = runCatching {
             context.getSystemService(AdvancedProtectionManager::class.java)?.isAdvancedProtectionEnabled == true
         }.getOrDefault(false)
+        return advancedProtectionBlocks(Build.VERSION.SDK_INT, enabled)
     }
 
     fun hasConflict(context: Context): Boolean =

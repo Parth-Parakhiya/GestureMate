@@ -75,13 +75,13 @@ fun PagesHost(stack: BackStack, onBack: () -> Unit, content: @Composable (Page) 
             targetState = stack,
             contentKey = { "${it.opening}:${it.depth}:${it.top.encode()}" },
             transitionSpec = {
-                if (swiped) {
+                val dir = pageSlide(initialState, targetState)
+                if (swiped || dir == 0) {
                     swiped = false
                     EnterTransition.None togetherWith ExitTransition.None
                 } else {
                     // The new page pushes the old one aside (forward goes left). No fading:
                     // a fade-through leaves the screen blank for a moment, which flashes.
-                    val dir = if (targetState.depth > initialState.depth) 1 else -1
                     slideInHorizontally(tween(280)) { dir * it }
                         .togetherWith(slideOutHorizontally(tween(280)) { -dir * it })
                 }
@@ -100,6 +100,17 @@ fun PagesHost(stack: BackStack, onBack: () -> Unit, content: @Composable (Page) 
             },
         ) { shown -> PageWithState(states, shown, shown.depth - 1, shown.top, content) }
     }
+}
+
+/**
+ * Which way the pages slide from [from] to [to]: 1 forward, -1 back, 0 not at all (the same page
+ * at the same depth, e.g. search opening a Home row: Home must not slide onto itself).
+ */
+fun pageSlide(from: BackStack, to: BackStack): Int = when {
+    to.depth > from.depth -> 1
+    to.depth < from.depth -> -1
+    to.top == from.top -> 0
+    else -> -1
 }
 
 @Composable

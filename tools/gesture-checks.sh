@@ -904,6 +904,13 @@ off island_on
 A shell cmd overlay disable com.android.internal.display.cutout.emulation.emu01; sleep 2
 A shell dumpsys battery reset
 
+# Turns the accessibility services back on ($1) and waits until Gestura's is running again.
+service_back() {
+  A shell settings put secure enabled_accessibility_services "$1"
+  for _ in $(seq 1 20); do A shell dumpsys accessibility | grep "Bound services" | grep -q "label=Gestura" && break; sleep 1; done
+  sleep 2
+}
+
 # ---- settings pages ------------------------------------------------------------------------
 # uiautomator sees Gestura's own pages (not its overlays): find a row by its text, scrolling down
 # if it's below the fold, and tap it.
@@ -1024,7 +1031,8 @@ home
 
 # One tap to turn it on: with the service off, the status card's button opens accessibility
 # settings with Gestura's row highlighted (its own page needs a system-only permission). It was on
-# before (ever enabled), so no disclosure comes first.
+# before, and the disclosure was agreed to, so no disclosure comes first.
+pref disclosure_agreed --ez value true
 SVCS=$(A shell settings get secure enabled_accessibility_services | tr -d '\r')
 A shell settings put secure enabled_accessibility_services null; sleep 2
 awake; A shell am start --activity-clear-task -n com.gestura.app/.MainActivity >/dev/null; sleep 6
@@ -1032,17 +1040,17 @@ T=no; ui_tap "Open accessibility settings" && T=yes
 U=$(ui); TOP=$(A shell dumpsys activity activities | grep -m1 -E 'topResumedActivity' | grep -oE '[a-z.]+/[A-Za-z0-9.$]+' | head -1)
 O=no; [[ "$TOP" == com.android.settings*AccessibilitySettings* && "$U" == *'text="Gestura"'* ]] && O=yes
 A shell input keyevent KEYCODE_BACK; sleep 1
-A shell settings put secure enabled_accessibility_services "$SVCS"; sleep 6
+service_back "$SVCS"
 [[ $T = yes && $O = yes ]] && r=ok || r=no
 result "turn on opens accessibility settings at Gestura" $r "tapped $T, top ${TOP:-?}, $(tr '>' '\n' <<< "$U" | grep -oE 'text="[^"]+"' | head -4 | tr '\n' ' ')"
 home
 
-# Trust first: before Gestura was ever on, "turn on" shows the full-screen disclosure. Decline goes
+# Trust first: until the user has agreed to it, "turn on" shows the full-screen disclosure. Decline goes
 # back to an app that still works (a gesture page opens); Agree goes on to Settings.
 top_activity() { A shell dumpsys activity activities | grep -m1 -E 'topResumedActivity' | grep -oE '[a-z.]+/[A-Za-z0-9.$]+' | head -1; }
 SVCS=$(A shell settings get secure enabled_accessibility_services | tr -d '\r')
 A shell settings put secure enabled_accessibility_services null; sleep 2
-pref ever_enabled --ez value false
+pref disclosure_agreed --ez value false
 awake; A shell am start --activity-clear-task -n com.gestura.app/.MainActivity >/dev/null; sleep 6
 T=no; ui_tap "Open accessibility settings" && T=yes
 TOP1=$(top_activity)
@@ -1054,8 +1062,8 @@ A shell am start --activity-clear-task -n com.gestura.app/.MainActivity >/dev/nu
 ui_tap "Open accessibility settings"; ui_tap "Agree and continue"
 TOP2=$(top_activity)
 A shell input keyevent KEYCODE_BACK; sleep 1
-A shell settings put secure enabled_accessibility_services "$SVCS"; sleep 6
-pref ever_enabled --ez value true
+service_back "$SVCS"
+pref disclosure_agreed
 [[ $T = yes && "$TOP1" == com.gestura.app* && $D = yes && $B = yes && $P = yes && "$TOP2" == com.android.settings* ]] && r=ok || r=no
 result "the disclosure is its own page, and decline keeps the app usable" $r "tapped $T on ${TOP1:-?}, data row $D, back home $B, page $P, agree -> ${TOP2:-?}"
 home
@@ -1090,7 +1098,7 @@ awake; A shell am start --activity-clear-task -n com.gestura.app/.MainActivity >
 T=no; ui_tap "Get started" && T=yes
 N=no; ui_tap "Never reads the text on your screen" && N=yes
 pref onboarded --ez value true
-A shell settings put secure enabled_accessibility_services "$SVCS"; sleep 6
+service_back "$SVCS"
 [[ $T = yes && $N = yes ]] && r=ok || r=no
 result "setup's privacy step lists what Gestura never does" $r "started $T, never-row $N"
 home

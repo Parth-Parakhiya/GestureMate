@@ -118,7 +118,8 @@ fun OnboardingScreen(
                     STEP_PRIVACY -> {
                         TextButton(onClick = { onFinish(false) }) { Text(stringResource(R.string.disclosure_decline)) }
                         Spacer(Modifier.width(8.dp))
-                        Button(onClick = { step = STEP_TURN_ON }) {
+                        val context = LocalContext.current
+                        Button(onClick = { Prefs.agreeToDisclosure(context); step = STEP_TURN_ON }) {
                             Text(stringResource(R.string.disclosure_agree))
                         }
                     }
