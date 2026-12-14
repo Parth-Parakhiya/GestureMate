@@ -128,13 +128,14 @@ internal fun <T> rememberPref(vararg keys: String, read: (Context) -> T): T {
     val context = LocalContext.current
     var value by remember(*keys) { mutableStateOf(read(context)) }
     DisposableEffect(*keys) {
-        val prefs = Prefs.of(context)
+        // Each key's own file: screen places live in the device file.
+        val files = keys.map { Prefs.forKey(context, it) }.distinct()
         val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
             if (key in keys) value = read(context)
         }
-        prefs.registerOnSharedPreferenceChangeListener(listener)
+        files.forEach { it.registerOnSharedPreferenceChangeListener(listener) }
         value = read(context)
-        onDispose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
+        onDispose { files.forEach { it.unregisterOnSharedPreferenceChangeListener(listener) } }
     }
     return value
 }
@@ -160,9 +161,9 @@ internal fun prefInt(key: String) = rememberPref(key) { GesturePrefs.int(it, key
 @Composable
 private fun prefAction(slot: Slot) = rememberPref(slot.key) { GesturePrefs.action(it, slot) }
 
-internal fun Context.put(key: String, value: Boolean) = Prefs.of(this).edit().putBoolean(key, value).apply()
-internal fun Context.put(key: String, value: Int) = Prefs.of(this).edit().putInt(key, value).apply()
-internal fun Context.put(key: String, value: String) = Prefs.of(this).edit().putString(key, value).apply()
+internal fun Context.put(key: String, value: Boolean) = Prefs.forKey(this, key).edit().putBoolean(key, value).apply()
+internal fun Context.put(key: String, value: Int) = Prefs.forKey(this, key).edit().putInt(key, value).apply()
+internal fun Context.put(key: String, value: String) = Prefs.forKey(this, key).edit().putString(key, value).apply()
 
 private fun isPixel() = Build.MANUFACTURER.equals("Google", ignoreCase = true)
 

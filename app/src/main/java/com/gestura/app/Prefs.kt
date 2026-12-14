@@ -10,10 +10,14 @@ import android.content.SharedPreferences
  *  - [state] ("gestura_state"): facts about this install on this phone (setup
  *    done, quick checks, reminder state, rating prompt). Not backed up: on a new
  *    phone the user must go through setup and turn the service on again.
+ *  - [device] ("gestura_device"): places on this phone's screen (the floating
+ *    button, edge handle positions) and the island's widget id. Not backed up:
+ *    another phone's screen and widget ids would be wrong. See [forKey].
  */
 object Prefs {
     private const val FILE = "gestura"
     private const val STATE_FILE = "gestura_state"
+    private const val DEVICE_FILE = "gestura_device"
 
     const val KEY_HOME = "home_double_tap"
     const val KEY_LOCK_SCREEN = "lock_screen_double_tap"
@@ -49,6 +53,23 @@ object Prefs {
             STATE_PREFIXES.any { key.startsWith(it) } ||
             key.startsWith("watchdog_")
 
+    /** Keys that hold places on this phone's screen, or this phone's widget id: kept in [device]. */
+    private val DEVICE_KEYS = setOf(
+        "edge_left_position", "edge_right_position", "bubble_side", "bubble_y",
+        "island_widget_id", "island_widget_pkg",
+    )
+    private const val KEY_DEVICE_MIGRATED = "migrated_device_v1"
+
+    fun isDeviceKey(key: String): Boolean = key in DEVICE_KEYS
+
+    /**
+     * What the one-time move writes into the device file: the device keys found in
+     * [settings], except those the device file already has. Nothing once [migrated].
+     */
+    internal fun deviceMoves(settings: Map<String, *>, device: Map<String, *>, migrated: Boolean): Map<String, Any?> =
+        if (migrated) emptyMap()
+        else settings.filterKeys { isDeviceKey(it) && it !in device }
+
     const val MIN_TIMEOUT = 200
     const val MAX_TIMEOUT = 600
     const val TIMEOUT_STEP = 25
@@ -61,6 +82,35 @@ object Prefs {
         val state = context.getSharedPreferences(STATE_FILE, Context.MODE_PRIVATE)
         if (!state.getBoolean(KEY_MIGRATED, false)) migrate(of(context), state)
         return state
+    }
+
+    fun device(context: Context): SharedPreferences {
+        val device = context.getSharedPreferences(DEVICE_FILE, Context.MODE_PRIVATE)
+        if (!device.getBoolean(KEY_DEVICE_MIGRATED, false)) migrateDevice(of(context), device)
+        return device
+    }
+
+    /** The file [key] lives in: [device] for places on this screen, else [of]. */
+    fun forKey(context: Context, key: String): SharedPreferences =
+        if (isDeviceKey(key)) device(context) else of(context)
+
+    /** One-time move of screen places out of the backed-up settings file (6b; older versions kept them there). */
+    private fun migrateDevice(settings: SharedPreferences, device: SharedPreferences) {
+        val all = settings.all
+        val toDevice = device.edit()
+        deviceMoves(all, device.all, migrated = false).forEach { (key, value) ->
+            when (value) {
+                is Boolean -> toDevice.putBoolean(key, value)
+                is Int -> toDevice.putInt(key, value)
+                is Long -> toDevice.putLong(key, value)
+                is Float -> toDevice.putFloat(key, value)
+                is String -> toDevice.putString(key, value)
+            }
+        }
+        toDevice.putBoolean(KEY_DEVICE_MIGRATED, true).commit()
+        val fromSettings = settings.edit()
+        all.keys.filter(::isDeviceKey).forEach { fromSettings.remove(it) }
+        fromSettings.apply()
     }
 
     /** One-time move of device state out of the backed-up settings file (older versions kept it there). */

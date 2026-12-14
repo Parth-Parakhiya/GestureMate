@@ -205,6 +205,7 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
         )
 
         Prefs.of(this).registerOnSharedPreferenceChangeListener(this)
+        Prefs.device(this).registerOnSharedPreferenceChangeListener(this)
         val filter = IntentFilter().apply {
             addAction(Intent.ACTION_SCREEN_ON)
             addAction(Intent.ACTION_SCREEN_OFF)
@@ -569,10 +570,8 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
     override fun onEdgeDisarmed() = Unit
 
     override fun onEdgeAdjusted(side: Side, positionPermille: Int, lengthDp: Int) {
-        Prefs.of(this).edit()
-            .putInt(GesturePrefs.edgePosition(side), positionPermille)
-            .putInt(GesturePrefs.edgeLength(side), lengthDp)
-            .apply()
+        Prefs.device(this).edit().putInt(GesturePrefs.edgePosition(side), positionPermille).apply()
+        Prefs.of(this).edit().putInt(GesturePrefs.edgeLength(side), lengthDp).apply()
     }
 
     private fun cancelEdgePending() {
@@ -596,7 +595,7 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
     }
 
     override fun onBubbleMoved(side: Side, yFraction: Float) {
-        Prefs.of(this).edit()
+        Prefs.device(this).edit()
             .putString(GesturePrefs.BUBBLE_SIDE, side.name)
             .putInt(GesturePrefs.BUBBLE_Y, (yFraction * 1000).toInt())
             .apply()
@@ -942,7 +941,7 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
             b.hide()
             return
         }
-        val prefs = Prefs.of(this)
+        val prefs = Prefs.device(this)
         b.show(
             FloatingButton.Config(
                 sizeDp = GesturePrefs.int(this, GesturePrefs.BUBBLE_SIZE_DP),
@@ -1180,6 +1179,7 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
         UnlockGate.shared = null
         scope.cancel()
         Prefs.of(this).unregisterOnSharedPreferenceChangeListener(this)
+        Prefs.device(this).unregisterOnSharedPreferenceChangeListener(this)
         runCatching { unregisterReceiver(screenReceiver) }
         runCatching { unregisterReceiver(packageReceiver) }
         watcher?.hide()

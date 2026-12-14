@@ -75,7 +75,7 @@ class IslandWidget(private val context: Context) {
     }
 
     private fun providerInstalled(): Boolean? {
-        val pkg = Prefs.of(context).getString(GesturePrefs.ISLAND_WIDGET_PKG, null)?.takeIf { it.isNotEmpty() } ?: return null
+        val pkg = Prefs.device(context).getString(GesturePrefs.ISLAND_WIDGET_PKG, null)?.takeIf { it.isNotEmpty() } ?: return null
         return try {
             context.packageManager.getPackageInfo(pkg, 0)
             true
@@ -89,7 +89,7 @@ class IslandWidget(private val context: Context) {
     /** The widget's app was uninstalled: give the id back and clear the choice. */
     private fun forget(id: Int) {
         runCatching { host.deleteAppWidgetId(id) }
-        Prefs.of(context).edit()
+        Prefs.device(context).edit()
             .putInt(GesturePrefs.ISLAND_WIDGET_ID, NO_WIDGET)
             .remove(GesturePrefs.ISLAND_WIDGET_PKG)
             .apply()

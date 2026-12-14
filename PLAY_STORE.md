@@ -115,5 +115,5 @@ Accessibility apps that aren't accessibility tools get close review, and each ex
 
 1. **Internal testing:** upload the `.aab` to an Internal testing track first and install it from Play on your own phone.
    - **Uninstall the debug Gestura first.** It has the same app ID (`com.gestura.app`) but a different signing key, so Play can't install over it ("App not installed").
-   - After installing from Play, turn Gestura's accessibility service back on. Settings return through Android backup if it's enabled.
+   - After installing from Play, turn Gestura's accessibility service back on. Settings return through Android backup if it's enabled. Screen positions (floating button, edge handles) and the island widget are kept in a separate file (`gestura_device.xml`) that backup and device transfer leave out.
 2. **Production:** promote it once you've confirmed it works. New developer accounts may need a closed test with testers for a set period before production. Check Play Console's current requirements.

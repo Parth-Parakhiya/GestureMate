@@ -232,7 +232,7 @@ object GesturePrefs {
 
     private fun p(context: Context): SharedPreferences = Prefs.of(context)
 
-    fun on(context: Context, key: String): Boolean = p(context).getBoolean(key, defaultOn(key))
+    fun on(context: Context, key: String): Boolean = Prefs.forKey(context, key).getBoolean(key, defaultOn(key))
 
     fun defaultOn(key: String): Boolean = when (key) {
         POCKET_GUARD, EDGE_RIGHT, EDGE_HIDE_FULLSCREEN, EDGE_HIDE_KEYBOARD,
@@ -248,7 +248,7 @@ object GesturePrefs {
         else -> false
     }
 
-    fun int(context: Context, key: String): Int = p(context).getInt(key, defaultInt(key))
+    fun int(context: Context, key: String): Int = Prefs.forKey(context, key).getInt(key, defaultInt(key))
 
     fun defaultInt(key: String): Int = when (key) {
         ISLAND_WIDGET_ID -> -1

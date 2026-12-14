@@ -212,6 +212,11 @@ else
   read -r NL NT NR NB < <(bubble | head -1)
   [[ -n "${NL:-}" && "$NL" -lt $((W / 2)) && "$NT" -lt "$BT" ]] && r=ok || r=no
   result "floating button can be dragged and snaps to an edge" $r "$BL,$BT -> ${NL:-?},${NT:-?}"
+  # Where it was dropped belongs to this phone's screen: saved in the file backups leave out.
+  DEV=$(A shell run-as com.gestura.app cat shared_prefs/gestura_device.xml 2>/dev/null)
+  SET=$(A shell run-as com.gestura.app cat shared_prefs/gestura.xml 2>/dev/null)
+  [[ "$DEV" == *bubble_y* ]] && ! grep -qE 'name="(bubble_y|bubble_side|edge_left_position|edge_right_position|island_widget_id)"' <<< "$SET" && r=ok || r=no
+  result "phone-specific values stay out of the backed-up file" $r "device: $(grep -c . <<< "$DEV") lines, settings has: $(grep -oE 'name="(bubble_y|bubble_side|edge_[a-z]+_position|island_widget_id)"' <<< "$SET" | tr '\n' ' ')"
 fi
 off bubble_on; pref bubble_side; pref bubble_y
 

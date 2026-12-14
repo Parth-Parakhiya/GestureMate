@@ -84,7 +84,7 @@ object IslandWidgetSetup {
     fun remove(context: Context) {
         val old = GesturePrefs.int(context, GesturePrefs.ISLAND_WIDGET_ID)
         if (old != IslandWidget.NO_WIDGET) cancel(context, old)
-        Prefs.of(context).edit()
+        Prefs.device(context).edit()
             .putInt(GesturePrefs.ISLAND_WIDGET_ID, IslandWidget.NO_WIDGET)
             .remove(GesturePrefs.ISLAND_WIDGET_PKG)
             .apply()
@@ -94,7 +94,7 @@ object IslandWidgetSetup {
         val old = GesturePrefs.int(context, GesturePrefs.ISLAND_WIDGET_ID)
         if (old != IslandWidget.NO_WIDGET && old != id) cancel(context, old)
         val pkg = runCatching { manager(context).getAppWidgetInfo(id)?.provider?.packageName }.getOrNull()
-        Prefs.of(context).edit()
+        Prefs.device(context).edit()
             .putInt(GesturePrefs.ISLAND_WIDGET_ID, id)
             .putString(GesturePrefs.ISLAND_WIDGET_PKG, pkg)
             .apply()

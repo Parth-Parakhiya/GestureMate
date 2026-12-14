@@ -66,4 +66,38 @@ class PrefsTest {
     @Test fun islandVolumeOnByDefault() {
         assertTrue(GesturePrefs.defaultOn(GesturePrefs.ISLAND_VOLUME))
     }
+
+    @Test
+    fun phoneSpecificKeysAreDeviceKeys() {
+        listOf(
+            "edge_left_position", "edge_right_position", "bubble_side", "bubble_y",
+            "island_widget_id", "island_widget_pkg",
+        ).forEach { assertTrue("$it should stay on this phone", Prefs.isDeviceKey(it)) }
+        listOf(
+            "edge_left_length_dp", "edge_width_dp", "bubble_size_dp", "island_on", "home_double_tap", "onboarded",
+        ).forEach { assertFalse("$it is not a device key", Prefs.isDeviceKey(it)) }
+    }
+
+    @Test
+    fun backupSplitMovesEachDeviceKeyOnceAndLeavesOthers() {
+        val settings = mapOf(
+            "edge_left_position" to 300, "bubble_y" to 420, "bubble_side" to "LEFT",
+            "island_widget_id" to 7, "island_widget_pkg" to "com.x",
+            "edge_left_length_dp" to 120, "home_double_tap" to true,
+        )
+        assertEquals(
+            mapOf(
+                "edge_left_position" to 300, "bubble_y" to 420, "bubble_side" to "LEFT",
+                "island_widget_id" to 7, "island_widget_pkg" to "com.x",
+            ),
+            Prefs.deviceMoves(settings, emptyMap<String, Any?>(), migrated = false),
+        )
+        assertEquals(emptyMap<String, Any?>(), Prefs.deviceMoves(settings, emptyMap<String, Any?>(), migrated = true))
+    }
+
+    @Test
+    fun deviceValueAlreadyThereIsKept() {
+        val moves = Prefs.deviceMoves(mapOf("bubble_y" to 420, "bubble_side" to "LEFT"), mapOf("bubble_y" to 500), migrated = false)
+        assertEquals(mapOf("bubble_side" to "LEFT"), moves)
+    }
 }
