@@ -70,7 +70,10 @@ fun PagesHost(stack: BackStack, onBack: () -> Unit, content: @Composable (Page) 
             }
         }
         AnimatedContent(
-            targetState = stack.top to stack.depth,
+            // The stack itself, so a page sliding away keeps the opening it was shown with (an Edit
+            // relaunch starts a new opening: without this the outgoing page would jump to the top).
+            targetState = stack,
+            contentKey = { "${it.opening}:${it.depth}:${it.top.encode()}" },
             transitionSpec = {
                 if (swiped) {
                     swiped = false
@@ -78,7 +81,7 @@ fun PagesHost(stack: BackStack, onBack: () -> Unit, content: @Composable (Page) 
                 } else {
                     // The new page pushes the old one aside (forward goes left). No fading:
                     // a fade-through leaves the screen blank for a moment, which flashes.
-                    val dir = if (targetState.second > initialState.second) 1 else -1
+                    val dir = if (targetState.depth > initialState.depth) 1 else -1
                     slideInHorizontally(tween(280)) { dir * it }
                         .togetherWith(slideOutHorizontally(tween(280)) { -dir * it })
                 }
@@ -95,7 +98,7 @@ fun PagesHost(stack: BackStack, onBack: () -> Unit, content: @Composable (Page) 
                     clip = true
                 }
             },
-        ) { (page, depth) -> PageWithState(states, stack, depth - 1, page, content) }
+        ) { shown -> PageWithState(states, shown, shown.depth - 1, shown.top, content) }
     }
 }
 

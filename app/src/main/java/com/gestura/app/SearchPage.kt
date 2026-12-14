@@ -1,5 +1,7 @@
 package com.gestura.app
 
+import androidx.compose.ui.platform.LocalContext
+import android.os.Build
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -45,6 +47,9 @@ fun SettingsSearch(onOpen: (path: List<Page>, highlight: String) -> Unit, modifi
     val scope = rememberCoroutineScope()
     val res = LocalResources.current
     val appName = stringResource(R.string.app_name)
+    val context = LocalContext.current
+    // Asked of the camera only once someone types: Home's first frame doesn't wait for it.
+    val facts = remember { lazy { SearchFacts(Build.VERSION.SDK_INT, Torch.supportsLevels(context)) } }
     val pageName: (Page) -> String = { page ->
         when (page) {
             Page.Home -> appName
@@ -66,7 +71,7 @@ fun SettingsSearch(onOpen: (path: List<Page>, highlight: String) -> Unit, modifi
     SearchBar(state = state, inputField = input, modifier = modifier)
     ExpandedFullScreenSearchBar(state = state, inputField = input) {
         val query = text.text.toString()
-        val results = remember(query, res) { search(query, SETTINGS_INDEX, res::getString, pageName) }
+        val results = remember(query, res) { if (query.isBlank()) emptyList() else search(query, SETTINGS_INDEX, res::getString, pageName, facts.value) }
         if (query.isNotBlank() && results.isEmpty()) {
             Text(
                 stringResource(R.string.search_none),

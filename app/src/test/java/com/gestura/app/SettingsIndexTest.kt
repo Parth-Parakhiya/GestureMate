@@ -50,4 +50,25 @@ class SettingsIndexTest {
         }
         assertEquals(emptySet<String>(), rows - indexed)
     }
+
+    @Test fun rowsThePhoneCannotShowAreNotFound() {
+        val tile = SearchEntry(1, null, Page.Home, SearchEntry.Needs.TILE)
+        val names = mapOf(1 to "Quick Settings tile")
+        fun find(sdk: Int) = search("quick settings", listOf(tile), { names.getValue(it) }, { "" }, SearchFacts(sdk, torchLevels = true))
+        assertEquals(emptyList<SearchEntry>(), find(32))
+        assertEquals(listOf(tile), find(33))
+    }
+
+    @Test fun torchLevelNeedsLevels() {
+        val level = SearchEntry(1, null, Page.Home, SearchEntry.Needs.TORCH_LEVELS)
+        val names = mapOf(1 to "Flashlight brightness")
+        fun find(levels: Boolean) = search("brightness", listOf(level), { names.getValue(it) }, { "" }, SearchFacts(37, levels))
+        assertEquals(emptyList<SearchEntry>(), find(false))
+        assertEquals(listOf(level), find(true))
+    }
+
+    @Test fun theIndexMarksRowsOnlySomePhonesShow() {
+        assertEquals(SearchEntry.Needs.TILE, SETTINGS_INDEX.single { it.title == R.string.more_tile }.needs)
+        assertEquals(SearchEntry.Needs.TORCH_LEVELS, SETTINGS_INDEX.single { it.title == R.string.torch_level }.needs)
+    }
 }

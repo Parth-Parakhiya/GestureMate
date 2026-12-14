@@ -6,7 +6,34 @@ import com.gestura.app.island.alertStrings
 import java.text.Normalizer
 
 /** One setting search can find: its row's title (and the line under it) and the page it's on. */
-data class SearchEntry(@StringRes val title: Int, @StringRes val subtitle: Int?, val page: Page)
+data class SearchEntry(
+    @StringRes val title: Int,
+    @StringRes val subtitle: Int?,
+    val page: Page,
+    /** What the phone must have for the row to show at all; null for every phone. */
+    val needs: Needs? = null,
+) {
+    enum class Needs {
+        /** The Quick Settings tile button (Android 13+). */
+        TILE,
+        /** A flashlight that dims. */
+        TORCH_LEVELS,
+    }
+}
+
+/** What this phone can show, so search leaves out rows it never will. */
+data class SearchFacts(val sdk: Int, val torchLevels: Boolean) {
+    fun allows(needs: SearchEntry.Needs?): Boolean = when (needs) {
+        null -> true
+        SearchEntry.Needs.TILE -> sdk >= 33
+        SearchEntry.Needs.TORCH_LEVELS -> torchLevels
+    }
+
+    companion object {
+        /** Every row: for callers that don't filter by phone. */
+        val ALL = SearchFacts(Int.MAX_VALUE, torchLevels = true)
+    }
+}
 
 private fun rows(page: Page, vararg rows: Pair<Int, Int?>) = rows.map { (t, s) -> SearchEntry(t, s, page) }
 
@@ -20,7 +47,7 @@ private val Int.only get() = this to null
  * Every settings row, by the strings it shows, so search works in every language. A row that's on
  * several pages has an entry for each. SettingsIndexTest checks that no row is missing.
  */
-val SETTINGS_INDEX: List<SearchEntry> = buildList {
+val SETTINGS_INDEX: List<SearchEntry> = buildList<SearchEntry> {
     // The gestures themselves, found by name, open their page.
     Feature.entries.forEach { add(SearchEntry(it.title, it.desc, Page.Gesture(it))) }
     add(SearchEntry(R.string.setting_excluded, R.string.excluded_intro, Page.Exclusions))
@@ -143,6 +170,13 @@ val SETTINGS_INDEX: List<SearchEntry> = buildList {
             add(SearchEntry(t, s, Page.IslandAlerts(group)))
         }
     }
+}.map {
+    // Rows some phones never show: a search there would open a page without them.
+    when (it.title) {
+        R.string.more_tile -> it.copy(needs = SearchEntry.Needs.TILE)
+        R.string.torch_level -> it.copy(needs = SearchEntry.Needs.TORCH_LEVELS)
+        else -> it
+    }
 }
 
 /** The pages to open for [page], Home first: an alert group sits under the island's page. */
@@ -172,11 +206,13 @@ fun search(
     entries: List<SearchEntry>,
     text: (Int) -> String,
     pageName: (Page) -> String,
+    facts: SearchFacts = SearchFacts.ALL,
 ): List<SearchEntry> {
     val words = query.split(Regex("\\s+")).map(::normalizeQuery).filter { it.isNotEmpty() }
     if (words.isEmpty()) return emptyList()
     val whole = words.joinToString("")
     return entries.mapIndexedNotNull { i, e ->
+        if (!facts.allows(e.needs)) return@mapIndexedNotNull null
         val title = normalizeQuery(text(e.title))
         val rank = when {
             title.startsWith(whole) -> 0
