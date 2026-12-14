@@ -136,7 +136,7 @@
     <string name="onb_start">Get started</string>
     <string name="onb_turn_on_title">Turn on Gestura</string>
     <string name="onb_turn_on_1">Tap “Open accessibility settings”</string>
-    <string name="onb_turn_on_2">If a list opens, find Gestura. It may be under Downloaded apps.</string>
+    <string name="onb_turn_on_2">Tap Gestura. It\'s highlighted in the list.</string>
     <string name="onb_turn_on_3">Turn on “Use Gestura” and confirm</string>
     <string name="onb_turn_on_waiting">Waiting for Gestura to be turned on…</string>
     <string name="onb_turn_on_done">Gestura is on</string>

@@ -131,7 +131,7 @@
     <string name="onb_start">始める</string>
     <string name="onb_turn_on_title">Gestura をオンにする</string>
     <string name="onb_turn_on_1">[ユーザー補助の設定を開く] をタップ</string>
-    <string name="onb_turn_on_2">リストが開いたら Gestura を探します（[ダウンロードしたアプリ] にある場合があります）</string>
+    <string name="onb_turn_on_2">Gestura をタップします（リストでハイライト表示されています）</string>
     <string name="onb_turn_on_3">[Gesturaを使用] をオンにして確定</string>
     <string name="onb_turn_on_waiting">Gestura がオンになるのを待っています…</string>
     <string name="onb_turn_on_done">Gestura はオンです</string>

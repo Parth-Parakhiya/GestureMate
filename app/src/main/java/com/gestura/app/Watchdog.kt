@@ -108,7 +108,7 @@ object Watchdog {
             state == State.STOPPED -> R.string.notif_stopped_title to R.string.notif_stopped_text
             else -> R.string.notif_off_title to R.string.notif_off_text
         }
-        // Straight to Gestura's switch: one tap to turn it back on.
+        // Accessibility settings with Gestura's row highlighted: one tap from its switch.
         // Advanced Protection can't be undone from Gestura's switch: open security settings instead.
         val open = if (protectedOff) {
             PendingIntent.getActivity(

@@ -136,7 +136,7 @@
     <string name="onb_start">Commencer</string>
     <string name="onb_turn_on_title">Activer Gestura</string>
     <string name="onb_turn_on_1">Appuyez sur « Ouvrir les paramètres d\'accessibilité »</string>
-    <string name="onb_turn_on_2">Si une liste s\'ouvre, recherchez Gestura. Il se trouve peut-être dans « Applications téléchargées ».</string>
+    <string name="onb_turn_on_2">Appuyez sur Gestura. Il est mis en évidence dans la liste.</string>
     <string name="onb_turn_on_3">Activez « Utiliser Gestura » et confirmez</string>
     <string name="onb_turn_on_waiting">En attente de l\'activation de Gestura…</string>
     <string name="onb_turn_on_done">Gestura est activé</string>

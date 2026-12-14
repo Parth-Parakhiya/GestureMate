@@ -134,7 +134,7 @@
     <string name="onb_start">Los geht\'s</string>
     <string name="onb_turn_on_title">Gestura aktivieren</string>
     <string name="onb_turn_on_1">Tippe auf „Bedienungshilfen öffnen“</string>
-    <string name="onb_turn_on_2">Falls eine Liste erscheint, suche Gestura. Es steht eventuell unter „Heruntergeladene Apps“.</string>
+    <string name="onb_turn_on_2">Tippe auf Gestura. Es ist in der Liste hervorgehoben.</string>
     <string name="onb_turn_on_3">Aktiviere „Gestura verwenden“ und bestätige</string>
     <string name="onb_turn_on_waiting">Warten, bis Gestura aktiviert ist…</string>
     <string name="onb_turn_on_done">Gestura ist aktiv</string>

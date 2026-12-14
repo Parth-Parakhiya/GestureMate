@@ -5,24 +5,33 @@ import android.app.PendingIntent
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.os.Bundle
 
-/** A Settings screen to try, in order: its action, and the service it should open on (or null). */
+/** A Settings screen to try, in order: its action, and the row to highlight there (or null). */
 data class SettingsTarget(val action: String, val component: String?)
 
 /**
- * Where "turn Gestura on" goes: Gestura's own page in accessibility settings (one tap from the
- * switch), then the general list if this phone's Settings can't open that page.
+ * Where "turn Gestura on" goes: the accessibility list with Gestura's row highlighted (one tap from
+ * its switch), then Settings itself. Gestura's own page (ACCESSIBILITY_DETAILS_SETTINGS) needs
+ * OPEN_ACCESSIBILITY_DETAILS_SETTINGS, which only system apps hold.
  */
 fun accessibilityTargets(component: String): List<SettingsTarget> = listOf(
-    SettingsTarget("android.settings.ACCESSIBILITY_DETAILS_SETTINGS", component),
-    SettingsTarget("android.settings.ACCESSIBILITY_SETTINGS", null),
+    SettingsTarget("android.settings.ACCESSIBILITY_SETTINGS", component),
+    SettingsTarget("android.settings.SETTINGS", null),
 )
+
+/** Settings' own extras for "scroll to this row and highlight it", as its search results use. */
+private const val EXTRA_HIGHLIGHT = ":settings:fragment_args_key"
+private const val EXTRA_HIGHLIGHT_ARGS = ":settings:show_fragment_args"
 
 private fun Context.intentsFor(): List<Intent> {
     val component = ComponentName(this, GesturaService::class.java).flattenToString()
     return accessibilityTargets(component).map { t ->
         Intent(t.action).apply {
-            t.component?.let { putExtra(Intent.EXTRA_COMPONENT_NAME, it) }
+            t.component?.let {
+                putExtra(EXTRA_HIGHLIGHT, it)
+                putExtra(EXTRA_HIGHLIGHT_ARGS, Bundle().apply { putString(EXTRA_HIGHLIGHT, it) })
+            }
             if (this@intentsFor !is Activity) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
     }.filter { it.resolveActivity(packageManager) != null }

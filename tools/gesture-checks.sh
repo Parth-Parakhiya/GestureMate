@@ -1022,19 +1022,19 @@ B=no; [[ "$U" == *'text="Use Island"'* && "$U" != *"text=\"$WIFI\""* ]] && B=yes
 result "search finds a setting and opens its page" $r "picked $T, opened $O, back to island $B"
 home
 
-# One tap to turn it on: with the service off, the status card's button opens Gestura's own page
-# in accessibility settings ("Use Gestura"), not the general list. It was on before (ever enabled),
-# so no disclosure comes first.
+# One tap to turn it on: with the service off, the status card's button opens accessibility
+# settings with Gestura's row highlighted (its own page needs a system-only permission). It was on
+# before (ever enabled), so no disclosure comes first.
 SVCS=$(A shell settings get secure enabled_accessibility_services | tr -d '\r')
 A shell settings put secure enabled_accessibility_services null; sleep 2
 awake; A shell am start --activity-clear-task -n com.gestura.app/.MainActivity >/dev/null; sleep 6
 T=no; ui_tap "Open accessibility settings" && T=yes
 U=$(ui); TOP=$(A shell dumpsys activity activities | grep -m1 -E 'topResumedActivity' | grep -oE '[a-z.]+/[A-Za-z0-9.$]+' | head -1)
-O=no; [[ "$TOP" == com.android.settings* && "$U" == *'text="Use Gestura"'* ]] && O=yes
+O=no; [[ "$TOP" == com.android.settings*AccessibilitySettings* && "$U" == *'text="Gestura"'* ]] && O=yes
 A shell input keyevent KEYCODE_BACK; sleep 1
 A shell settings put secure enabled_accessibility_services "$SVCS"; sleep 6
 [[ $T = yes && $O = yes ]] && r=ok || r=no
-result "turn on opens Gestura's own accessibility page" $r "tapped $T, top ${TOP:-?}, $(tr '>' '\n' <<< "$U" | grep -oE 'text="[^"]+"' | head -4 | tr '\n' ' ')"
+result "turn on opens accessibility settings at Gestura" $r "tapped $T, top ${TOP:-?}, $(tr '>' '\n' <<< "$U" | grep -oE 'text="[^"]+"' | head -4 | tr '\n' ' ')"
 home
 
 # Trust first: before Gestura was ever on, "turn on" shows the full-screen disclosure. Decline goes
@@ -1049,7 +1049,7 @@ TOP1=$(top_activity)
 D=no; ui_tap "Your data stays on this phone" && D=yes
 ui_tap "Not now"
 B=no; ui_has "Search settings" && B=yes
-P=no; gestura_page "Use Chop chop" CHOP && P=yes
+P=no; ui_tap "Chop chop" && ui_has "Use Chop chop" && P=yes   # the service is off: from Home
 A shell am start --activity-clear-task -n com.gestura.app/.MainActivity >/dev/null; sleep 6
 ui_tap "Open accessibility settings"; ui_tap "Agree and continue"
 TOP2=$(top_activity)
@@ -1062,10 +1062,12 @@ home
 
 # Excluded apps: an excluded app is pinned to the top of the list; a search with no match says so.
 # (The first app row is the highest text below the search field.)
-first_app() { ui | tr '>' '\n' | awk '
-  /text="[^"]+"/ && /bounds=/ { match($0, /text="[^"]+"/); t = substr($0, RSTART + 6, RLENGTH - 7)
-    match($0, /bounds="\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]"/); split(substr($0, RSTART, RLENGTH), b, /[^0-9]+/); print b[3], t }' |
-  awk -v f="$(ui | tr '>' '\n' | grep -m1 'android.widget.EditText' | grep -oE 'bounds="\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]"' | grep -oE '[0-9]+' | sed -n 4p)" '$1 > f' | sort -n | head -1 | cut -d' ' -f2-; }
+first_app() { local U F; U=$(ui | tr '>' '\n')   # one dump: two at once make the second fail
+  F=$(grep -m1 'android.widget.EditText' <<< "$U" | grep -oE 'bounds="\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]"' | grep -oE '[0-9]+' | sed -n 4p)
+  [ -z "$F" ] && return
+  awk '/text="[^"]+"/ && /bounds=/ { match($0, /text="[^"]+"/); t = substr($0, RSTART + 6, RLENGTH - 7)
+    match($0, /bounds="\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]"/); split(substr($0, RSTART, RLENGTH), b, /[^0-9]+/); print b[3], t }' <<< "$U" |
+    awk -v f="$F" '$1 > f' | sort -n | head -1 | cut -d' ' -f2-; }
 awake; A shell am start --activity-clear-task -n com.gestura.app/.MainActivity >/dev/null; sleep 6
 T=no; ui_tap "Excluded apps" && T=yes
 X=no; ui_tap "Settings" && X=yes
@@ -1080,12 +1082,15 @@ pref excluded_apps
 result "excluded apps are pinned to the top; a search with no match says so" $r "opened $T, excluded $X, first '${FIRST:-?}', no-match $N"
 home
 
-# Setup's privacy step lists what Gestura never does.
+# Setup's privacy step lists what Gestura never does. (With the service on, setup is skipped.)
+SVCS=$(A shell settings get secure enabled_accessibility_services | tr -d '\r')
+A shell settings put secure enabled_accessibility_services null; sleep 2
 pref onboarded --ez value false
 awake; A shell am start --activity-clear-task -n com.gestura.app/.MainActivity >/dev/null; sleep 6
 T=no; ui_tap "Get started" && T=yes
 N=no; ui_tap "Never reads the text on your screen" && N=yes
 pref onboarded --ez value true
+A shell settings put secure enabled_accessibility_services "$SVCS"; sleep 6
 [[ $T = yes && $N = yes ]] && r=ok || r=no
 result "setup's privacy step lists what Gestura never does" $r "started $T, never-row $N"
 home
@@ -1099,26 +1104,27 @@ home
 
 # Large text: at font scale 2.0 no settings text runs off the screen or into another text.
 # Each page is read three times, scrolling between; the first offender is reported.
-clipped() { tr '>' '\n' | awk -v w=$W 'BEGIN { n = 0 }
+clipped() { tr '>' '\n' | awk -v w=$W -v title="$1" 'BEGIN { n = 0 }
   /text="[^"]+"/ && /bounds=/ { match($0, /bounds="\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]"/); split(substr($0, RSTART, RLENGTH), b, /[^0-9]+/)
     match($0, /text="[^"]+"/); t = substr($0, RSTART + 6, RLENGTH - 7)
+    if (t == title) next   # the top bar: content scrolls under it
     if (b[2] < 0 || b[4] > w) { print "off screen: " t; exit }
     for (i = 0; i < n; i++) {
       ox = (b[4] < R[i] ? b[4] : R[i]) - (b[2] > L[i] ? b[2] : L[i]); oy = (b[5] < B[i] ? b[5] : B[i]) - (b[3] > T[i] ? b[3] : T[i])
       if (ox > 4 && oy > 4 && t != S[i]) { print "\"" t "\" overlaps \"" S[i] "\""; exit }
     }
     L[n] = b[2]; T[n] = b[3]; R[n] = b[4]; B[n] = b[5]; S[n] = t; n++ }'; }
-page_clipped() { local i c; for i in 1 2 3; do c=$(ui | clipped); [ -n "$c" ] && { echo "$1: $c"; return; }; A shell input swipe $CX $((H * 75 / 100)) $CX $((H * 30 / 100)) 300; sleep 1.2; done; }
+page_clipped() { local i c; for i in 1 2 3; do c=$(ui | clipped "$2"); [ -n "$c" ] && { echo "$1: $c"; return; }; A shell input swipe $CX $((H * 75 / 100)) $CX $((H * 30 / 100)) 300; sleep 1.2; done; }
 FS=$(A shell settings get system font_scale | tr -d '\r')
 A shell settings put system font_scale 2.0; sleep 3
 C=""
 awake; A shell am start --activity-clear-task -n com.gestura.app/.MainActivity >/dev/null; sleep 6
-C+=$(page_clipped Home)
-gestura_page "Use Island" ISLAND && C+=$(page_clipped Island)
-gestura_page "Use Chop chop" CHOP && C+=$(page_clipped Chop)
-gestura_page "Use Edge gestures" EDGE && C+=$(page_clipped Edge)
+C+=$(page_clipped Home Gestura)
+gestura_page "Use Island" ISLAND && C+=$(page_clipped Island Island)
+gestura_page "Use Chop chop" CHOP && C+=$(page_clipped Chop "Chop chop")
+gestura_page "Use Edge gestures" EDGE && C+=$(page_clipped Edge "Edge gestures")
 A shell am start --activity-clear-task -n com.gestura.app/.MainActivity >/dev/null; sleep 6
-ui_tap "Excluded apps" && C+=$(page_clipped "Excluded apps")
+ui_tap "Excluded apps" && C+=$(page_clipped "Excluded apps" "Excluded apps")
 fontscale_back
 [ -z "$C" ] && r=ok || r=no
 result "settings pages show no clipped text at font scale 2.0" $r "$C"

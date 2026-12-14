@@ -134,7 +134,7 @@
     <string name="onb_start">शुरू करें</string>
     <string name="onb_turn_on_title">Gestura चालू करें</string>
     <string name="onb_turn_on_1">“सुलभता सेटिंग खोलें” पर टैप करें</string>
-    <string name="onb_turn_on_2">अगर कोई सूची खुले, तो Gestura ढूंढें. यह “डाउनलोड किए गए ऐप्लिकेशन” में हो सकता है.</string>
+    <string name="onb_turn_on_2">Gestura पर टैप करें. यह सूची में हाइलाइट किया गया है.</string>
     <string name="onb_turn_on_3">“Gestura का इस्तेमाल करें” को चालू करें और पुष्टि करें</string>
     <string name="onb_turn_on_waiting">Gestura के चालू होने का इंतज़ार किया जा रहा है…</string>
     <string name="onb_turn_on_done">Gestura चालू है</string>
