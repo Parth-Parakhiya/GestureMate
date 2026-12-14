@@ -1007,6 +1007,21 @@ B=no; [[ "$U" == *'text="Use Island"'* && "$U" != *"text=\"$WIFI\""* ]] && B=yes
 result "search finds a setting and opens its page" $r "picked $T, opened $O, back to island $B"
 home
 
+# One tap to turn it on: with the service off, the status card's button opens Gestura's own page
+# in accessibility settings ("Use Gestura"), not the general list. It was on before (ever enabled),
+# so no disclosure comes first.
+SVCS=$(A shell settings get secure enabled_accessibility_services | tr -d '\r')
+A shell settings put secure enabled_accessibility_services null; sleep 2
+awake; A shell am start --activity-clear-task -n com.gestura.app/.MainActivity >/dev/null; sleep 6
+T=no; ui_tap "Open accessibility settings" && T=yes
+U=$(ui); TOP=$(A shell dumpsys activity activities | grep -m1 -E 'topResumedActivity' | grep -oE '[a-z.]+/[A-Za-z0-9.$]+' | head -1)
+O=no; [[ "$TOP" == com.android.settings* && "$U" == *'text="Use Gestura"'* ]] && O=yes
+A shell input keyevent KEYCODE_BACK; sleep 1
+A shell settings put secure enabled_accessibility_services "$SVCS"; sleep 6
+[[ $T = yes && $O = yes ]] && r=ok || r=no
+result "turn on opens Gestura's own accessibility page" $r "tapped $T, top ${TOP:-?}, $(tr '>' '\n' <<< "$U" | grep -oE 'text="[^"]+"' | head -4 | tr '\n' ' ')"
+home
+
 # Put back what these checks changed, so later runs start from defaults.
 for k in status_bar_in_apps pocket_guard edge_on edge_left_on edge_right_on edge_right_position edge_right_length_dp   bubble_on brightness_slide_on volume_on flip_on put_away_on wave_on motion_lock_screen island_on island_peek_all island_reply island_volume panel_style panel_items panel_strip_columns triple_action; do pref $k; done
 dnd_off

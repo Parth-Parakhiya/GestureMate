@@ -644,8 +644,7 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
 
     /** Opens Gestura's settings on [feature]'s page (the panel's Edit button). */
     fun openSettings(feature: Feature) {
-        PageRequest.ask(feature)
-        runCatching { startActivity(MainActivity.intentFor(this, feature)) }
+        runCatching { PageRequest.offer(feature) { startActivity(MainActivity.intentFor(this, feature)) } }
     }
 
     // ---- motion, sensors and buttons -----------------------------------------------------

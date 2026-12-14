@@ -54,4 +54,22 @@ class NavTest {
         PageRequest.ask(Feature.CHOP)
         assertEquals(Feature.CHOP, PageRequest.take())
     }
+
+    @Test fun failedStartClearsThePageRequest() {
+        PageRequest.take()
+        var threw = false
+        try {
+            PageRequest.offer(Feature.CHOP) { throw IllegalStateException("no activity") }
+        } catch (_: IllegalStateException) {
+            threw = true
+        }
+        assertTrue(threw)
+        assertEquals(null, PageRequest.take())
+    }
+
+    @Test fun offeredPageIsTaken() {
+        PageRequest.take()
+        PageRequest.offer(Feature.CHOP) { }
+        assertEquals(Feature.CHOP, PageRequest.take())
+    }
 }

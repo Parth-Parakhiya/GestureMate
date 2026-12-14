@@ -28,6 +28,13 @@
     <!-- Package visibility (Android 11+): find the home app, and list launchable
          apps for the per-app exclusion picker. -->
     <queries>
+        <!-- Accessibility settings: Gestura's own page first, then the list (AccessibilityLinks.kt). -->
+        <intent>
+            <action android:name="android.settings.ACCESSIBILITY_DETAILS_SETTINGS" />
+        </intent>
+        <intent>
+            <action android:name="android.settings.ACCESSIBILITY_SETTINGS" />
+        </intent>
         <!-- App widgets, for the island's widget picker. -->
         <intent>
             <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />

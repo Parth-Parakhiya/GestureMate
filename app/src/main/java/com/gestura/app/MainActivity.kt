@@ -98,9 +98,7 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             GesturaTheme {
-                val openAccessibility = {
-                    startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
-                }
+                val openAccessibility: () -> Unit = { openAccessibility(this@MainActivity) }
                 // Held here, outside the page switch, so going back to the list
                 // lands where you left it.
                 val homeScroll = rememberScrollState()

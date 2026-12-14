@@ -105,11 +105,8 @@ object Watchdog {
             State.STOPPED -> R.string.notif_stopped_title to R.string.notif_stopped_text
             else -> R.string.notif_off_title to R.string.notif_off_text
         }
-        val open = PendingIntent.getActivity(
-            context, 0,
-            Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-            PendingIntent.FLAG_IMMUTABLE,
-        )
+        // Straight to Gestura's switch: one tap to turn it back on.
+        val open = accessibilityPendingIntent(context)
         val notification = Notification.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_gestura)
             .setContentTitle(context.getString(title))

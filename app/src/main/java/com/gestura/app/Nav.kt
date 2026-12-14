@@ -86,4 +86,15 @@ object PageRequest {
     }
 
     fun take(): Feature? = synchronized(this) { pending.also { pending = null } }
+
+    /** Asks for [feature], then runs [start]; if [start] throws, the request is dropped too. */
+    fun offer(feature: Feature, start: () -> Unit) {
+        ask(feature)
+        try {
+            start()
+        } catch (e: RuntimeException) {
+            take()
+            throw e
+        }
+    }
 }
