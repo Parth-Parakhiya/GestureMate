@@ -20,9 +20,10 @@ Built for Pixel phones, which don't have this gesture built in. Requires Android
 - **The island around the camera** has its own settings page; its system alerts are in four groups (battery and power, connections, sound and display, Gestura's own), each on a page of its own.
 - **Settings search:** a search bar on the home page finds any setting, in every language, and opens its page with the setting highlighted.
 - **Quick Settings tile**, haptic feedback, a fade-to-black lock animation, adjustable tap speed and a practice pad.
-- **First-run setup** that explains the accessibility permission before asking for it.
+- **First-run setup** that explains the accessibility permission on a full screen before asking for it: what Gestura uses, what it never does, and that your data stays on the phone. One tap opens Gestura's own switch in accessibility settings; sideloaded installs get a short "Allow restricted settings" guide, and Android 17's Advanced Protection is named when it is what keeps Gestura off.
 - **Languages:** English, Spanish, German, French, Brazilian Portuguese, Hindi and Japanese, with Android 13's per-app language picker.
-- **Settings backup** through Android's own backup.
+- **Settings backup** through Android's own backup. Places on this phone's screen (floating button, edge handles) and the island's widget stay out of it.
+- **Large text and TalkBack:** settings wrap rather than clip at 200% font size, segmented choices become a list, and the island keeps its size around the camera.
 - **After-update check:** after each Android update, a short checklist confirms everything still works.
 - **Reminder** if Android turns the accessibility service off.
 
