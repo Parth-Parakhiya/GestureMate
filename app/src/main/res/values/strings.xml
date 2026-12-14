@@ -52,10 +52,11 @@
     </plurals>
 
     <!-- Exclusions screen -->
-    <string name="excluded_intro">The status-bar double-tap is turned off while these apps are open.</string>
+    <string name="excluded_intro">In these apps Gestura stays out of the way: no status-bar double-tap, brightness slide, edge handles, floating button or island.</string>
     <string name="excluded_games">All games</string>
     <string name="excluded_games_sub">Games often use the top of the screen</string>
     <string name="excluded_search">Search apps</string>
+    <string name="excluded_none_match">No apps match</string>
     <string name="excluded_is_game">Game</string>
     <string name="back">Back</string>
 

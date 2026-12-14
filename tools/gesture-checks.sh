@@ -1045,6 +1045,26 @@ pref ever_enabled --ez value true
 result "the disclosure is its own page, and decline keeps the app usable" $r "tapped $T on ${TOP1:-?}, data row $D, back home $B, page $P, agree -> ${TOP2:-?}"
 home
 
+# Excluded apps: an excluded app is pinned to the top of the list; a search with no match says so.
+# (The first app row is the highest text below the search field.)
+first_app() { ui | tr '>' '\n' | awk '
+  /text="[^"]+"/ && /bounds=/ { match($0, /text="[^"]+"/); t = substr($0, RSTART + 6, RLENGTH - 7)
+    match($0, /bounds="\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]"/); split(substr($0, RSTART, RLENGTH), b, /[^0-9]+/); print b[3], t }' |
+  awk -v f="$(ui | tr '>' '\n' | grep -m1 'android.widget.EditText' | grep -oE 'bounds="\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]"' | grep -oE '[0-9]+' | sed -n 4p)" '$1 > f' | sort -n | head -1 | cut -d' ' -f2-; }
+awake; A shell am start --activity-clear-task -n com.gestura.app/.MainActivity >/dev/null; sleep 6
+T=no; ui_tap "Excluded apps" && T=yes
+X=no; ui_tap "Settings" && X=yes
+A shell input keyevent KEYCODE_BACK; sleep 2
+ui_tap "Excluded apps"; sleep 2
+FIRST=$(first_app)
+ui_tap "Search apps"; A shell input text zzzz; sleep 2
+N=no; ui_has "No apps match" && N=yes
+A shell input keyevent KEYCODE_BACK; sleep 1; A shell input keyevent KEYCODE_BACK; sleep 1
+pref excluded_apps
+[[ $T = yes && $X = yes && "$FIRST" = Settings && $N = yes ]] && r=ok || r=no
+result "excluded apps are pinned to the top; a search with no match says so" $r "opened $T, excluded $X, first '${FIRST:-?}', no-match $N"
+home
+
 # Setup's privacy step lists what Gestura never does.
 pref onboarded --ez value false
 awake; A shell am start --activity-clear-task -n com.gestura.app/.MainActivity >/dev/null; sleep 6

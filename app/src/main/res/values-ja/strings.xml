@@ -47,10 +47,11 @@
     </plurals>
 
     <!-- Exclusions screen -->
-    <string name="excluded_intro">これらのアプリを開いている間は、ステータスバーのダブルタップがオフになります。</string>
+    <string name="excluded_intro">これらのアプリでは Gestura は表示されません。ステータスバーのダブルタップ、明るさスライド、エッジハンドル、フローティングボタン、アイランドはオフになります。</string>
     <string name="excluded_games">すべてのゲーム</string>
     <string name="excluded_games_sub">ゲームは画面上部をよく使うため</string>
     <string name="excluded_search">アプリを検索</string>
+    <string name="excluded_none_match">一致するアプリはありません</string>
     <string name="excluded_is_game">ゲーム</string>
     <string name="back">戻る</string>
 

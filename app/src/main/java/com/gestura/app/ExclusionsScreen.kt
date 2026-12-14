@@ -38,12 +38,16 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** Per-app exclusions for the status-bar double-tap. */
+/** Apps where Gestura stays out of the way: status-bar double-tap, brightness slide, edges, floating button, island. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ExclusionsScreen(onBack: () -> Unit) {
@@ -56,6 +60,9 @@ fun ExclusionsScreen(onBack: () -> Unit) {
     var excluded by remember { mutableStateOf(Prefs.excludedApps(context)) }
     var ignoreGames by remember { mutableStateOf(Prefs.ignoreGames(context)) }
     var query by remember { mutableStateOf("") }
+    // Excluded apps first, in the order they had when the page opened or the search last changed:
+    // a switch flipped now doesn't make its row jump under the finger.
+    val ordered = remember(apps, query) { apps?.let { excludedFirst(it, Prefs.excludedApps(context), query) } }
 
     Scaffold(
         topBar = {
@@ -99,15 +106,28 @@ fun ExclusionsScreen(onBack: () -> Unit) {
                 )
             }
 
-            val list = apps
-            if (list == null) {
+            val shown = ordered
+            if (shown == null) {
                 item {
                     Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
                         CircularProgressIndicator()
                     }
                 }
             } else {
-                val shown = list.filter { query.isBlank() || it.label.contains(query, ignoreCase = true) }
+                if (shown.isEmpty() && query.isNotBlank()) {
+                    item {
+                        Text(
+                            stringResource(R.string.excluded_none_match),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(32.dp)
+                                .semantics { liveRegion = LiveRegionMode.Polite },
+                        )
+                    }
+                }
                 items(shown, key = { it.packageName }) { app ->
                     val coveredByGames = ignoreGames && app.isGame
                     val checked = coveredByGames || app.packageName in excluded

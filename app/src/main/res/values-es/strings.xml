@@ -52,10 +52,11 @@
     </plurals>
 
     <!-- Exclusions screen -->
-    <string name="excluded_intro">El doble toque en la barra de estado se desactiva mientras estas apps están abiertas.</string>
+    <string name="excluded_intro">En estas apps Gestura no se interpone: sin doble toque en la barra de estado, deslizamiento de brillo, asas de borde, botón flotante ni isla.</string>
     <string name="excluded_games">Todos los juegos</string>
     <string name="excluded_games_sub">Los juegos suelen usar la parte superior de la pantalla</string>
     <string name="excluded_search">Buscar apps</string>
+    <string name="excluded_none_match">Ninguna app coincide</string>
     <string name="excluded_is_game">Juego</string>
     <string name="back">Atrás</string>
 

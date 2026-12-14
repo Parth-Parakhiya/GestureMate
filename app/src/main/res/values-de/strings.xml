@@ -50,10 +50,11 @@
     </plurals>
 
     <!-- Exclusions screen -->
-    <string name="excluded_intro">Doppeltippen auf die Statusleiste ist deaktiviert, solange diese Apps geöffnet sind.</string>
+    <string name="excluded_intro">In diesen Apps hält sich Gestura zurück: kein Doppeltippen auf die Statusleiste, kein Helligkeitswischen, keine Randgriffe, keine schwebende Taste und keine Insel.</string>
     <string name="excluded_games">Alle Spiele</string>
     <string name="excluded_games_sub">Spiele nutzen oft den oberen Bildschirmrand</string>
     <string name="excluded_search">Apps suchen</string>
+    <string name="excluded_none_match">Keine passenden Apps</string>
     <string name="excluded_is_game">Spiel</string>
     <string name="back">Zurück</string>
 

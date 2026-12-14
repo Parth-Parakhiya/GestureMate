@@ -52,10 +52,11 @@
     </plurals>
 
     <!-- Exclusions screen -->
-    <string name="excluded_intro">O toque duplo na barra de status fica desativado enquanto estes apps estão abertos.</string>
+    <string name="excluded_intro">Nestes apps o Gestura não atrapalha: sem toque duplo na barra de status, deslize de brilho, alças de borda, botão flutuante nem ilha.</string>
     <string name="excluded_games">Todos os jogos</string>
     <string name="excluded_games_sub">Jogos costumam usar a parte de cima da tela</string>
     <string name="excluded_search">Pesquisar apps</string>
+    <string name="excluded_none_match">Nenhum app encontrado</string>
     <string name="excluded_is_game">Jogo</string>
     <string name="back">Voltar</string>
 

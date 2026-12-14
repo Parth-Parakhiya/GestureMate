@@ -50,10 +50,11 @@
     </plurals>
 
     <!-- Exclusions screen -->
-    <string name="excluded_intro">ये ऐप्लिकेशन खुले होने पर, स्टेटस बार पर दो बार टैप करने की सुविधा बंद रहती है.</string>
+    <string name="excluded_intro">इन ऐप्लिकेशन में Gestura बीच में नहीं आता: स्टेटस बार पर दो बार टैप, स्लाइड करके चमक बदलना, किनारे के हैंडल, फ़्लोटिंग बटन और आइलैंड बंद रहते हैं.</string>
     <string name="excluded_games">सभी गेम</string>
     <string name="excluded_games_sub">गेम अक्सर स्क्रीन के ऊपरी हिस्से का इस्तेमाल करते हैं</string>
     <string name="excluded_search">ऐप्लिकेशन खोजें</string>
+    <string name="excluded_none_match">कोई ऐप्लिकेशन नहीं मिला</string>
     <string name="excluded_is_game">गेम</string>
     <string name="back">वापस जाएं</string>
 

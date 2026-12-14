@@ -52,10 +52,11 @@
     </plurals>
 
     <!-- Exclusions screen -->
-    <string name="excluded_intro">Le double appui sur la barre d\'état est désactivé lorsque ces apps sont ouvertes.</string>
+    <string name="excluded_intro">Dans ces apps, Gestura s\'efface : pas de double appui sur la barre d\'état, ni de glissement de luminosité, de poignées de bord, de bouton flottant ou d\'île.</string>
     <string name="excluded_games">Tous les jeux</string>
     <string name="excluded_games_sub">Les jeux utilisent souvent le haut de l\'écran</string>
     <string name="excluded_search">Rechercher des apps</string>
+    <string name="excluded_none_match">Aucune app ne correspond</string>
     <string name="excluded_is_game">Jeu</string>
     <string name="back">Retour</string>
 
