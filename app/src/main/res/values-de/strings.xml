@@ -108,9 +108,24 @@
     <string name="disclosure_intro">Gestura nutzt die Bedienungshilfen-API von Android. Nur so kann eine App Doppeltipps auf dem Startbildschirm erkennen und das Smartphone sperren.</string>
     <string name="disclosure_uses">Mit dieser Berechtigung prüft Gestura, welcher Bildschirm im Vordergrund ist (Startbildschirm, Sperrbildschirm oder eine andere App), erkennt, wenn dein Finger das Display berührt, und ob es ein Tippen oder Wischen war. Danach führt es die von dir gewählte Aktion aus, zum Beispiel das Sperren des Bildschirms.</string>
     <string name="disclosure_apps">Wenn du Doppeltippen auf die Statusleiste aktivierst, prüft Gestura außerdem, welche App geöffnet ist, um ausgenommene Apps zu überspringen, und leitet einzelne Tipps auf die Statusleiste an die App weiter.</string>
-    <string name="disclosure_never">Gestura liest keinen Text auf deinem Bildschirm. Nichts davon verlässt dein Smartphone: Es hat keinen Internetzugriff und erhebt, teilt oder verkauft keine personenbezogenen Daten.</string>
     <string name="disclosure_agree">Zustimmen und weiter</string>
     <string name="disclosure_decline">Nicht jetzt</string>
+    <string name="disclosure_uses_title">Was Gestura nutzt</string>
+    <string name="disclosure_never_title">Was Gestura nie tut</string>
+    <string name="disclosure_never_text">Liest nie den Text auf deinem Bildschirm</string>
+    <string name="disclosure_never_keys">Liest nie, was du tippst</string>
+    <string name="disclosure_never_keys_sub">Nur die Lautstärketasten, und nur solange eine Lautstärke-Einstellung an ist</string>
+    <string name="disclosure_never_network">Kein Internetzugriff: Es kann nichts senden</string>
+    <string name="disclosure_never_share">Teilt nichts mit anderen</string>
+    <string name="disclosure_stays">Deine Daten bleiben auf diesem Smartphone</string>
+    <string name="restricted_title">Zuerst eingeschränkte Einstellungen zulassen</string>
+    <string name="restricted_body">Android sperrt diese Einstellung für Apps, die aus einer Datei installiert wurden. Öffne „App-Info“, tippe oben rechts auf ⋮, dann auf „Eingeschränkte Einstellungen zulassen“ und komm zurück.</string>
+    <string name="restricted_button">App-Info öffnen</string>
+    <string name="status_ap_title">Der Erweiterte Schutz hat Gestura ausgeschaltet</string>
+    <string name="status_ap_body">Der Erweiterte Schutz von Android lässt nur Bedienungshilfen-Tools zu, und Gestura ist keins. Solange er an ist, kann Gestura nicht laufen.</string>
+    <string name="status_ap_button">Sicherheitseinstellungen öffnen</string>
+    <string name="notif_ap_title">Der Erweiterte Schutz hat Gestura ausgeschaltet</string>
+    <string name="notif_ap_text">Gestura kann nicht laufen, solange der Erweiterte Schutz von Android an ist. Tippe, um die Sicherheitseinstellungen zu öffnen.</string>
 
     <!-- Onboarding -->
     <string name="onb_welcome_title">Doppeltippen zum Sperren</string>
@@ -118,7 +133,7 @@
     <string name="onb_start">Los geht\'s</string>
     <string name="onb_turn_on_title">Gestura aktivieren</string>
     <string name="onb_turn_on_1">Tippe auf „Bedienungshilfen öffnen“</string>
-    <string name="onb_turn_on_2">Suche Gestura. Es steht eventuell unter „Heruntergeladene Apps“.</string>
+    <string name="onb_turn_on_2">Falls eine Liste erscheint, suche Gestura. Es steht eventuell unter „Heruntergeladene Apps“.</string>
     <string name="onb_turn_on_3">Aktiviere „Gestura verwenden“ und bestätige</string>
     <string name="onb_turn_on_waiting">Warten, bis Gestura aktiviert ist…</string>
     <string name="onb_turn_on_done">Gestura ist aktiv</string>

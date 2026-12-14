@@ -44,6 +44,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -172,7 +173,7 @@ private fun Privacy() {
         modifier = Modifier.semantics { heading() },
     )
     Spacer(Modifier.height(20.dp))
-    DisclosureBody()
+    DisclosureContent()
 }
 
 @Composable
@@ -203,6 +204,10 @@ private fun TurnOn(serviceOn: Boolean) {
                 Text(stringResource(text), style = MaterialTheme.typography.bodyLarge)
             }
         }
+    if (!serviceOn && needsRestrictedGuide(LocalContext.current)) {
+        Spacer(Modifier.height(16.dp))
+        RestrictedGuide()
+    }
     Spacer(Modifier.height(24.dp))
     Card(
         shape = RoundedCornerShape(20.dp),

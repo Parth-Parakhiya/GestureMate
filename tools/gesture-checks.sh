@@ -1022,6 +1022,39 @@ A shell settings put secure enabled_accessibility_services "$SVCS"; sleep 6
 result "turn on opens Gestura's own accessibility page" $r "tapped $T, top ${TOP:-?}, $(tr '>' '\n' <<< "$U" | grep -oE 'text="[^"]+"' | head -4 | tr '\n' ' ')"
 home
 
+# Trust first: before Gestura was ever on, "turn on" shows the full-screen disclosure. Decline goes
+# back to an app that still works (a gesture page opens); Agree goes on to Settings.
+top_activity() { A shell dumpsys activity activities | grep -m1 -E 'topResumedActivity' | grep -oE '[a-z.]+/[A-Za-z0-9.$]+' | head -1; }
+SVCS=$(A shell settings get secure enabled_accessibility_services | tr -d '\r')
+A shell settings put secure enabled_accessibility_services null; sleep 2
+pref ever_enabled --ez value false
+awake; A shell am start --activity-clear-task -n com.gestura.app/.MainActivity >/dev/null; sleep 6
+T=no; ui_tap "Open accessibility settings" && T=yes
+TOP1=$(top_activity)
+D=no; ui_tap "Your data stays on this phone" && D=yes
+ui_tap "Not now"
+B=no; ui_has "Search settings" && B=yes
+P=no; gestura_page "Use Chop" CHOP && P=yes
+A shell am start --activity-clear-task -n com.gestura.app/.MainActivity >/dev/null; sleep 6
+ui_tap "Open accessibility settings"; ui_tap "Agree and continue"
+TOP2=$(top_activity)
+A shell input keyevent KEYCODE_BACK; sleep 1
+A shell settings put secure enabled_accessibility_services "$SVCS"; sleep 6
+pref ever_enabled --ez value true
+[[ $T = yes && "$TOP1" == com.gestura.app* && $D = yes && $B = yes && $P = yes && "$TOP2" == com.android.settings* ]] && r=ok || r=no
+result "the disclosure is its own page, and decline keeps the app usable" $r "tapped $T on ${TOP1:-?}, data row $D, back home $B, page $P, agree -> ${TOP2:-?}"
+home
+
+# Setup's privacy step lists what Gestura never does.
+pref onboarded --ez value false
+awake; A shell am start --activity-clear-task -n com.gestura.app/.MainActivity >/dev/null; sleep 6
+T=no; ui_tap "Get started" && T=yes
+N=no; ui_tap "Never reads the text on your screen" && N=yes
+pref onboarded --ez value true
+[[ $T = yes && $N = yes ]] && r=ok || r=no
+result "setup's privacy step lists what Gestura never does" $r "started $T, never-row $N"
+home
+
 # Put back what these checks changed, so later runs start from defaults.
 for k in status_bar_in_apps pocket_guard edge_on edge_left_on edge_right_on edge_right_position edge_right_length_dp   bubble_on brightness_slide_on volume_on flip_on put_away_on wave_on motion_lock_screen island_on island_peek_all island_reply island_volume panel_style panel_items panel_strip_columns triple_action; do pref $k; done
 dnd_off

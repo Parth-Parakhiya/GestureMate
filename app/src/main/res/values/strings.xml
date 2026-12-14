@@ -110,9 +110,24 @@
     <string name="disclosure_intro">Gestura uses Android\'s Accessibility Service API. This is the only way Android lets an app notice double-taps on your home screen and lock your phone.</string>
     <string name="disclosure_uses">With this permission, Gestura checks which screen is in front (home screen, lock screen or another app), notices when your finger touches the screen, and sees whether a touch was a tap or a swipe. It then runs the action you chose, such as locking the screen.</string>
     <string name="disclosure_apps">If you turn on the status-bar double-tap, Gestura also checks which app is open, so it can skip apps you exclude, and passes single status-bar taps through to the app.</string>
-    <string name="disclosure_never">Gestura does not read text on your screen. Nothing it sees leaves your phone: it has no internet access, and it doesn\'t collect, share or sell personal data.</string>
     <string name="disclosure_agree">Agree and continue</string>
     <string name="disclosure_decline">Not now</string>
+    <string name="disclosure_uses_title">What Gestura uses</string>
+    <string name="disclosure_never_title">What Gestura never does</string>
+    <string name="disclosure_never_text">Never reads the text on your screen</string>
+    <string name="disclosure_never_keys">Never reads what you type</string>
+    <string name="disclosure_never_keys_sub">Only the volume keys, and only while a volume setting is on</string>
+    <string name="disclosure_never_network">No internet access: it can\'t send anything</string>
+    <string name="disclosure_never_share">Shares nothing with anyone</string>
+    <string name="disclosure_stays">Your data stays on this phone</string>
+    <string name="restricted_title">Allow restricted settings first</string>
+    <string name="restricted_body">Android blocks this setting for apps installed from a file. Open App info, tap ⋮ (top right), then “Allow restricted settings”, and come back.</string>
+    <string name="restricted_button">Open App info</string>
+    <string name="status_ap_title">Advanced Protection turned Gestura off</string>
+    <string name="status_ap_body">Android\'s Advanced Protection allows only accessibility tools, and Gestura isn\'t one. It can\'t run while Advanced Protection is on.</string>
+    <string name="status_ap_button">Open security settings</string>
+    <string name="notif_ap_title">Advanced Protection turned Gestura off</string>
+    <string name="notif_ap_text">Gestura can\'t run while Android\'s Advanced Protection is on. Tap to open security settings.</string>
 
     <!-- Onboarding -->
     <string name="onb_welcome_title">Double-tap to lock</string>
@@ -120,7 +135,7 @@
     <string name="onb_start">Get started</string>
     <string name="onb_turn_on_title">Turn on Gestura</string>
     <string name="onb_turn_on_1">Tap “Open accessibility settings”</string>
-    <string name="onb_turn_on_2">Find Gestura. It may be under Downloaded apps.</string>
+    <string name="onb_turn_on_2">If a list opens, find Gestura. It may be under Downloaded apps.</string>
     <string name="onb_turn_on_3">Turn on “Use Gestura” and confirm</string>
     <string name="onb_turn_on_waiting">Waiting for Gestura to be turned on…</string>
     <string name="onb_turn_on_done">Gestura is on</string>

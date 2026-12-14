@@ -110,9 +110,24 @@
     <string name="disclosure_intro">Gestura usa la API del servicio de accesibilidad de Android. Es la única forma que ofrece Android para que una app detecte dobles toques en la pantalla de inicio y bloquee el teléfono.</string>
     <string name="disclosure_uses">Con este permiso, Gestura comprueba qué pantalla está delante (pantalla de inicio, pantalla de bloqueo u otra app), detecta cuándo tu dedo toca la pantalla y si fue un toque o un deslizamiento. Después ejecuta la acción que elegiste, como bloquear la pantalla.</string>
     <string name="disclosure_apps">Si activas el doble toque en la barra de estado, Gestura también comprueba qué app está abierta para omitir las apps que excluyas, y pasa los toques simples en la barra de estado a la app.</string>
-    <string name="disclosure_never">Gestura no lee el texto de tu pantalla. Nada de lo que ve sale de tu teléfono: no tiene acceso a internet y no recopila, comparte ni vende datos personales.</string>
     <string name="disclosure_agree">Aceptar y continuar</string>
     <string name="disclosure_decline">Ahora no</string>
+    <string name="disclosure_uses_title">Qué usa Gestura</string>
+    <string name="disclosure_never_title">Qué no hace nunca Gestura</string>
+    <string name="disclosure_never_text">Nunca lee el texto de tu pantalla</string>
+    <string name="disclosure_never_keys">Nunca lee lo que escribes</string>
+    <string name="disclosure_never_keys_sub">Solo los botones de volumen, y solo mientras un ajuste de volumen esté activado</string>
+    <string name="disclosure_never_network">Sin acceso a internet: no puede enviar nada</string>
+    <string name="disclosure_never_share">No comparte nada con nadie</string>
+    <string name="disclosure_stays">Tus datos se quedan en este teléfono</string>
+    <string name="restricted_title">Permite primero los ajustes restringidos</string>
+    <string name="restricted_body">Android bloquea este ajuste en las aplicaciones instaladas desde un archivo. Abre «Información de la aplicación», toca ⋮ (arriba a la derecha), luego «Permitir ajustes restringidos» y vuelve.</string>
+    <string name="restricted_button">Abrir información de la aplicación</string>
+    <string name="status_ap_title">La Protección avanzada ha desactivado Gestura</string>
+    <string name="status_ap_body">La Protección avanzada de Android solo permite herramientas de accesibilidad, y Gestura no lo es. No puede funcionar mientras la Protección avanzada esté activada.</string>
+    <string name="status_ap_button">Abrir ajustes de seguridad</string>
+    <string name="notif_ap_title">La Protección avanzada ha desactivado Gestura</string>
+    <string name="notif_ap_text">Gestura no puede funcionar mientras la Protección avanzada de Android esté activada. Toca para abrir los ajustes de seguridad.</string>
 
     <!-- Onboarding -->
     <string name="onb_welcome_title">Doble toque para bloquear</string>
@@ -120,7 +135,7 @@
     <string name="onb_start">Empezar</string>
     <string name="onb_turn_on_title">Activa Gestura</string>
     <string name="onb_turn_on_1">Toca «Abrir ajustes de accesibilidad»</string>
-    <string name="onb_turn_on_2">Busca Gestura. Puede estar en «Aplicaciones descargadas».</string>
+    <string name="onb_turn_on_2">Si se abre una lista, busca Gestura. Puede estar en «Aplicaciones descargadas».</string>
     <string name="onb_turn_on_3">Activa «Usar Gestura» y confirma</string>
     <string name="onb_turn_on_waiting">Esperando a que se active Gestura…</string>
     <string name="onb_turn_on_done">Gestura está activado</string>

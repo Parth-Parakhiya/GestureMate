@@ -9,6 +9,8 @@ sealed interface Page {
     data object Exclusions : Page
     /** One group of the island's alerts. */
     data class IslandAlerts(val group: AlertGroup) : Page
+    /** The accessibility disclosure, before Android's switch (Home's "turn on"). */
+    data object Disclosure : Page
 }
 
 fun Page.encode(): String = when (this) {
@@ -16,6 +18,7 @@ fun Page.encode(): String = when (this) {
     is Page.Gesture -> "Gesture:${feature.name}"
     Page.Exclusions -> "Exclusions"
     is Page.IslandAlerts -> "Alerts:${group.name}"
+    Page.Disclosure -> "Disclosure"
 }
 
 /** The page a token names, or null for anything unknown (an older or newer build's token). */
@@ -26,6 +29,7 @@ fun decodePage(s: String): Page? {
         "Home" -> Page.Home
         "Gesture" -> Feature.entries.firstOrNull { it.name == arg }?.let { Page.Gesture(it) }
         "Exclusions" -> Page.Exclusions
+        "Disclosure" -> Page.Disclosure
         "Alerts" -> AlertGroup.entries.firstOrNull { it.name == arg }?.let { Page.IslandAlerts(it) }
         else -> null
     }

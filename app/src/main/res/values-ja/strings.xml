@@ -105,9 +105,24 @@
     <string name="disclosure_intro">Gestura は Android のユーザー補助サービス API を使用します。アプリがホーム画面のダブルタップを検出してスマートフォンをロックするには、この方法しかありません。</string>
     <string name="disclosure_uses">この権限により、Gestura は前面に表示されている画面（ホーム画面、ロック画面、他のアプリ）を確認し、指が画面に触れたことと、それがタップかスワイプかを検出します。そのうえで、画面のロックなど、選択した操作を実行します。</string>
     <string name="disclosure_apps">ステータスバーのダブルタップをオンにすると、除外したアプリをスキップするために、開いているアプリも確認します。また、ステータスバーへの 1 回のタップはそのままアプリに渡します。</string>
-    <string name="disclosure_never">Gestura は画面上のテキストを読み取りません。確認した情報がスマートフォンの外に出ることはありません。インターネットにアクセスせず、個人データの収集、共有、販売も行いません。</string>
     <string name="disclosure_agree">同意して続ける</string>
     <string name="disclosure_decline">後で</string>
+    <string name="disclosure_uses_title">Gestura が使うもの</string>
+    <string name="disclosure_never_title">Gestura が決してしないこと</string>
+    <string name="disclosure_never_text">画面上のテキストは読み取りません</string>
+    <string name="disclosure_never_keys">入力した内容は読み取りません</string>
+    <string name="disclosure_never_keys_sub">音量ボタンのみ、音量の設定がオンのときだけ</string>
+    <string name="disclosure_never_network">インターネットにアクセスしないため、何も送信できません</string>
+    <string name="disclosure_never_share">誰とも何も共有しません</string>
+    <string name="disclosure_stays">データはこのスマートフォンの中にとどまります</string>
+    <string name="restricted_title">先に制限付き設定を許可してください</string>
+    <string name="restricted_body">ファイルからインストールしたアプリでは、Android がこの設定をブロックします。[アプリ情報] を開いて右上の ⋮ をタップし、[制限付き設定を許可] をタップしてから戻ってください。</string>
+    <string name="restricted_button">アプリ情報を開く</string>
+    <string name="status_ap_title">高度な保護機能により Gestura がオフになりました</string>
+    <string name="status_ap_body">Android の高度な保護機能はユーザー補助ツールのみを許可しますが、Gestura はユーザー補助ツールではありません。高度な保護機能がオンの間は動作できません。</string>
+    <string name="status_ap_button">セキュリティ設定を開く</string>
+    <string name="notif_ap_title">高度な保護機能により Gestura がオフになりました</string>
+    <string name="notif_ap_text">Android の高度な保護機能がオンの間、Gestura は動作できません。タップしてセキュリティ設定を開きます。</string>
 
     <!-- Onboarding -->
     <string name="onb_welcome_title">ダブルタップでロック</string>
@@ -115,7 +130,7 @@
     <string name="onb_start">始める</string>
     <string name="onb_turn_on_title">Gestura をオンにする</string>
     <string name="onb_turn_on_1">[ユーザー補助の設定を開く] をタップ</string>
-    <string name="onb_turn_on_2">Gestura を探します（[ダウンロードしたアプリ] にある場合があります）</string>
+    <string name="onb_turn_on_2">リストが開いたら Gestura を探します（[ダウンロードしたアプリ] にある場合があります）</string>
     <string name="onb_turn_on_3">[Gesturaを使用] をオンにして確定</string>
     <string name="onb_turn_on_waiting">Gestura がオンになるのを待っています…</string>
     <string name="onb_turn_on_done">Gestura はオンです</string>

@@ -110,9 +110,24 @@
     <string name="disclosure_intro">Gestura utilise l\'API du service d\'accessibilité d\'Android. C\'est le seul moyen, sur Android, pour qu\'une app détecte un double appui sur l\'écran d\'accueil et verrouille le téléphone.</string>
     <string name="disclosure_uses">Avec cette autorisation, Gestura vérifie quel écran est au premier plan (écran d\'accueil, écran de verrouillage ou une autre app), détecte quand votre doigt touche l\'écran et s\'il s\'agissait d\'un appui ou d\'un balayage. Il exécute ensuite l\'action choisie, par exemple verrouiller l\'écran.</string>
     <string name="disclosure_apps">Si vous activez le double appui sur la barre d\'état, Gestura vérifie aussi quelle app est ouverte, afin d\'ignorer les apps exclues, et transmet les appuis simples sur la barre d\'état à l\'app.</string>
-    <string name="disclosure_never">Gestura ne lit pas le texte affiché à l\'écran. Rien de ce qu\'il voit ne quitte votre téléphone : il n\'a pas accès à Internet et ne collecte, ne partage ni ne vend aucune donnée personnelle.</string>
     <string name="disclosure_agree">Accepter et continuer</string>
     <string name="disclosure_decline">Pas maintenant</string>
+    <string name="disclosure_uses_title">Ce que Gestura utilise</string>
+    <string name="disclosure_never_title">Ce que Gestura ne fait jamais</string>
+    <string name="disclosure_never_text">Ne lit jamais le texte affiché à l\'écran</string>
+    <string name="disclosure_never_keys">Ne lit jamais ce que vous tapez</string>
+    <string name="disclosure_never_keys_sub">Seulement les boutons de volume, et seulement quand un réglage du volume est activé</string>
+    <string name="disclosure_never_network">Aucun accès à Internet : il ne peut rien envoyer</string>
+    <string name="disclosure_never_share">Ne partage rien avec personne</string>
+    <string name="disclosure_stays">Vos données restent sur ce téléphone</string>
+    <string name="restricted_title">Autorisez d\'abord les paramètres restreints</string>
+    <string name="restricted_body">Android bloque ce paramètre pour les applis installées à partir d\'un fichier. Ouvrez « Infos sur l\'appli », appuyez sur ⋮ (en haut à droite), puis sur « Autoriser les paramètres restreints », et revenez.</string>
+    <string name="restricted_button">Ouvrir Infos sur l\'appli</string>
+    <string name="status_ap_title">La Protection avancée a désactivé Gestura</string>
+    <string name="status_ap_body">La Protection avancée d\'Android n\'autorise que les outils d\'accessibilité, et Gestura n\'en est pas un. Il ne peut pas fonctionner tant qu\'elle est activée.</string>
+    <string name="status_ap_button">Ouvrir les paramètres de sécurité</string>
+    <string name="notif_ap_title">La Protection avancée a désactivé Gestura</string>
+    <string name="notif_ap_text">Gestura ne peut pas fonctionner tant que la Protection avancée d\'Android est activée. Appuyez pour ouvrir les paramètres de sécurité.</string>
 
     <!-- Onboarding -->
     <string name="onb_welcome_title">Double appui pour verrouiller</string>
@@ -120,7 +135,7 @@
     <string name="onb_start">Commencer</string>
     <string name="onb_turn_on_title">Activer Gestura</string>
     <string name="onb_turn_on_1">Appuyez sur « Ouvrir les paramètres d\'accessibilité »</string>
-    <string name="onb_turn_on_2">Recherchez Gestura. Il se trouve peut-être dans « Applications téléchargées ».</string>
+    <string name="onb_turn_on_2">Si une liste s\'ouvre, recherchez Gestura. Il se trouve peut-être dans « Applications téléchargées ».</string>
     <string name="onb_turn_on_3">Activez « Utiliser Gestura » et confirmez</string>
     <string name="onb_turn_on_waiting">En attente de l\'activation de Gestura…</string>
     <string name="onb_turn_on_done">Gestura est activé</string>

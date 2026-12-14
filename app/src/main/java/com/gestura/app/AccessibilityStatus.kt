@@ -2,6 +2,8 @@ package com.gestura.app
 
 import android.content.ComponentName
 import android.content.Context
+import android.os.Build
+import android.security.advancedprotection.AdvancedProtectionManager
 import android.provider.Settings
 
 /** Reads which accessibility services are switched on. */
@@ -24,6 +26,17 @@ object AccessibilityStatus {
 
     fun isGesturaEnabled(context: Context): Boolean =
         ComponentName(context, GesturaService::class.java) in enabledServices(context)
+
+    /**
+     * Android 16+'s Advanced Protection turns off accessibility services that aren't accessibility
+     * tools, Gestura's included. Needs QUERY_ADVANCED_PROTECTION_MODE (a normal permission).
+     */
+    fun advancedProtectionOn(context: Context): Boolean {
+        if (Build.VERSION.SDK_INT < 36) return false
+        return runCatching {
+            context.getSystemService(AdvancedProtectionManager::class.java)?.isAdvancedProtectionEnabled == true
+        }.getOrDefault(false)
+    }
 
     fun hasConflict(context: Context): Boolean =
         enabledServices(context).any { it.packageName in OTHER_DOUBLE_TAP_APPS }

@@ -13,6 +13,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import android.provider.Settings
 import android.app.Notification
 
 /**
@@ -101,12 +102,23 @@ object Watchdog {
             )
         )
 
-        val (title, text) = when (state) {
-            State.STOPPED -> R.string.notif_stopped_title to R.string.notif_stopped_text
+        val protectedOff = AccessibilityStatus.advancedProtectionOn(context)
+        val (title, text) = when {
+            protectedOff -> R.string.notif_ap_title to R.string.notif_ap_text
+            state == State.STOPPED -> R.string.notif_stopped_title to R.string.notif_stopped_text
             else -> R.string.notif_off_title to R.string.notif_off_text
         }
         // Straight to Gestura's switch: one tap to turn it back on.
-        val open = accessibilityPendingIntent(context)
+        // Advanced Protection can't be undone from Gestura's switch: open security settings instead.
+        val open = if (protectedOff) {
+            PendingIntent.getActivity(
+                context, 1,
+                Intent(Settings.ACTION_SECURITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                PendingIntent.FLAG_IMMUTABLE,
+            )
+        } else {
+            accessibilityPendingIntent(context)
+        }
         val notification = Notification.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_gestura)
             .setContentTitle(context.getString(title))

@@ -72,4 +72,9 @@ class NavTest {
         PageRequest.offer(Feature.CHOP) { }
         assertEquals(Feature.CHOP, PageRequest.take())
     }
+
+    @Test fun disclosurePageRoundTrips() {
+        val s = BackStack.decode(BackStack(listOf(Page.Home, Page.Disclosure)).encode())
+        assertEquals(Page.Disclosure, s.top)
+    }
 }

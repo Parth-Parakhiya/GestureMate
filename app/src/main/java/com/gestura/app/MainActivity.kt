@@ -54,6 +54,8 @@ data class AppStatus(
     /** The island's notification access and the Nearby devices permission (both optional). */
     val islandListener: Boolean = false,
     val bluetooth: Boolean = false,
+    /** Android's Advanced Protection is on: it keeps non-tool accessibility services off. */
+    val advancedProtection: Boolean = false,
 )
 
 class MainActivity : ComponentActivity() {
@@ -112,6 +114,7 @@ class MainActivity : ComponentActivity() {
                                 appBar = homeBar,
                                 status = status,
                                 onOpenAccessibility = openAccessibility,
+                                onShowDisclosure = { open(Page.Disclosure) },
                                 onAddTile = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                                     { addTile() }
                                 } else {
@@ -140,6 +143,10 @@ class MainActivity : ComponentActivity() {
                                 onBack = { back() },
                             )
                             is Page.IslandAlerts -> AlertGroupPage(page.group, status, onBack = { back() })
+                            Page.Disclosure -> DisclosurePage(
+                                onAgree = { back(); openAccessibility() },
+                                onDecline = { back() },
+                            )
                         }
                     }
                 }
@@ -314,6 +321,7 @@ class MainActivity : ComponentActivity() {
             writeSettings = ActionRunner.hasAccess(this, TapAction.Needs.WRITE_SETTINGS),
             islandListener = com.gestura.app.island.IslandListener.granted(this),
             bluetooth = com.gestura.app.island.SystemEvents.bluetoothGranted(this),
+            advancedProtection = AccessibilityStatus.advancedProtectionOn(this),
         )
     }
 

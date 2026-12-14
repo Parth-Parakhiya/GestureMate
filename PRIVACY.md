@@ -86,6 +86,7 @@ The "Report a problem" button lets you either email the developer (parthparakhiy
 | Notification access | Optional, granted in Android settings: the island's music, calls, timers, navigation, live updates and notification previews |
 | Nearby devices | Optional, asked for only when you turn on the island's Bluetooth devices alert: device names and battery |
 | High-rate sensors | Back tap needs the motion sensor read quickly to tell a tap from a bump |
+| Advanced Protection status | Only reads whether Android's Advanced Protection is on, to explain why Gestura's service is off |
 
 Gestura does not request internet, location, contacts, storage, camera or microphone access. The flashlight action and the island's flashlight brightness use Android's torch API, which needs no camera permission. The camera action opens your camera app; Gestura itself never uses the camera.
 

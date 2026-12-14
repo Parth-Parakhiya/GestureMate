@@ -33,6 +33,7 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.PauseCircle
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -104,6 +105,8 @@ fun HomeScreen(
     onReportByEmail: () -> Unit,
     onReportOnGitHub: () -> Unit,
     onSearch: (path: List<Page>, highlight: String) -> Unit,
+    /** The full-screen disclosure, before Android's switch the first time. */
+    onShowDisclosure: () -> Unit,
 ) {
     val context = LocalContext.current
     val prefs = remember { Prefs.of(context) }
@@ -114,7 +117,6 @@ fun HomeScreen(
     val homeEnabled = Prefs.homeEnabled(context) && doubleTapOn
     val lockScreenEnabled = Prefs.lockScreen(context) && doubleTapOn
 
-    var showDisclosure by remember { mutableStateOf(false) }
     var showReport by remember { mutableStateOf(false) }
 
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(appBar)
@@ -142,9 +144,13 @@ fun HomeScreen(
                 status = status,
                 anyEnabled = doubleTapOn || gesturesOn(context) > 0,
                 onNames = Feature.entries.filter { featureOn(it) }.map { stringResource(it.title) },
-                onTurnOn = { showDisclosure = true },
+                // The disclosure comes first only until Gestura has been on once; after that the
+                // button goes straight to Gestura's switch.
+                onTurnOn = { if (Prefs.everEnabled(context)) onOpenAccessibility() else onShowDisclosure() },
                 onOpenSettings = onOpenAccessibility,
+                onOpenSecurity = { openSecuritySettings(context) },
             )
+            if (!status.serviceOn && !status.advancedProtection && needsRestrictedGuide(context)) RestrictedGuide()
 
             if (status.conflict) ConflictCard(onOpenSettings = onOpenAccessibility)
 
@@ -262,15 +268,6 @@ fun HomeScreen(
         )
     }
 
-    if (showDisclosure) {
-        DisclosureDialog(
-            onAgree = {
-                showDisclosure = false
-                onOpenAccessibility()
-            },
-            onDecline = { showDisclosure = false },
-        )
-    }
 }
 
 /** Apps where the status-bar strip, edge handles and floating button stay out of the way. */
@@ -456,8 +453,10 @@ private fun StatusCard(
     onNames: List<String>,
     onTurnOn: () -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenSecurity: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
+    val reason = offReason(status.serviceOn && !status.serviceStopped, status.serviceStopped, status.advancedProtection)
     val good = status.serviceOn && !status.serviceStopped
     val container by animateColorAsState(
         if (good) scheme.primaryContainer else scheme.errorContainer, label = "status-bg"
@@ -466,8 +465,10 @@ private fun StatusCard(
 
     data class Look(val icon: ImageVector, val title: Int, val body: String)
     val look = when {
-        !status.serviceOn -> Look(Icons.Filled.Warning, R.string.status_off_title, stringResource(R.string.status_off_body))
-        status.serviceStopped -> Look(Icons.Filled.Refresh, R.string.status_stopped_title, stringResource(R.string.status_stopped_body))
+        reason == OffReason.ADVANCED_PROTECTION ->
+            Look(Icons.Filled.Shield, R.string.status_ap_title, stringResource(R.string.status_ap_body))
+        reason == OffReason.OFF -> Look(Icons.Filled.Warning, R.string.status_off_title, stringResource(R.string.status_off_body))
+        reason == OffReason.STOPPED -> Look(Icons.Filled.Refresh, R.string.status_stopped_title, stringResource(R.string.status_stopped_body))
         !anyEnabled -> Look(Icons.Filled.PauseCircle, R.string.status_paused_title, stringResource(R.string.status_paused_body))
         else -> {
             // What's on, by name, so the card says what Gestura is doing for you right now.
@@ -512,18 +513,25 @@ private fun StatusCard(
 
             if (!good) {
                 Spacer(Modifier.height(20.dp))
+                val protectedOff = reason == OffReason.ADVANCED_PROTECTION
                 Button(
-                    onClick = if (status.serviceOn) onOpenSettings else onTurnOn,
+                    onClick = when {
+                        protectedOff -> onOpenSecurity
+                        status.serviceOn -> onOpenSettings
+                        else -> onTurnOn
+                    },
                     colors = ButtonDefaults.buttonColors(
                         containerColor = scheme.error,
                         contentColor = scheme.onError,
                     ),
-                ) { Text(stringResource(R.string.status_off_button)) }
-                Spacer(Modifier.height(12.dp))
-                Text(
-                    stringResource(R.string.status_off_steps),
-                    style = MaterialTheme.typography.bodySmall,
-                )
+                ) { Text(stringResource(if (protectedOff) R.string.status_ap_button else R.string.status_off_button)) }
+                if (!protectedOff) {
+                    Spacer(Modifier.height(12.dp))
+                    Text(
+                        stringResource(R.string.status_off_steps),
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
             }
         }
     }
@@ -610,36 +618,6 @@ internal fun NoticeCard(
 }
 
 // ---- Dialogs ----------------------------------------------------------------
-
-/** What Gestura's accessibility access is used for. Shown before the user turns it on. */
-@Composable
-internal fun DisclosureBody() {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(stringResource(R.string.disclosure_intro))
-        Text(stringResource(R.string.disclosure_uses))
-        Text(stringResource(R.string.disclosure_apps))
-        Text(stringResource(R.string.disclosure_gestures))
-        Text(stringResource(R.string.disclosure_recents))
-        Text(stringResource(R.string.disclosure_never))
-    }
-}
-
-/** Prominent disclosure shown before sending the user to accessibility settings. */
-@Composable
-internal fun DisclosureDialog(onAgree: () -> Unit, onDecline: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = onDecline,
-        icon = { Icon(Icons.Filled.Info, contentDescription = null) },
-        title = { Text(stringResource(R.string.disclosure_title)) },
-        text = { DisclosureBody() },
-        confirmButton = {
-            TextButton(onClick = onAgree) { Text(stringResource(R.string.disclosure_agree)) }
-        },
-        dismissButton = {
-            TextButton(onClick = onDecline) { Text(stringResource(R.string.disclosure_decline)) }
-        },
-    )
-}
 
 // ---- Building blocks --------------------------------------------------------
 
