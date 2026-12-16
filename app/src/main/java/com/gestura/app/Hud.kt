@@ -4,6 +4,7 @@ import android.accessibilityservice.AccessibilityService
 import android.graphics.PixelFormat
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
@@ -65,6 +66,9 @@ class Hud(
     private var message by mutableStateOf<Message?>(null)
     private var visible = MutableTransitionState(false)
 
+    /** Kept attached, empty and 0×0, between messages (see [prepare]). */
+    private var prepared = false
+
     private val params = WindowManager.LayoutParams(
         WindowManager.LayoutParams.WRAP_CONTENT,
         WindowManager.LayoutParams.WRAP_CONTENT,
@@ -95,15 +99,31 @@ class Hud(
         // Island alerts last at least 2 s, like its own system alerts.
         // The key only: a message can quote what the user set up, and logs never carry text.
         if (BuildConfig.DEBUG) android.util.Log.d("Gestura", "hud show $key")
+        val start = SystemClock.uptimeMillis()
         val alert = IslandAlert(key, IslandContent(icon, text, progress = progress), maxOf(durationMs, 2000))
         if (routeHud(router(), alert)) return
         message = Message(icon, text, progress, onTap)
         if (view == null && !attach()) return
+        view?.let { logFirstFrame(it, "hud", start) }
         setTouchable(onTap != null)
         visible.targetState = true
         handler.removeCallbacksAndMessages(null)
         handler.postDelayed({ visible.targetState = false }, durationMs)
-        handler.postDelayed({ detach() }, durationMs + 600)
+        handler.postDelayed({ settle() }, durationMs + 600)
+    }
+
+    /** Attaches the empty window now, so the first message only has to draw. */
+    fun prepare() {
+        if (prepared) return
+        prepared = true
+        if (view == null && !attach()) prepared = false
+    }
+
+    /** Detaches the window, now or (while a message shows) once it is gone. */
+    fun release() {
+        if (!prepared) return
+        prepared = false
+        if (message == null) detach()
     }
 
     /** Touchable only while a message with a tap shows: otherwise touches pass through to the app. */
@@ -196,7 +216,18 @@ class Hud(
 
     fun hide() {
         handler.removeCallbacksAndMessages(null)
-        detach()
+        settle()
+    }
+
+    /** After a message: a ready pill stays attached and empty; any other is detached. */
+    private fun settle() {
+        if (!prepared) {
+            detach()
+            return
+        }
+        visible.targetState = false
+        message = null
+        setTouchable(false)
     }
 
     private fun detach() {

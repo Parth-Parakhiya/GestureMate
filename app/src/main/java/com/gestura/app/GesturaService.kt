@@ -137,7 +137,11 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
                 restoreAdaptiveBrightness()
                 EdgeAdjust.active.value = false
             }
-            if (intent.action == Intent.ACTION_SCREEN_ON) island?.screenOn()
+            if (intent.action == Intent.ACTION_SCREEN_ON) {
+                island?.screenOn()
+                trimmed = false // a new session: worth having the windows ready again
+                updateWarm()
+            }
             if (intent.action == Intent.ACTION_USER_PRESENT) island?.unlocked()
             if (intent.action != Intent.ACTION_USER_PRESENT) motion?.update(power.isInteractive)
             refresh()
@@ -147,6 +151,7 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
     /** A launcher or game was installed/removed: forget what we cached about apps. */
     private val packageReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
+            intent.data?.schemeSpecificPart?.let { InstalledApps.forget(it) } // its icon may have changed
             homeCandidatesCache = null
             cameraApps = null
             gameCache.clear()
@@ -250,6 +255,35 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
         motion?.update(power.isInteractive)
         refresh()
         PauseTile.refresh(this) // the tile shows On or Paused now, no longer Off
+        // Build the panel and message windows once startup has settled, not during it.
+        Looper.myQueue().addIdleHandler {
+            if (!tornDown) updateWarm()
+            false
+        }
+    }
+
+    /**
+     * Keeps the panel and the message pill built ahead of use while they could be needed (see
+     * [warmWindows]), so a gesture only has to show them.
+     */
+    private fun updateWarm() {
+        if (tornDown) return
+        val warm = warmWindows(
+            panelReachable = StatusChecks.slotChoices(this).any { it.action == TapAction.SHORTCUTS_PANEL },
+            islandOn = GesturePrefs.on(this, GesturePrefs.ISLAND_ON),
+            paused = Prefs.paused(this),
+            trimmed = trimmed,
+        )
+        if (WarmWindow.PANEL in warm) panel?.prepare() else panel?.release()
+        if (WarmWindow.HUD in warm) hud?.prepare() else hud?.release()
+    }
+
+    /** Android wants memory back: let the ready windows go until the screen next turns on. */
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        if (level < TRIM_MEMORY_BACKGROUND || panel?.isOpen == true) return
+        trimmed = true
+        updateWarm()
     }
 
     override fun onSharedPreferenceChanged(prefs: SharedPreferences?, key: String?) {
@@ -264,12 +298,14 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
                 motion?.update(power.isInteractive)
                 refresh()
                 PauseTile.refresh(this)
+                updateWarm()
             }
             GesturePrefs.isGestureKey(key) -> {
                 if (key!!.startsWith("island_")) island?.refreshSettings(key)
                 updateKeyFilter()
                 motion?.update(power.isInteractive)
                 refresh()
+                updateWarm()
             }
             // Debug builds: on-device tests act as if a motion gesture was just detected,
             // to check everything after detection (actions, pocket protection, lock screen).
@@ -624,7 +660,9 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
             p.close()
             return true
         }
+        val start = SystemClock.uptimeMillis()
         val ok = p.open(side, y, RecentApps.forPanel(this, GesturePrefs.int(this, GesturePrefs.PANEL_COLUMNS)))
+        if (ok) p.view?.let { logFirstFrame(it, "panel", start) }
         refresh() // hides the handles and floating button while it's open
         return ok
     }
@@ -1231,6 +1269,8 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
     // ---- misc -------------------------------------------------------------------
 
     private var tornDown = false
+    /** Android asked for memory back: no windows kept ready until the screen next turns on. */
+    private var trimmed = false
 
     // Idempotent per service object. Clears the shared `instance` only if it
     // still points at this object: an old service's late onDestroy must not
@@ -1248,11 +1288,13 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
         watcher?.hide()
         strip?.hide()
         fade?.hide()
+        hud?.release()
         hud?.hide()
         island?.destroy()
         adjustCard?.hide()
         keepAwake?.turnOff()
         panel?.remove()
+        panel?.release()
         edges?.hide()
         edgeBubble?.hide()
         bubble?.hide()

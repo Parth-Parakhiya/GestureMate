@@ -134,9 +134,30 @@ home; clear_log
 M DOWN $EX $EY; M MOVE $((W - $(dp 30))) $EY; M MOVE $((W - $(dp 60))) $EY; sleep 1; M UP $((W - $(dp 60))) $EY; sleep 1.5
 L=$(glog); [[ "$L" == *"SWIPE_IN_HOLD -> SHORTCUTS_PANEL"* && $(fullscreen) = 1 ]] && r=ok || r=no
 result "edge swipe and hold opens the shortcuts panel" $r "$(fullscreen) panel windows | $(echo "$L" | grep edge | tail -1)"
+# The run's first panel: its Recent icons aren't decoded yet, so this is when they'd load.
+[[ "$L" != *"icon on main"* ]] && r=ok || r=no
+result "the panel opens without loading icons on the main thread" $r "$(echo "$L" | grep -c 'icon on main') on main"
+echo "  $(echo "$L" | grep "first frame panel" | tail -1)"
 A shell input tap $CX $((H * 95 / 100)); sleep 1.5
 [ "$(fullscreen)" = 0 ] && r=ok || r=no
 result "tapping outside closes the shortcuts panel" $r "$(fullscreen) panel windows"
+
+# The panel stays on screen hidden between uses: it must take no touches or keys while it waits.
+double_tap() { A shell "input tap $CX $((H * 40 / 100)); input tap $CX $((H * 40 / 100))"; sleep 2; }
+ready_panel() { A shell dumpsys input | grep "com.gestura.app, id" | grep "NOT_TOUCHABLE" | grep -oE "frame=\[0,0\]\[$W,$H\]" | wc -l | tr -d ' '; }
+RP=$(ready_panel); FS=$(fullscreen)
+home; double_tap; W1=$(wake); awake
+A shell am start -a android.settings.DISPLAY_SETTINGS >/dev/null; sleep 2
+F0=$(focus); A shell input keyevent KEYCODE_BACK; sleep 1.5; F1=$(focus)
+home; clear_log
+for _ in $(seq 1 10); do
+  M DOWN $EX $EY; M MOVE $((W - $(dp 30))) $EY; M MOVE $((W - $(dp 60))) $EY; sleep 1; M UP $((W - $(dp 60))) $EY; sleep 1.2
+  A shell input keyevent KEYCODE_BACK; sleep 1
+done
+N=$(glog | grep -c "SWIPE_IN_HOLD -> SHORTCUTS_PANEL"); FS2=$(fullscreen)
+[[ "$RP" -ge 1 && "$FS" = 0 && "$W1" != Awake && "$F1" != "$F0" && "$N" = 10 && "$FS2" = 0 ]] && r=ok || r=no
+result "a ready panel takes no touches and Back still works" $r "ready $RP, touchable $FS, after double-tap $W1, Back $F0 -> $F1, opened $N/10, touchable after $FS2"
+home
 
 # ---- the edge strip ------------------------------------------------------------------
 # uiautomator can't see accessibility overlays: the debug build logs where it put the strip.
@@ -1177,7 +1198,6 @@ home
 # tapped again. Then pause survives the service restarting, with the handles and bubble hidden.
 TILE=com.gestura.app/.PauseTile
 paused_pref() { A shell run-as com.gestura.app cat shared_prefs/gestura_device.xml 2>/dev/null | grep -c 'name="paused" value="true"'; }
-double_tap() { A shell "input tap $CX $((H * 40 / 100)); input tap $CX $((H * 40 / 100))"; sleep 2; }
 A shell cmd statusbar add-tile $TILE >/dev/null; sleep 1
 home; A shell cmd statusbar click-tile $TILE >/dev/null; sleep 1.5; collapse
 P=$(paused_pref); home; clear_log; double_tap; W1=$(wake)

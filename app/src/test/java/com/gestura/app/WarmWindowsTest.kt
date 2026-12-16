@@ -1,0 +1,21 @@
+package com.gestura.app
+
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class WarmWindowsTest {
+    @Test fun panelOnlyWhenReachable() {
+        assertEquals(setOf(WarmWindow.PANEL), warmWindows(panelReachable = true, islandOn = true, paused = false, trimmed = false))
+        assertEquals(emptySet<WarmWindow>(), warmWindows(panelReachable = false, islandOn = true, paused = false, trimmed = false))
+    }
+
+    @Test fun hudOnlyWithoutTheIsland() {
+        assertEquals(setOf(WarmWindow.HUD), warmWindows(panelReachable = false, islandOn = false, paused = false, trimmed = false))
+        assertEquals(setOf(WarmWindow.PANEL, WarmWindow.HUD), warmWindows(panelReachable = true, islandOn = false, paused = false, trimmed = false))
+    }
+
+    @Test fun nothingWhilePausedOrTrimmed() {
+        assertEquals(emptySet<WarmWindow>(), warmWindows(panelReachable = true, islandOn = false, paused = true, trimmed = false))
+        assertEquals(emptySet<WarmWindow>(), warmWindows(panelReachable = true, islandOn = false, paused = false, trimmed = true))
+    }
+}

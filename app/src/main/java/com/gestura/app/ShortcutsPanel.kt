@@ -3,12 +3,14 @@ package com.gestura.app
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
 import android.graphics.PixelFormat
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import android.view.HapticFeedbackConstants
 import android.view.KeyEvent
+import android.view.View
 import android.view.WindowManager
 import android.widget.FrameLayout
 import androidx.compose.animation.AnimatedVisibility
@@ -51,7 +53,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -75,6 +80,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlin.math.max
 import kotlin.math.roundToInt
 
@@ -100,9 +107,28 @@ class ShortcutsPanel(
     private val handler = Handler(Looper.getMainLooper())
     private var root: FrameLayout? = null
     private var owner: OverlayLifecycle? = null
+    private var params: WindowManager.LayoutParams? = null
     private var visible = MutableTransitionState(false)
 
-    val isOpen: Boolean get() = root != null
+    /** What the open panel shows; null while it is hidden, so a ready window draws nothing. */
+    private var spec by mutableStateOf<Spec?>(null)
+
+    /** Kept on screen hidden between uses (see [prepare]), so opening only has to show it. */
+    private var prepared = false
+    private var open = false
+
+    val isOpen: Boolean get() = open
+
+    /** The window's view while it is attached, shown or ready. */
+    val view: View? get() = root
+
+    private class Spec(
+        val strip: StripContent?,
+        val card: PanelContent?,
+        val anchor: PanelAnchor,
+        val blur: Boolean,
+        val visible: MutableTransitionState<Boolean>,
+    )
 
     @SuppressLint("ViewConstructor")
     private inner class Root(context: Context) : FrameLayout(context) {
@@ -116,99 +142,179 @@ class ShortcutsPanel(
     }
 
     /**
+     * Adds the window now, hidden: it takes no touches or keys and draws nothing until [open].
+     * Does nothing if it is already there.
+     */
+    fun prepare() {
+        if (prepared) return
+        prepared = true
+        if (root == null && !attach(shown = false)) prepared = false
+    }
+
+    /** Removes the ready window; an open panel goes when it next closes. */
+    fun release() {
+        if (!prepared) return
+        prepared = false
+        if (!open) detach()
+    }
+
+    /**
      * @param side the edge to open on, or null for the middle of the screen
      * @param y the thumb's height in screen pixels, or null for the middle
      * @param recents packages for the Recent row, most recent first
      */
     fun open(side: Side?, y: Float?, recents: List<String>): Boolean {
-        if (root != null) return true
+        if (open) return true
+        val next = specFor(side, y, recents)
+        visible = next.visible
+        val r = root
+        val p = params
+        if (r != null && p != null) {
+            spec = next
+            applyFlags(p, shown = true, blur = next.blur)
+            if (runCatching { windowManager.updateViewLayout(r, p) }.isFailure) {
+                spec = null
+                return false
+            }
+            r.visibility = View.VISIBLE
+            r.requestFocus()
+            open = true
+            return true
+        }
+        spec = next
+        if (!attach(shown = true, blur = next.blur)) {
+            spec = null
+            return false
+        }
+        open = true
+        return true
+    }
+
+    private fun specFor(side: Side?, y: Float?, recents: List<String>): Spec {
         val style = GesturePrefs.panelStyle(service)
         val blur = style == PanelStyle.CARD &&
             GesturePrefs.on(service, GesturePrefs.PANEL_BLUR) && windowManager.isCrossWindowBlurEnabled
-        val params = WindowManager.LayoutParams(
-            WindowManager.LayoutParams.MATCH_PARENT,
-            WindowManager.LayoutParams.MATCH_PARENT,
-            WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
-            WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
-                WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or
-                (if (blur) WindowManager.LayoutParams.FLAG_BLUR_BEHIND else 0),
-            PixelFormat.TRANSLUCENT,
-        ).apply {
-            layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
-            fitInsetsTypes = 0
-            if (blur) blurBehindRadius = (24 * service.resources.displayMetrics.density).toInt()
-        }
-
         val items = GesturePrefs.panelItems(service)
         val toggles = items.mapNotNull { (it as? PanelItem.Action)?.action?.takeIf { a -> a.isPill } }
         val shortcuts = items.filterNot { it is PanelItem.Action && it.action.isPill }
         val labels = GesturePrefs.on(service, GesturePrefs.PANEL_LABELS)
-        visible = MutableTransitionState(false).apply { targetState = true }
+        val shown = MutableTransitionState(false).apply { targetState = true }
+        return if (style == PanelStyle.STRIP) {
+            val columns = GesturePrefs.int(service, GesturePrefs.PANEL_STRIP_COLUMNS).coerceIn(1, 2)
+            val content = StripContent(
+                toggles = toggles,
+                recents = stripRecents(recents, columns).map { PanelItem.App(it) },
+                shortcuts = shortcuts,
+                columns = columns,
+                labels = labels,
+            )
+            Spec(content, null, PanelAnchor(stripSide(side), y), blur = false, shown)
+        } else {
+            val content = PanelContent(
+                toggles = toggles,
+                recents = recents.map { PanelItem.App(it) },
+                shortcuts = shortcuts,
+                columns = GesturePrefs.int(service, GesturePrefs.PANEL_COLUMNS).coerceIn(2, 6),
+                labels = labels,
+            )
+            Spec(null, content, PanelAnchor(side, y), blur, shown)
+        }
+    }
+
+    /** Shown: touchable and focusable (for Back), with this style's blur. Hidden: neither. */
+    private fun applyFlags(p: WindowManager.LayoutParams, shown: Boolean, blur: Boolean = false) {
+        val base = WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
+        p.flags = when {
+            !shown -> base or WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+            blur -> base or WindowManager.LayoutParams.FLAG_BLUR_BEHIND
+            else -> base
+        }
+        p.blurBehindRadius = if (shown && blur) (24 * service.resources.displayMetrics.density).toInt() else 0
+    }
+
+    private fun attach(shown: Boolean, blur: Boolean = false): Boolean {
+        val p = WindowManager.LayoutParams(
+            WindowManager.LayoutParams.MATCH_PARENT,
+            WindowManager.LayoutParams.MATCH_PARENT,
+            WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+            0,
+            PixelFormat.TRANSLUCENT,
+        ).apply {
+            layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+            fitInsetsTypes = 0
+        }
+        applyFlags(p, shown, blur)
 
         val lifecycle = OverlayLifecycle()
         val frame = Root(service)
         val compose = ComposeView(service).apply {
-            if (style == PanelStyle.STRIP) {
-                val columns = GesturePrefs.int(service, GesturePrefs.PANEL_STRIP_COLUMNS).coerceIn(1, 2)
-                val content = StripContent(
-                    toggles = toggles,
-                    recents = stripRecents(recents, columns).map { PanelItem.App(it) },
-                    shortcuts = shortcuts,
-                    columns = columns,
-                    labels = labels,
-                )
-                setContent {
-                    GesturaTheme {
+            setContent {
+                val s = spec ?: return@setContent
+                GesturaTheme {
+                    if (s.strip != null) {
                         PanelStrip(
-                            content, stripSide(side), y, visible, stateOf,
+                            s.strip, s.anchor.side ?: Side.RIGHT, s.anchor.y, s.visible, stateOf,
                             onToggle = onToggle,
                             onPick = ::pick,
                             onEdit = ::edit,
                             onSettings = ::openSettingsPage,
                             onClose = ::close,
                         )
+                    } else if (s.card != null) {
+                        Panel(s.card, s.anchor, s.blur, s.visible)
                     }
-                }
-            } else {
-                val content = PanelContent(
-                    toggles = toggles,
-                    recents = recents.map { PanelItem.App(it) },
-                    shortcuts = shortcuts,
-                    columns = GesturePrefs.int(service, GesturePrefs.PANEL_COLUMNS).coerceIn(2, 6),
-                    labels = labels,
-                )
-                setContent {
-                    GesturaTheme { Panel(content, PanelAnchor(side, y), blur) }
                 }
             }
         }
         frame.addView(compose)
+        if (!shown) frame.visibility = View.GONE
         lifecycle.attachTo(frame)
         lifecycle.attachTo(compose)
-        if (runCatching { windowManager.addView(frame, params) }.isFailure) {
+        if (runCatching { windowManager.addView(frame, p) }.isFailure) {
             lifecycle.destroy()
             return false
         }
         root = frame
         owner = lifecycle
-        frame.requestFocus()
+        params = p
+        if (shown) frame.requestFocus()
         return true
     }
 
-    /** Animates out, then removes the window. */
-    fun close() {
-        if (root == null) return
-        visible.targetState = false
-        handler.postDelayed({ remove() }, 220)
-    }
-
-    fun remove() {
-        handler.removeCallbacksAndMessages(null)
+    private fun detach() {
         val r = root ?: return
         runCatching { windowManager.removeViewImmediate(r) }
         owner?.destroy()
         root = null
         owner = null
+        params = null
+    }
+
+    /** Animates out, then removes the window. */
+    fun close() {
+        if (!open) return
+        visible.targetState = false
+        handler.postDelayed({ remove() }, 220)
+    }
+
+    /** Closes at once: a ready window goes back to hidden, any other is removed. */
+    fun remove() {
+        handler.removeCallbacksAndMessages(null)
+        if (!open) return
+        open = false
+        spec = null
+        val r = root
+        val p = params
+        if (prepared && r != null && p != null) {
+            r.visibility = View.GONE
+            applyFlags(p, shown = false)
+            if (runCatching { windowManager.updateViewLayout(r, p) }.isFailure) {
+                detach()
+                prepared = false
+            }
+        } else {
+            detach()
+        }
         onClosed()
     }
 
@@ -248,7 +354,7 @@ class ShortcutsPanel(
     }
 
     @Composable
-    private fun Panel(content: PanelContent, anchor: PanelAnchor, blurred: Boolean) {
+    private fun Panel(content: PanelContent, anchor: PanelAnchor, blurred: Boolean, visible: MutableTransitionState<Boolean>) {
         val scheme = MaterialTheme.colorScheme
         val noRipple = remember { MutableInteractionSource() }
         Box(Modifier.fillMaxSize()) {
@@ -550,9 +656,15 @@ internal fun ShortcutTile(item: PanelItem, labels: Boolean, width: Dp, onClick: 
             }
             is PanelItem.App -> {
                 val px = with(LocalDensity.current) { 52.dp.roundToPx() }
-                val bitmap = remember(item) { InstalledApps.icon(context, item.packageName, px) }
+                // Decoded off the main thread, so the panel opens without waiting for icons.
+                val icon by produceState(AppIcon.of(InstalledApps.cachedIcon(item.packageName, px)), item, px) {
+                    if (value.loading) {
+                        value = AppIcon(withContext(Dispatchers.IO) { InstalledApps.icon(context, item.packageName, px) }, loading = false)
+                    }
+                }
+                val bitmap = icon.bitmap
                 if (bitmap != null) {
-                    Image(bitmap.asImageBitmap(), contentDescription = null, modifier = Modifier.size(52.dp))
+                    Image(remember(bitmap) { bitmap.asImageBitmap() }, contentDescription = null, modifier = Modifier.size(52.dp))
                 } else {
                     Box(
                         Modifier
@@ -560,7 +672,10 @@ internal fun ShortcutTile(item: PanelItem, labels: Boolean, width: Dp, onClick: 
                             .clip(CircleShape)
                             .background(scheme.surfaceContainerHighest),
                         contentAlignment = Alignment.Center,
-                    ) { Icon(TapAction.OPEN_APP.icon, contentDescription = null, tint = scheme.onSurfaceVariant) }
+                    ) {
+                        // The generic app icon only if it couldn't load; an empty circle while it does.
+                        if (!icon.loading) Icon(TapAction.OPEN_APP.icon, contentDescription = null, tint = scheme.onSurfaceVariant)
+                    }
                 }
             }
         }
@@ -575,5 +690,12 @@ internal fun ShortcutTile(item: PanelItem, labels: Boolean, width: Dp, onClick: 
                 modifier = Modifier.padding(horizontal = 4.dp),
             )
         }
+    }
+}
+
+/** An app's icon in the panel: [loading] until it's decoded; a null [bitmap] after that means it failed. */
+private class AppIcon(val bitmap: Bitmap?, val loading: Boolean) {
+    companion object {
+        fun of(cached: Bitmap?) = AppIcon(cached, loading = cached == null)
     }
 }
