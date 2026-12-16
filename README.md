@@ -19,7 +19,10 @@ Built for Pixel phones, which don't have this gesture built in. Requires Android
   - **More actions:** home, back, split screen, camera, assistant, open any app, media controls, volume panel, Do Not Disturb, ring/vibrate and auto-rotate.
 - **The island around the camera** has its own settings page; its system alerts are in four groups (battery and power, connections, sound and display, Gestura's own), each on a page of its own.
 - **Settings search:** a search bar on the home page finds any setting, in every language, and opens its page with the setting highlighted.
-- **Quick Settings tile**, haptic feedback, a fade-to-black lock animation, adjustable tap speed and a practice pad.
+- **Quick Settings tiles** (open Gestura; pause every gesture), a fade-to-black lock animation, adjustable tap speed and a practice pad.
+- **Feedback:** a vibration per outcome (done, switched on, switched off, blocked) from Android's own haptics, with a short message; or vibration only; or off.
+- **Status page:** checks Gestura's permissions with a Fix button for each problem, and lists recent gestures with why any was blocked (too soon, in a pocket, during a call, on the lock screen). Home shows a card when something needs attention or Gestura is paused.
+- **Try it** on a gesture's page, including the volume keys: it shows the gesture was noticed without running the action.
 - **First-run setup** that explains the accessibility permission on a full screen before asking for it: what Gestura uses, what it never does, and that your data stays on the phone. One tap opens accessibility settings with Gestura's row highlighted; sideloaded installs get a short "Allow restricted settings" guide, and Android 17's Advanced Protection is named when it is what keeps Gestura off.
 - **Languages:** English, Spanish, German, French, Brazilian Portuguese, Hindi and Japanese, with Android 13's per-app language picker.
 - **Settings backup** through Android's own backup. Places on this phone's screen (floating button, edge handles) and the island's widget stay out of it.

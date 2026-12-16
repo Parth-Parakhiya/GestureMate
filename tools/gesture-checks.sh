@@ -144,7 +144,10 @@ result "tapping outside closes the shortcuts panel" $r "$(fullscreen) panel wind
 
 # The panel stays on screen hidden between uses: it must take no touches or keys while it waits.
 double_tap() { A shell "input tap $CX $((H * 40 / 100)); input tap $CX $((H * 40 / 100))"; sleep 2; }
-ready_panel() { A shell dumpsys input | grep "com.gestura.app, id" | grep "NOT_TOUCHABLE" | grep -oE "frame=\[0,0\]\[$W,$H\]" | wc -l | tr -d ' '; }
+# The ready panel: Gestura's full-screen window, hidden (GONE) and with no surface, so it costs no
+# buffer and isn't composited while it waits.
+ready_panel() { A shell dumpsys window windows | awk '/Window #/ {g = /com.gestura.app/; f = 0; v = 0}
+  g && /fillxfill/ {f = 1} g && /mViewVisibility=0x8/ {v = 1} g && f && v && /mHasSurface=false/ {n++} END {print n + 0}'; }
 RP=$(ready_panel); FS=$(fullscreen)
 home; double_tap; W1=$(wake); awake
 A shell am start -a android.settings.DISPLAY_SETTINGS >/dev/null; sleep 2
@@ -1208,8 +1211,9 @@ find_text() {
 if rooted; then
   on volume_on; torch_off; T="page missing: $PAGE"
   if gestura_page "Use Press a volume key twice" VOLUME && find_text "Try it" >/dev/null; then
-    presses 115 2; sleep 0.3
-    ui_has "Got it: volume up twice" && G=yes || G=no
+    clear_log; presses 115 2
+    # The card's result lasts 1.8 s, less than a uiautomator dump takes: the debug build logs it.
+    [[ "$(glog)" == *"try it VOLUME hit up=true"* ]] && G=yes || G=no
     torch_on && TO=on || TO=off
     T="card says $G, flashlight $TO"
   fi
@@ -1219,18 +1223,19 @@ if rooted; then
 fi
 # The double-tap pad: back to back counts; half as long again past the limit says Too slow. "input
 # tap" takes a while to start, so the back-to-back gap measures that, and the slow pair waits the
-# rest of the way to about 1.25x the limit.
+# rest of the way to about 1.25x the limit. The pad's result lasts 1.8 s, less than a uiautomator
+# dump takes: the debug build logs each verdict.
 pref double_tap_ms --ei value 600
 T="page or pad missing: $PAGE"; HIT=""; SLOW=""
 if gestura_page "Use Double-tap" DOUBLE_TAP && XY=$(find_text "Double-tap here"); then
   read -r PX PY <<<"$XY"
-  A shell "input tap $PX $PY; input tap $PX $PY"; sleep 0.2
-  HIT=$(ui | tr '>' '\n' | grep -oE 'text="That would count[^"]*' | head -1)
-  G0=$(echo "$HIT" | grep -oE '[0-9]+ ms' | grep -oE '[0-9]+'); G0=${G0:-200}
-  sleep 2.5   # back to "Double-tap here"
+  clear_log; A shell "input tap $PX $PY; input tap $PX $PY"; sleep 1
+  HIT=$(glog | grep -oE "pad HIT [0-9]+ ms" | tail -1)
+  G0=$(echo "$HIT" | grep -oE '[0-9]+'); G0=${G0:-200}
+  sleep 2.5
   S=$(( 750 - G0 )); [ $S -lt 0 ] && S=0
-  A shell "input tap $PX $PY; sleep $(printf '0.%03d' $S); input tap $PX $PY"; sleep 0.2
-  SLOW=$(ui | tr '>' '\n' | grep -oE 'text="Too slow[^"]*' | head -1)
+  clear_log; A shell "input tap $PX $PY; sleep $(printf '0.%03d' $S); input tap $PX $PY"; sleep 1
+  SLOW=$(glog | grep -oE "pad TOO_SLOW [0-9]+ ms" | tail -1)
   T="back to back: ${HIT:-no hit} | slow: ${SLOW:-no Too slow}"
 fi
 [[ -n "$HIT" && -n "$SLOW" ]] && r=ok || r=no
@@ -1265,13 +1270,18 @@ pref island_on; pref edge_on; pref edge_right_on; pref edge_left_on; pref bubble
 # ---- Status page ------------------------------------------------------------------------
 # A gesture set to Do Not Disturb without the access: Home says something needs attention, the
 # Status page lists the row, and its Fix opens Android's access screen.
-A shell cmd notification disallow_dnd com.gestura.app; sleep 1
+# Notification access brings Do Not Disturb access with it (Android grants both), so the island's
+# listener is off for this and put back after.
+LST=com.gestura.app/com.gestura.app.island.IslandListener
+LST_ON=$(A shell settings get secure enabled_notification_listeners | grep -c "island.IslandListener")
+A shell cmd notification disallow_listener $LST; A shell cmd notification disallow_dnd com.gestura.app; sleep 1
 on chop_on; pref chop_action --es value DO_NOT_DISTURB
 awake; A shell am start --activity-clear-task -n com.gestura.app/.MainActivity >/dev/null; sleep 3
 ui | grep -qE 'text="[0-9]+ things? needs? attention"' && r=ok || r=no
 result "Home's card says something needs attention" $r "$(ui | tr '>' '\n' | grep -oE 'text="[^"]+"' | head -4 | tr '\n' ' ')"
 # The same way in as a tapped "Needs access" message.
-A shell am start -n com.gestura.app/.MainActivity --ez com.gestura.app.STATUS true >/dev/null; sleep 3
+# NEW_TASK | SINGLE_TOP, as the app's own intent: without SINGLE_TOP the open app just comes forward.
+A shell am start -f 0x30000000 -n com.gestura.app/.MainActivity --ez com.gestura.app.STATUS true >/dev/null; sleep 3
 if ui_has "Do Not Disturb access" && ui_tap "Fix"; then
   T=$(top_activity); [[ "$T" == com.android.settings* ]] && r=ok || r=no
 else
@@ -1279,6 +1289,7 @@ else
 fi
 result "the Status page lists a missing permission and Fix opens it" $r "$T"
 A shell cmd notification allow_dnd com.gestura.app; pref chop_action; pref chop_on; home
+[ "$LST_ON" -ge 1 ] && A shell cmd notification allow_listener $LST
 
 # Put back what these checks changed, so later runs start from defaults.
 for k in status_bar_in_apps pocket_guard edge_on edge_left_on edge_right_on edge_right_position edge_right_length_dp   bubble_on brightness_slide_on volume_on flip_on put_away_on wave_on motion_lock_screen island_on island_peek_all island_reply island_volume panel_style panel_items panel_strip_columns triple_action; do pref $k; done

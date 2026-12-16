@@ -867,7 +867,10 @@ internal fun PracticePad(timeoutMs: Int) {
                     val down = awaitFirstDown()
                     val now = down.uptimeMillis
                     val gap = if (lastDownAt != 0L) now - lastDownAt else null
-                    state = when (judgeGap(gap, timeoutMs)) {
+                    val verdict = judgeGap(gap, timeoutMs)
+                    // The result shows for less time than a uiautomator dump takes: the checks read this.
+                    if (BuildConfig.DEBUG) android.util.Log.d("Gestura", "pad $verdict ${gap ?: 0} ms")
+                    state = when (verdict) {
                         PadVerdict.HIT -> {
                             lastDownAt = 0L
                             PadState.Hit(gap!!)

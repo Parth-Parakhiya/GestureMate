@@ -464,6 +464,8 @@ private fun TryItCard(feature: Feature, serviceOn: Boolean) {
         GestureLab.events.collect { e ->
             if (e.feature != feature) return@collect
             if (e.hit) {
+                // The result shows for less time than a uiautomator dump takes: the checks read this.
+                if (BuildConfig.DEBUG) android.util.Log.d("Gestura", "try it ${feature.name} hit up=${e.up}")
                 hitAt = e.at
                 hitUp = e.up
             } else {

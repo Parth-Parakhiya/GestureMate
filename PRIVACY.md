@@ -62,7 +62,11 @@ Gestura does **not** read text on your screen and does not record what you type.
 
 Gestura saves only your settings (for example, tap speed, chosen actions and your list of excluded apps), plus a few counters and flags for its own status checks, and two notes for undoing its own changes: which quiet mode a face-down flip turned on, and that the brightness slide paused adaptive brightness. Both are cleared once the change is undone and are never included in backups. If you turn on recent apps in the shortcuts panel, it also keeps that list (see above). These stay in the app's private storage on your phone and are deleted when you uninstall it.
 
-If Android backup is on for your phone, Android may include your settings (not the recent-apps list) in your Google account backup so they're restored on a new phone. Places on this phone's screen (where you left the floating button and edge handles) and the island's widget stay out of the backup, because they fit only this phone. Gestura itself sends nothing anywhere.
+**Recent gestures.** The Status page lists your last gestures so you can see what happened when one didn't seem to work. Each entry holds only the time, which gesture it was, and the action it ran or why it was blocked (for example "in a pocket" or "during a call"). Gestura keeps at most 30 entries, drops each after 24 hours, never includes them in backups, and the Clear button on the Status page deletes them all. They never leave your phone.
+
+**Status checks.** The Status page checks whether Gestura's own permissions are still granted (for example notifications or Do Not Disturb access) and whether Android limits it in the background. It reads only Gestura's own state, on the phone, and stores nothing about it.
+
+If Android backup is on for your phone, Android may include your settings (not the recent-apps list or recent gestures) in your Google account backup so they're restored on a new phone. Places on this phone's screen (where you left the floating button and edge handles) and the island's widget stay out of the backup, because they fit only this phone. Gestura itself sends nothing anywhere.
 
 If you install Gestura from Google Play, it may ask Google Play to show the standard "rate this app" prompt after you've used it a while. That prompt is shown by Google Play; Gestura doesn't send any data for it.
 
@@ -75,7 +79,7 @@ The "Report a problem" button lets you either email the developer (parthparakhiy
 | Permission | Why |
 |---|---|
 | Accessibility Service | Detect home-screen and lock-screen taps, and lock the screen |
-| Vibrate | Optional haptic tick when an action runs |
+| Vibrate | Feedback vibrations when a gesture runs or is blocked (Settings → Feedback can turn them off) |
 | Notifications | Optional alert if Android turns Gestura's service off |
 | See launchable apps | List your apps in the optional exclusion pickers (status bar, island notifications) |
 | Run at startup | Keeps that alert's periodic check scheduled after a reboot |
