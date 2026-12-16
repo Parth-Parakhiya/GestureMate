@@ -53,6 +53,8 @@
     <string name="hud_previous_track">पिछला ट्रैक</string>
     <string name="hud_paused">रोका गया</string>
     <string name="hud_playing">चल रहा है</string>
+    <string name="hud_blocked_call">कॉल के दौरान नहीं</string>
+    <string name="hud_blocked_lock">लॉक स्क्रीन पर नहीं</string>
     <string name="hud_app_missing">वह ऐप अब इंस्टॉल नहीं है</string>
     <string name="hud_flashlight_off_soon">फ़्लैशलाइट %1$d मिनट में बंद हो जाएगी</string>
     <string name="double_tap_title">डबल-टैप</string>

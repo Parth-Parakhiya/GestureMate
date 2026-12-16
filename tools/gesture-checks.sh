@@ -435,10 +435,17 @@ result "shake skips the track" $r "$(glog | grep action | tail -1)"
 fire TWIST; F=$(focus); [[ $(ran CAMERA) -ge 1 ]] && r=ok || r=no
 result "twist opens the camera" $r "$F | $(glog | grep action | tail -1)"
 home; sleep 1
+# One swing read twice must run once: the second chop within 1.5 s is "too soon", and recorded.
+torch_off; sleep 2; clear_log
+pref debug_fire --es value CHOP; pref debug_fire --es value CHOP; sleep 1.5
+REC=$(A shell run-as com.gestura.app cat shared_prefs/gestura_recent.xml 2>/dev/null)
+[[ $(ran FLASHLIGHT) = 1 && "$REC" == *TOO_SOON* ]] && r=ok || r=no
+result "a chop twice in a row runs once and records too soon" $r "ran $(ran FLASHLIGHT) | $(glog | grep -E 'action|blocked' | tail -2 | tr '\n' ' ')"
+sleep 2; torch_off
 on pocket_guard; near; sleep 1
 fire CHOP; L=$(glog)
-[[ "$L" == *"ignored: in a pocket"* && $(ran FLASHLIGHT) = 0 ]] && r=ok || r=no
-result "pocket protection stops motion gestures when covered" $r "$(echo "$L" | grep -E "pocket|action" | tail -1)"
+[[ "$L" == *"blocked: POCKET"* && $(ran FLASHLIGHT) = 0 ]] && r=ok || r=no
+result "pocket protection stops motion gestures when covered" $r "$(echo "$L" | grep -E "POCKET|action" | tail -1)"
 far; sleep 1
 off motion_lock_screen
 A shell input keyevent KEYCODE_SLEEP; sleep 2; A shell input keyevent KEYCODE_WAKEUP; sleep 2.5

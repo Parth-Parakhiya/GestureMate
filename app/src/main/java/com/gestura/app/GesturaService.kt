@@ -119,6 +119,7 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
     private var edgesSuppressedUntil = 0L
     private val gameCache = HashMap<String, Boolean>()
     private var cameraApps: Set<String>? = null
+    private val tooSoon = TooSoonGuard()
 
     private lateinit var keyguard: KeyguardManager
     private lateinit var power: PowerManager
@@ -198,7 +199,7 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
         volume = VolumeKeys(
             this,
             ::volumeKeysApply,
-            onDouble = { slot -> runGesture(GesturePrefs.action(this, slot)) },
+            onDouble = { slot -> runGesture(GesturePrefs.action(this, slot), from = Feature.VOLUME) },
             islandReady = { island?.volumeReady() == true },
             stepInIsland = { up -> island?.volumeStep(up) },
             refreshLevel = { if (island?.volumeReady() == true) island?.showVolume() },
@@ -516,7 +517,7 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
             performGlobalAction(GLOBAL_ACTION_BACK)
             return
         }
-        runGesture(choice, PanelAnchor(side, edgeY))
+        runGesture(choice, PanelAnchor(side, edgeY), from = Feature.EDGE)
     }
 
     override fun onEdgeDown(side: Side) {
@@ -550,7 +551,7 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
         cancelEdgePending()
         if (taps >= 2) {
             edgeTaps.reset()
-            runGesture(double, PanelAnchor(side))
+            runGesture(double, PanelAnchor(side), from = Feature.EDGE)
             return
         }
         val r = Runnable {
@@ -591,7 +592,7 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
         !GesturePrefs.action(this, bubbleSlot(press)).isNone
 
     override fun onBubble(press: FloatingButton.Press, side: Side) {
-        runGesture(GesturePrefs.action(this, bubbleSlot(press)), PanelAnchor(side, bubble?.centerY))
+        runGesture(GesturePrefs.action(this, bubbleSlot(press)), PanelAnchor(side, bubble?.centerY), from = Feature.BUBBLE)
     }
 
     override fun onBubbleMoved(side: Side, yFraction: Float) {
@@ -655,16 +656,11 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
             MotionHub.Gesture.FLIP_UP -> return flipUp()
             else -> Unit
         }
-        if (inCall()) return
         val screenOn = power.isInteractive
         if (g == MotionHub.Gesture.PUT_AWAY) {
-            if (screenOn) lock()
+            if (!inCall() && screenOn) lock()
             return
         }
-        val isMovement = g.feature in MOVEMENTS
-        if (isMovement && screenOn && keyguard.isKeyguardLocked &&
-            !GesturePrefs.on(this, GesturePrefs.MOTION_LOCK_SCREEN)
-        ) return
         val slot = when (g) {
             MotionHub.Gesture.CHOP -> GesturePrefs.CHOP
             MotionHub.Gesture.TWIST -> GesturePrefs.TWIST
@@ -678,18 +674,65 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
         }
         val choice = GesturePrefs.action(this, slot)
         if (choice.isNone) return
+        if (inCall()) return blocked(g, choice, Block.CALL)
+        val isMovement = g.feature in MOVEMENTS
+        if (isMovement && screenOn && keyguard.isKeyguardLocked &&
+            !GesturePrefs.on(this, GesturePrefs.MOTION_LOCK_SCREEN)
+        ) return blocked(g, choice, Block.LOCK_SCREEN)
+        // One movement, one action: the same swing read twice must not run it twice.
+        if (tooSoon.blocked(g, SystemClock.uptimeMillis())) return blocked(g, choice, Block.TOO_SOON)
         // In a pocket or bag, movements are walking, not gestures.
         if (isMovement && GesturePrefs.on(this, GesturePrefs.POCKET_GUARD)) {
             motion?.checkCovered { covered ->
-                if (covered) log { "$g ignored: in a pocket" } else runGesture(choice)
+                if (covered) blocked(g, choice, Block.POCKET) else runGesture(choice, from = g.feature, motion = g)
             }
         } else {
-            runGesture(choice)
+            runGesture(choice, from = g.feature, motion = g)
         }
     }
 
-    private fun runGesture(choice: ActionChoice, anchor: PanelAnchor? = null) {
-        runner?.run(choice, anchor) { outcome -> if (outcome.ok) Prefs.recordSuccess(this) }
+    /**
+     * A detected motion gesture that may not run: recorded in Recent gestures, and said with the
+     * screen on (a call, the lock screen). A pocket and "too soon" stay silent: no vibration in a
+     * pocket, and a second buzz would make one movement feel like two.
+     */
+    private fun blocked(g: MotionHub.Gesture, choice: ActionChoice, block: Block) {
+        log { "$g blocked: $block" }
+        RecentGestures.record(this, RecentEvent(System.currentTimeMillis(), g.feature, choice, block))
+        when (block) {
+            Block.CALL, Block.LOCK_SCREEN -> runner?.feedback(
+                Outcome.BLOCKED,
+                HudMessage(
+                    choice.action.icon,
+                    getString(if (block == Block.CALL) R.string.hud_blocked_call else R.string.hud_blocked_lock),
+                    "blocked",
+                ),
+            )
+            else -> runner?.feedback(Outcome.SWALLOWED, null)
+        }
+    }
+
+    /**
+     * Runs [choice] for a gesture of [from] and records it in Recent gestures. [motion]: a motion
+     * gesture, which starts the too-soon window when its action ran.
+     */
+    private fun runGesture(
+        choice: ActionChoice,
+        anchor: PanelAnchor? = null,
+        from: Feature,
+        motion: MotionHub.Gesture? = null,
+    ) {
+        val detectedAt = SystemClock.uptimeMillis()
+        runner?.run(choice, anchor) { outcome -> afterGesture(choice, from, outcome, motion, detectedAt) }
+    }
+
+    private fun afterGesture(choice: ActionChoice, from: Feature, outcome: Outcome, motion: MotionHub.Gesture?, detectedAt: Long) {
+        if (outcome.ok) Prefs.recordSuccess(this)
+        if (outcome.ok && motion != null) tooSoon.ran(motion, detectedAt)
+        if (outcome != Outcome.NOTHING) {
+            val block = if (outcome == Outcome.NEEDS_ACCESS) Block.NEEDS_ACCESS else null
+            RecentGestures.record(this, RecentEvent(System.currentTimeMillis(), from, choice, block))
+        }
     }
 
     private fun inCall(): Boolean = audio.mode != AudioManager.MODE_NORMAL
@@ -797,10 +840,11 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
         }
         // Count a success only once the action really happened (a faded lock
         // reports its result after the fade).
+        val detectedAt = SystemClock.uptimeMillis()
         runner?.run(choice) { outcome ->
             log { "run ${choice.encode()} on $surface -> ${outcome.ok} $outcome" }
+            afterGesture(choice, Feature.DOUBLE_TAP, outcome, null, detectedAt)
             if (outcome.ok) {
-                Prefs.recordSuccess(this)
                 if (taps == 2) {
                     when (surface) {
                         Surface.HOME -> QuickChecks.mark(this, QuickChecks.Item.HOME)

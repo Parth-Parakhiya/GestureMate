@@ -53,6 +53,8 @@
     <string name="hud_previous_track">Titre précédent</string>
     <string name="hud_paused">En pause</string>
     <string name="hud_playing">Lecture</string>
+    <string name="hud_blocked_call">Pas pendant un appel</string>
+    <string name="hud_blocked_lock">Pas sur l\'écran de verrouillage</string>
     <string name="hud_app_missing">Cette app n\'est plus installée</string>
     <string name="hud_flashlight_off_soon">La lampe s\'éteindra dans %1$d min</string>
     <string name="double_tap_title">Double appui</string>

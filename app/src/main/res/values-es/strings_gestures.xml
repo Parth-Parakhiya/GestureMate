@@ -53,6 +53,8 @@
     <string name="hud_previous_track">Pista anterior</string>
     <string name="hud_paused">En pausa</string>
     <string name="hud_playing">Reproduciendo</string>
+    <string name="hud_blocked_call">No durante una llamada</string>
+    <string name="hud_blocked_lock">No en la pantalla de bloqueo</string>
     <string name="hud_app_missing">Esa app ya no está instalada</string>
     <string name="hud_flashlight_off_soon">La linterna se apagará en %1$d min</string>
     <string name="double_tap_title">Doble toque</string>

@@ -53,6 +53,8 @@
     <string name="hud_previous_track">Faixa anterior</string>
     <string name="hud_paused">Pausado</string>
     <string name="hud_playing">Tocando</string>
+    <string name="hud_blocked_call">Não durante uma chamada</string>
+    <string name="hud_blocked_lock">Não na tela de bloqueio</string>
     <string name="hud_app_missing">Esse app não está mais instalado</string>
     <string name="hud_flashlight_off_soon">A lanterna desliga em %1$d min</string>
     <string name="double_tap_title">Toque duplo</string>

@@ -53,6 +53,8 @@
     <string name="hud_previous_track">前の曲</string>
     <string name="hud_paused">一時停止</string>
     <string name="hud_playing">再生中</string>
+    <string name="hud_blocked_call">通話中は使えません</string>
+    <string name="hud_blocked_lock">ロック画面では使えません</string>
     <string name="hud_app_missing">そのアプリはインストールされていません</string>
     <string name="hud_flashlight_off_soon">ライトは %1$d 分後にオフになります</string>
     <string name="double_tap_title">ダブルタップ</string>
