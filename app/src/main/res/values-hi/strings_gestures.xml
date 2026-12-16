@@ -125,6 +125,9 @@
     <string name="g_try_hit">पहचान लिया!</string>
     <string name="g_try_strength">पिछली हलचल: ज़रूरत का %1$d%%</string>
     <string name="g_try_off">जेस्चर आज़माने के लिए Gestura चालू करें</string>
+    <string name="g_try_volume_idle">कोई वॉल्यूम बटन दो बार दबाएं</string>
+    <string name="g_try_volume_up">पहचान लिया: वॉल्यूम अप दो बार</string>
+    <string name="g_try_volume_down">पहचान लिया: वॉल्यूम डाउन दो बार</string>
     <string name="g_seconds">%1$s सेकंड</string>
     <string name="g_no_sensor">आपके फ़ोन में इस जेस्चर के लिए ज़रूरी सेंसर नहीं है।</string>
     <string name="g_no_screen_off">आपका फ़ोन स्क्रीन बंद होने पर यह जेस्चर इस्तेमाल नहीं कर सकता।</string>

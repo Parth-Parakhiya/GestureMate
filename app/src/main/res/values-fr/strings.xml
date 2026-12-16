@@ -90,7 +90,6 @@
     <string name="dialog_close">Fermer</string>
 
     <!-- Practice pad -->
-    <string name="section_practice">S\'entraîner</string>
     <string name="practice_sub">Appuyez deux fois sur la zone pour tester votre vitesse. Le téléphone ne se verrouille pas.</string>
     <string name="practice_idle">Appuyez deux fois ici</string>
     <string name="practice_waiting">Appuyez encore…</string>

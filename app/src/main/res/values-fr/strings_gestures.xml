@@ -125,6 +125,9 @@
     <string name="g_try_hit">Détecté !</string>
     <string name="g_try_strength">Dernier mouvement : %1$d%% de ce qu\'il faut</string>
     <string name="g_try_off">Activez Gestura pour essayer les gestes</string>
+    <string name="g_try_volume_idle">Appuyez deux fois sur une touche de volume</string>
+    <string name="g_try_volume_up">Reconnu : volume haut deux fois</string>
+    <string name="g_try_volume_down">Reconnu : volume bas deux fois</string>
     <string name="g_seconds">%1$s s</string>
     <string name="g_no_sensor">Votre téléphone n\'a pas le capteur nécessaire à ce geste.</string>
     <string name="g_no_screen_off">Votre téléphone ne peut pas utiliser ce geste écran éteint.</string>

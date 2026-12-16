@@ -90,7 +90,6 @@
     <string name="dialog_close">Cerrar</string>
 
     <!-- Practice pad -->
-    <string name="section_practice">Practicar</string>
     <string name="practice_sub">Toca dos veces el panel para comprobar tu velocidad. No bloquea el teléfono.</string>
     <string name="practice_idle">Toca dos veces aquí</string>
     <string name="practice_waiting">Toca otra vez…</string>

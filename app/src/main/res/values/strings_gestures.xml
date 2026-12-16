@@ -134,6 +134,9 @@
     <string name="g_try_hit">Got it!</string>
     <string name="g_try_strength">Last movement: %1$d%% of what\'s needed</string>
     <string name="g_try_off">Turn on Gestura to try gestures</string>
+    <string name="g_try_volume_idle">Press a volume key twice</string>
+    <string name="g_try_volume_up">Got it: volume up twice</string>
+    <string name="g_try_volume_down">Got it: volume down twice</string>
     <string name="g_seconds">%1$s s</string>
     <string name="g_percent" translatable="false">%1$d%%</string>
     <string name="g_dp" translatable="false">%1$d dp</string>

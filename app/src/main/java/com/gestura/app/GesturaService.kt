@@ -208,6 +208,7 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
             islandReady = { island?.volumeReady() == true },
             stepInIsland = { up -> island?.volumeStep(up) },
             refreshLevel = { if (island?.volumeReady() == true) island?.showVolume() },
+            testing = { GestureLab.testing.value == Feature.VOLUME },
         )
 
         Prefs.of(this).registerOnSharedPreferenceChangeListener(this)
@@ -243,6 +244,7 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
         scope.launch {
             GestureLab.testing.collect {
                 motion?.update(power.isInteractive)
+                updateKeyFilter() // the Volume page's Try it needs the keys even with the gesture off
                 refresh()
             }
         }

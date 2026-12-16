@@ -125,6 +125,9 @@
     <string name="g_try_hit">¡Detectado!</string>
     <string name="g_try_strength">Último movimiento: %1$d%% de lo necesario</string>
     <string name="g_try_off">Activa Gestura para probar gestos</string>
+    <string name="g_try_volume_idle">Pulsa dos veces un botón de volumen</string>
+    <string name="g_try_volume_up">Detectado: subir volumen dos veces</string>
+    <string name="g_try_volume_down">Detectado: bajar volumen dos veces</string>
     <string name="g_seconds">%1$s s</string>
     <string name="g_no_sensor">Tu teléfono no tiene el sensor que necesita este gesto.</string>
     <string name="g_no_screen_off">Tu teléfono no puede usar este gesto con la pantalla apagada.</string>

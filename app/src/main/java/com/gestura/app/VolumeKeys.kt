@@ -69,6 +69,8 @@ class VolumeKeys(
     private val stepInIsland: (up: Boolean) -> Unit,
     /** Shows the island's level again after a double press put the volume back. */
     private val refreshLevel: () -> Unit,
+    /** The Volume page's Try it card is open: report double presses to it instead of running them. */
+    private val testing: () -> Boolean = { false },
 ) {
     private val audio = context.getSystemService(AudioManager::class.java)
     private val handler = Handler(Looper.getMainLooper())
@@ -105,7 +107,11 @@ class VolumeKeys(
                 runCatching { audio.setStreamVolume(stream, level, 0) }
             }
             if (firstInIsland) refreshLevel()
-            onDouble(slotFor(key))
+            if (testing()) {
+                GestureLab.report(Feature.VOLUME, hit = true, strength = 1f, up = key == KeyEvent.KEYCODE_VOLUME_UP)
+            } else {
+                onDouble(slotFor(key))
+            }
         } else if (stillDown) {
             // The second press is being held: it's volume after all, ramping like a held key.
             startStepping(key, RAMP_EVERY_MS)
@@ -113,12 +119,12 @@ class VolumeKeys(
     }
 
     /** Should key events be filtered at all? (Asked when settings change.) */
-    fun wanted(): Boolean = !Prefs.paused(context) && (
+    fun wanted(): Boolean = testing() || !Prefs.paused(context) && (
         doubleSet(KeyEvent.KEYCODE_VOLUME_UP) || doubleSet(KeyEvent.KEYCODE_VOLUME_DOWN) ||
             (GesturePrefs.on(context, GesturePrefs.ISLAND_ON) && GesturePrefs.on(context, GesturePrefs.ISLAND_VOLUME))
-        ) // paused: the volume keys are Android's again
+        ) // paused: the volume keys are Android's again (but Try it still works, like the motion gestures)
 
-    private fun doubleSet(key: Int) =
+    private fun doubleSet(key: Int) = testing() ||
         GesturePrefs.on(context, GesturePrefs.VOLUME_ON) && !GesturePrefs.action(context, slotFor(key)).isNone
 
     private fun levels(): Map<Int, Int> = STREAMS.mapNotNull { s -> runCatching { s to audio.getStreamVolume(s) }.getOrNull() }.toMap()

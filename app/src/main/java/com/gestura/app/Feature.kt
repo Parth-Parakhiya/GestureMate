@@ -32,7 +32,7 @@ enum class Feature(
     BRIGHTNESS(GesturePrefs.BRIGHTNESS_ON, Section.TAPS_TOUCH, R.string.brightness_title, R.string.brightness_desc, R.string.brightness_how),
     ISLAND(GesturePrefs.ISLAND_ON, null, R.string.island_title, R.string.island_desc, R.string.island_how),
     PANEL("", Section.TAPS_TOUCH, R.string.panel_title, R.string.panel_desc, R.string.panel_how),
-    VOLUME(GesturePrefs.VOLUME_ON, Section.BUTTONS, R.string.volume_title, R.string.volume_desc, R.string.volume_how),
+    VOLUME(GesturePrefs.VOLUME_ON, Section.BUTTONS, R.string.volume_title, R.string.volume_desc, R.string.volume_how, testable = true),
     WAVE(GesturePrefs.WAVE_ON, Section.MOTION, R.string.wave_title, R.string.wave_desc, R.string.wave_how, testable = true),
     POCKET(GesturePrefs.POCKET_GUARD, Section.PROTECTION, R.string.pocket_title, R.string.pocket_desc, R.string.pocket_desc);
 
@@ -62,8 +62,11 @@ fun homeGroups(): List<Pair<Feature.Section, List<Feature>>> =
  */
 object GestureLab {
 
-    /** A detection, or a near miss with how strong the movement was (1.0 = just enough). */
-    data class Event(val feature: Feature, val hit: Boolean, val strength: Float, val at: Long)
+    /**
+     * A detection, or a near miss with how strong the movement was (1.0 = just enough).
+     * [up]: for the volume keys, which key was pressed twice (null for everything else).
+     */
+    data class Event(val feature: Feature, val hit: Boolean, val strength: Float, val at: Long, val up: Boolean? = null)
 
     private val _testing = MutableStateFlow<Feature?>(null)
     val testing: StateFlow<Feature?> = _testing.asStateFlow()
@@ -79,7 +82,7 @@ object GestureLab {
         if (_testing.value == feature) _testing.value = null
     }
 
-    fun report(feature: Feature, hit: Boolean, strength: Float) {
-        _events.tryEmit(Event(feature, hit, strength, System.currentTimeMillis()))
+    fun report(feature: Feature, hit: Boolean, strength: Float, up: Boolean? = null) {
+        _events.tryEmit(Event(feature, hit, strength, System.currentTimeMillis(), up))
     }
 }

@@ -458,10 +458,17 @@ private fun TryItCard(feature: Feature, serviceOn: Boolean) {
     }
     var hitAt by remember { mutableLongStateOf(0L) }
     var strength by remember { mutableFloatStateOf(-1f) }
+    // The volume keys: which one was pressed twice.
+    var hitUp by remember { mutableStateOf<Boolean?>(null) }
     LaunchedEffect(feature) {
         GestureLab.events.collect { e ->
             if (e.feature != feature) return@collect
-            if (e.hit) hitAt = e.at else strength = e.strength
+            if (e.hit) {
+                hitAt = e.at
+                hitUp = e.up
+            } else {
+                strength = e.strength
+            }
         }
     }
     LaunchedEffect(hitAt) {
@@ -504,7 +511,10 @@ private fun TryItCard(feature: Feature, serviceOn: Boolean) {
                 stringResource(
                     when {
                         !serviceOn -> R.string.g_try_off
+                        hit && hitUp == true -> R.string.g_try_volume_up
+                        hit && hitUp == false -> R.string.g_try_volume_down
                         hit -> R.string.g_try_hit
+                        feature == Feature.VOLUME -> R.string.g_try_volume_idle
                         else -> R.string.g_try_idle
                     },
                 ),

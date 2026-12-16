@@ -1193,6 +1193,50 @@ fontscale_back
 result "settings pages show no clipped text at font scale 2.0" $r "$C"
 home
 
+# ---- Try it --------------------------------------------------------------------------------
+# Scrolls the open page until text $1 shows; prints its centre.
+find_text() {
+  local b x1 y1 x2 y2
+  for _ in 1 2 3 4 5 6; do
+    b=$(ui | tr '>' '\n' | grep -F "text=\"$1" | grep -oE 'bounds="\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]"' | head -1 | grep -oE '[0-9]+' | tr '\n' ' ')
+    if [ -n "$b" ]; then read -r x1 y1 x2 y2 <<<"$b"; echo "$(((x1 + x2) / 2)) $(((y1 + y2) / 2))"; return 0; fi
+    A shell input swipe $CX $((H * 75 / 100)) $CX $((H * 40 / 100)) 300; sleep 1
+  done
+  return 1
+}
+# The volume page's card reports a double press and runs nothing (the flashlight stays off).
+if rooted; then
+  on volume_on; torch_off; T="page missing: $PAGE"
+  if gestura_page "Use Press a volume key twice" VOLUME && find_text "Try it" >/dev/null; then
+    presses 115 2; sleep 0.3
+    ui_has "Got it: volume up twice" && G=yes || G=no
+    torch_on && TO=on || TO=off
+    T="card says $G, flashlight $TO"
+  fi
+  [[ "$T" == "card says yes, flashlight off" ]] && r=ok || r=no
+  result "the volume Try it card shows a double press instead of running it" $r "$T"
+  torch_off; pref volume_on; home
+fi
+# The double-tap pad: back to back counts; half as long again past the limit says Too slow. "input
+# tap" takes a while to start, so the back-to-back gap measures that, and the slow pair waits the
+# rest of the way to about 1.25x the limit.
+pref double_tap_ms --ei value 600
+T="page or pad missing: $PAGE"; HIT=""; SLOW=""
+if gestura_page "Use Double-tap" DOUBLE_TAP && XY=$(find_text "Double-tap here"); then
+  read -r PX PY <<<"$XY"
+  A shell "input tap $PX $PY; input tap $PX $PY"; sleep 0.2
+  HIT=$(ui | tr '>' '\n' | grep -oE 'text="That would count[^"]*' | head -1)
+  G0=$(echo "$HIT" | grep -oE '[0-9]+ ms' | grep -oE '[0-9]+'); G0=${G0:-200}
+  sleep 2.5   # back to "Double-tap here"
+  S=$(( 750 - G0 )); [ $S -lt 0 ] && S=0
+  A shell "input tap $PX $PY; sleep $(printf '0.%03d' $S); input tap $PX $PY"; sleep 0.2
+  SLOW=$(ui | tr '>' '\n' | grep -oE 'text="Too slow[^"]*' | head -1)
+  T="back to back: ${HIT:-no hit} | slow: ${SLOW:-no Too slow}"
+fi
+[[ -n "$HIT" && -n "$SLOW" ]] && r=ok || r=no
+result "the double-tap pad says Too slow just past the limit" $r "$T"
+pref double_tap_ms; home
+
 # ---- Pause ---------------------------------------------------------------------------------
 # The Quick Settings tile pauses every gesture: a double-tap on Home does nothing until it's
 # tapped again. Then pause survives the service restarting, with the handles and bubble hidden.

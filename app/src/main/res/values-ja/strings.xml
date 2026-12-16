@@ -85,7 +85,6 @@
     <string name="dialog_close">閉じる</string>
 
     <!-- Practice pad -->
-    <string name="section_practice">練習</string>
     <string name="practice_sub">パッドをダブルタップして速さを確認できます。スマートフォンはロックされません。</string>
     <string name="practice_idle">ここをダブルタップ</string>
     <string name="practice_waiting">もう一度タップ…</string>

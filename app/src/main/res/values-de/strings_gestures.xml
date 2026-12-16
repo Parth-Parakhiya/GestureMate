@@ -125,6 +125,9 @@
     <string name="g_try_hit">Erkannt!</string>
     <string name="g_try_strength">Letzte Bewegung: %1$d%% des Nötigen</string>
     <string name="g_try_off">Schalte Gestura ein, um Gesten auszuprobieren</string>
+    <string name="g_try_volume_idle">Drücke zweimal eine Lautstärketaste</string>
+    <string name="g_try_volume_up">Erkannt: zweimal lauter</string>
+    <string name="g_try_volume_down">Erkannt: zweimal leiser</string>
     <string name="g_seconds">%1$s s</string>
     <string name="g_no_sensor">Dein Smartphone hat den Sensor nicht, den diese Geste braucht.</string>
     <string name="g_no_screen_off">Dein Smartphone kann diese Geste bei ausgeschaltetem Display nicht nutzen.</string>

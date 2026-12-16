@@ -90,7 +90,6 @@
     <string name="dialog_close">Fechar</string>
 
     <!-- Practice pad -->
-    <string name="section_practice">Praticar</string>
     <string name="practice_sub">Toque duas vezes no painel para testar sua velocidade. Isso não bloqueia o smartphone.</string>
     <string name="practice_idle">Toque duas vezes aqui</string>
     <string name="practice_waiting">Toque de novo…</string>

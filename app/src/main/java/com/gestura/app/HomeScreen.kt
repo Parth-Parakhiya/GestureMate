@@ -416,7 +416,7 @@ internal fun DoubleTapOptions(onOpenExclusions: () -> Unit) {
         }
     }
 
-    Section(stringResource(R.string.section_practice)) {
+    Section(stringResource(R.string.g_try)) {
         Text(
             text = stringResource(R.string.practice_sub),
             style = MaterialTheme.typography.bodyMedium,
@@ -810,6 +810,20 @@ private sealed interface PadState {
     data class TooSlow(val gapMs: Long) : PadState
 }
 
+/** What a tap on the practice pad means, from the gap since the one before it. */
+enum class PadVerdict { FIRST, HIT, TOO_SLOW }
+
+/**
+ * The real detector's rule: within [timeoutMs] counts. Up to half as long again is "Too slow",
+ * close enough to be a try at a double-tap; slower than that starts over. [gapMs] null: the first tap.
+ */
+fun judgeGap(gapMs: Long?, timeoutMs: Int): PadVerdict = when {
+    gapMs == null -> PadVerdict.FIRST
+    gapMs <= timeoutMs -> PadVerdict.HIT
+    gapMs <= timeoutMs * 3L / 2 -> PadVerdict.TOO_SLOW
+    else -> PadVerdict.FIRST
+}
+
 /** Uses the same timing rule as the real detector so users can tune the speed. */
 @Composable
 internal fun PracticePad(timeoutMs: Int) {
@@ -852,17 +866,17 @@ internal fun PracticePad(timeoutMs: Int) {
                 awaitEachGesture {
                     val down = awaitFirstDown()
                     val now = down.uptimeMillis
-                    val gap = now - lastDownAt
-                    state = when {
-                        lastDownAt != 0L && gap <= timeoutMs -> {
+                    val gap = if (lastDownAt != 0L) now - lastDownAt else null
+                    state = when (judgeGap(gap, timeoutMs)) {
+                        PadVerdict.HIT -> {
                             lastDownAt = 0L
-                            PadState.Hit(gap)
+                            PadState.Hit(gap!!)
                         }
-                        lastDownAt != 0L && gap <= timeoutMs + 500 -> {
+                        PadVerdict.TOO_SLOW -> {
                             lastDownAt = now
-                            PadState.TooSlow(gap)
+                            PadState.TooSlow(gap!!)
                         }
-                        else -> {
+                        PadVerdict.FIRST -> {
                             lastDownAt = now
                             PadState.Waiting
                         }

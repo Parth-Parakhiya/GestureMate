@@ -90,7 +90,6 @@
     <string name="dialog_close">Close</string>
 
     <!-- Practice pad -->
-    <string name="section_practice">Practise</string>
     <string name="practice_sub">Double-tap the pad to check your speed. It doesn\'t lock your phone.</string>
     <string name="practice_idle">Double-tap here</string>
     <string name="practice_waiting">Tap again…</string>
