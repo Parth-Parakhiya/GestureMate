@@ -273,7 +273,7 @@ private fun FeatureIcon(feature: Feature, lit: Boolean) {
 }
 
 @Composable
-private fun BackButton(onBack: () -> Unit) {
+internal fun BackButton(onBack: () -> Unit) {
     IconButton(onClick = onBack) {
         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
     }
@@ -424,7 +424,7 @@ private fun Requirements(feature: Feature, status: AppStatus) {
 
     // Special access: the page's own needs plus any chosen action's.
     val flipMode = rememberPref(GesturePrefs.FLIP_MODE) { GesturePrefs.flipMode(it) }
-    val chosen = slotsOf(feature).map { prefAction(it) }
+    val chosen = GesturePrefs.slotsOf(feature).map { prefAction(it) }
     val needsDnd = (feature == Feature.FLIP && flipMode != FlipMode.VIBRATE) ||
         chosen.any { it.action.needs == TapAction.Needs.DND_ACCESS }
     val needsWrite = feature == Feature.BRIGHTNESS || chosen.any { it.action.needs == TapAction.Needs.WRITE_SETTINGS }
@@ -446,17 +446,6 @@ private fun AccessCard(title: Int, body: Int, needs: TapAction.Needs) {
     }
 }
 
-private fun slotsOf(feature: Feature): List<Slot> = when (feature) {
-    Feature.CHOP -> listOf(GesturePrefs.CHOP)
-    Feature.TWIST -> listOf(GesturePrefs.TWIST)
-    Feature.BACK_TAP -> listOf(GesturePrefs.BACK_TAP_DOUBLE, GesturePrefs.BACK_TAP_TRIPLE)
-    Feature.SHAKE -> listOf(GesturePrefs.SHAKE)
-    Feature.WAVE -> listOf(GesturePrefs.WAVE, GesturePrefs.WAVE_TWICE, GesturePrefs.COVER_HOLD)
-    Feature.VOLUME -> listOf(GesturePrefs.VOLUME_UP_DOUBLE, GesturePrefs.VOLUME_DOWN_DOUBLE)
-    Feature.BUBBLE -> listOf(GesturePrefs.BUBBLE_TAP, GesturePrefs.BUBBLE_DOUBLE, GesturePrefs.BUBBLE_LONG)
-    Feature.EDGE -> Side.entries.flatMap { side -> EdgeMove.entries.map { GesturePrefs.edge(side, it) } }
-    else -> emptyList()
-}
 
 // ---- live tester ------------------------------------------------------------------------
 

@@ -14,6 +14,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -35,6 +36,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.gestura.app.island.IslandAlert
 import com.gestura.app.island.IslandContent
@@ -51,7 +53,7 @@ class Hud(
     private val router: () -> ((IslandAlert) -> Boolean)? = { null },
 ) {
 
-    private data class Message(val icon: ImageVector, val text: String, val progress: Float?)
+    private data class Message(val icon: ImageVector, val text: String, val progress: Float?, val onTap: (() -> Unit)?)
 
     private val windowManager = service.getSystemService(WindowManager::class.java)
     private val handler = Handler(Looper.getMainLooper())
@@ -77,19 +79,43 @@ class Hud(
         fitInsetsTypes = 0
     }
 
-    /** [key]: a newer message with the same key replaces the older one in the island. */
-    fun show(icon: ImageVector, text: String, progress: Float? = null, durationMs: Long = 1600, key: String = "hud") {
+    /**
+     * [key]: a newer message with the same key replaces the older one in the island.
+     * [onTap]: the pill takes a tap while it shows ("Needs access" opens the Status page). The
+     * island's passing alert can't be tapped, so there it is just a message.
+     */
+    fun show(
+        icon: ImageVector,
+        text: String,
+        progress: Float? = null,
+        durationMs: Long = 1600,
+        key: String = "hud",
+        onTap: (() -> Unit)? = null,
+    ) {
         // Island alerts last at least 2 s, like its own system alerts.
         // The key only: a message can quote what the user set up, and logs never carry text.
         if (BuildConfig.DEBUG) android.util.Log.d("Gestura", "hud show $key")
         val alert = IslandAlert(key, IslandContent(icon, text, progress = progress), maxOf(durationMs, 2000))
         if (routeHud(router(), alert)) return
-        message = Message(icon, text, progress)
+        message = Message(icon, text, progress, onTap)
         if (view == null && !attach()) return
+        setTouchable(onTap != null)
         visible.targetState = true
         handler.removeCallbacksAndMessages(null)
         handler.postDelayed({ visible.targetState = false }, durationMs)
         handler.postDelayed({ detach() }, durationMs + 600)
+    }
+
+    /** Touchable only while a message with a tap shows: otherwise touches pass through to the app. */
+    private fun setTouchable(touchable: Boolean) {
+        val flags = if (touchable) {
+            params.flags and WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE.inv()
+        } else {
+            params.flags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+        }
+        if (flags == params.flags) return
+        params.flags = flags
+        view?.let { v -> runCatching { windowManager.updateViewLayout(v, params) } }
     }
 
     private fun attach(): Boolean {
@@ -125,11 +151,20 @@ class Hud(
                 enter = fadeIn() + scaleIn(initialScale = 0.9f) + slideInVertically { -it / 3 },
                 exit = fadeOut() + slideOutVertically { -it / 3 },
             ) {
+                val tap = m.onTap
                 Surface(
                     shape = CircleShape,
                     color = MaterialTheme.colorScheme.surfaceContainerHigh,
                     contentColor = MaterialTheme.colorScheme.onSurface,
                     shadowElevation = 6.dp,
+                    modifier = if (tap != null) {
+                        Modifier.clickable(role = Role.Button) {
+                            hide()
+                            tap()
+                        }
+                    } else {
+                        Modifier
+                    },
                 ) {
                     Row(
                         Modifier.padding(start = 16.dp, end = 20.dp, top = 10.dp, bottom = 10.dp),
@@ -165,6 +200,7 @@ class Hud(
     }
 
     private fun detach() {
+        params.flags = params.flags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
         val v = view ?: return
         runCatching { windowManager.removeViewImmediate(v) }
         owner?.destroy()

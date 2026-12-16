@@ -11,6 +11,8 @@ sealed interface Page {
     data class IslandAlerts(val group: AlertGroup) : Page
     /** The accessibility disclosure, before Android's switch (Home's "turn on"). */
     data object Disclosure : Page
+    /** What Gestura needs and whether it has it, recent gestures, and pause (Home's status card). */
+    data object Status : Page
 }
 
 fun Page.encode(): String = when (this) {
@@ -19,6 +21,7 @@ fun Page.encode(): String = when (this) {
     Page.Exclusions -> "Exclusions"
     is Page.IslandAlerts -> "Alerts:${group.name}"
     Page.Disclosure -> "Disclosure"
+    Page.Status -> "Status"
 }
 
 /** The page a token names, or null for anything unknown (an older or newer build's token). */
@@ -30,6 +33,7 @@ fun decodePage(s: String): Page? {
         "Gesture" -> Feature.entries.firstOrNull { it.name == arg }?.let { Page.Gesture(it) }
         "Exclusions" -> Page.Exclusions
         "Disclosure" -> Page.Disclosure
+        "Status" -> Page.Status
         "Alerts" -> AlertGroup.entries.firstOrNull { it.name == arg }?.let { Page.IslandAlerts(it) }
         else -> null
     }

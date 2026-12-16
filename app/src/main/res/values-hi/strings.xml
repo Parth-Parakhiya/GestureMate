@@ -7,8 +7,8 @@
         <item quantity="one">चालू: %1$s और %2$d और</item>
         <item quantity="other">चालू: %1$s और %2$d और</item>
     </plurals>
-    <string name="status_paused_title">रोका गया</string>
-    <string name="status_paused_body">सभी जेस्चर बंद हैं। चालू करने के लिए नीचे कोई एक खोलें।</string>
+    <string name="status_all_off_title">सभी जेस्चर बंद हैं</string>
+    <string name="status_all_off_body">सभी जेस्चर बंद हैं। चालू करने के लिए नीचे कोई एक खोलें।</string>
     <string name="status_off_title">Gestura बंद है</string>
     <string name="status_off_body">स्क्रीन लॉक करने के लिए, Android को Gestura की सुलभता सेवा चालू करने की ज़रूरत है.</string>
     <string name="status_stopped_title">Gestura रुक गया</string>
@@ -173,4 +173,40 @@
     <string name="feedback_email_body">क्या हुआ और आपको क्या उम्मीद थी?</string>
     <string name="feedback_no_email">कोई ईमेल ऐप्लिकेशन नहीं मिला. %1$s पर लिखें</string>
     <string name="onboarding_step">चरण %1$d / %2$d</string>
+
+    <!-- Status page (Stage 7) -->
+    <string name="status_title">स्थिति</string>
+    <string name="status_all_good">सब कुछ ठीक काम कर रहा है</string>
+    <string name="status_fix">ठीक करें</string>
+    <string name="section_checks">जांच</string>
+    <string name="section_recent">हाल के जेस्चर</string>
+    <string name="recent_empty">अभी कुछ नहीं</string>
+    <string name="recent_clear">मिटाएं</string>
+    <string name="recent_blocked_pocket">रोका गया: जेब में</string>
+    <string name="recent_blocked_too_soon">रोका गया: बहुत जल्दी</string>
+    <string name="recent_blocked_call">रोका गया: कॉल के दौरान</string>
+    <string name="recent_blocked_lock">रोका गया: लॉक स्क्रीन</string>
+    <string name="recent_needs_access">अनुमति चाहिए</string>
+    <string name="check_accessibility">सुलभता सेवा</string>
+    <string name="check_accessibility_problem">Gestura बंद है, इसलिए कोई जेस्चर काम नहीं करता</string>
+    <string name="check_notifications">सूचनाएं</string>
+    <string name="check_notifications_problem">बंद: Gestura रुकने पर आपको चेतावनी नहीं दे सकता</string>
+    <string name="check_listener">सूचना ऐक्सेस</string>
+    <string name="check_listener_problem">आइलैंड की लाइव गतिविधियों और अलर्ट के लिए ज़रूरी</string>
+    <string name="check_dnd">परेशान न करें ऐक्सेस</string>
+    <string name="check_dnd_problem">परेशान न करें, साइलेंट या वाइब्रेट पर सेट जेस्चर के लिए ज़रूरी</string>
+    <string name="check_write">सिस्टम सेटिंग बदलें</string>
+    <string name="check_write_problem">ऑटो-रोटेट, ऑटो-ब्राइटनेस या ब्राइटनेस स्लाइड के लिए ज़रूरी</string>
+    <string name="check_battery">बैटरी</string>
+    <string name="check_battery_problem">Android बैकग्राउंड में Gestura को सीमित करता है, इसलिए यह रुक सकता है</string>
+    <string name="status_attention_body">क्या है और ठीक करने के लिए टैप करें</string>
+    <string name="status_attention_button">देखें</string>
+    <string name="status_open_label">स्थिति खोलें</string>
+    <plurals name="status_attention_title">
+        <item quantity="one">%d चीज़ पर ध्यान देना है</item>
+        <item quantity="other">%d चीज़ों पर ध्यान देना है</item>
+    </plurals>
+    <string name="status_pause_title">रोका गया</string>
+    <string name="status_pause_body">जेस्चर रोके गए हैं. आइलैंड अब भी काम करता है.</string>
+    <string name="status_resume">फिर शुरू करें</string>
 </resources>

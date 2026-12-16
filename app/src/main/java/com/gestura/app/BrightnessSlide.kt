@@ -23,7 +23,10 @@ class BrightnessSlide(private val context: Context, private val hud: () -> Hud?)
         active = false
         val resolver = context.contentResolver
         if (!Settings.System.canWrite(context)) {
-            hud()?.show(Icons.Rounded.BrightnessMedium, context.getString(R.string.hud_needs_access))
+            hud()?.show(
+                Icons.Rounded.BrightnessMedium, context.getString(R.string.hud_needs_access),
+                onTap = { (context as? GesturaService)?.openStatus() },
+            )
             return false
         }
         val auto = Settings.System.getInt(

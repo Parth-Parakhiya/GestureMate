@@ -188,6 +188,20 @@ object GesturePrefs {
         },
     )
 
+    /** The action slots of [feature]'s gesture (none for features that run no action). */
+    internal fun slotsOf(feature: Feature): List<Slot> = when (feature) {
+        Feature.DOUBLE_TAP -> listOf(Prefs.DOUBLE_TAP, Prefs.TRIPLE_TAP)
+        Feature.CHOP -> listOf(GesturePrefs.CHOP)
+        Feature.TWIST -> listOf(GesturePrefs.TWIST)
+        Feature.BACK_TAP -> listOf(GesturePrefs.BACK_TAP_DOUBLE, GesturePrefs.BACK_TAP_TRIPLE)
+        Feature.SHAKE -> listOf(GesturePrefs.SHAKE)
+        Feature.WAVE -> listOf(GesturePrefs.WAVE, GesturePrefs.WAVE_TWICE, GesturePrefs.COVER_HOLD)
+        Feature.VOLUME -> listOf(GesturePrefs.VOLUME_UP_DOUBLE, GesturePrefs.VOLUME_DOWN_DOUBLE)
+        Feature.BUBBLE -> listOf(GesturePrefs.BUBBLE_TAP, GesturePrefs.BUBBLE_DOUBLE, GesturePrefs.BUBBLE_LONG)
+        Feature.EDGE -> Side.entries.flatMap { side -> EdgeMove.entries.map { GesturePrefs.edge(side, it) } }
+        else -> emptyList()
+    }
+
     /** Every key in this file, so a settings change can be routed to the service. */
     fun isGestureKey(key: String?): Boolean = key != null && (
         key.startsWith("chop_") || key.startsWith("twist_") || key.startsWith("back_tap_") ||

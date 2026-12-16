@@ -9,8 +9,8 @@
         <item quantity="one">On: %1$s and %2$d more</item>
         <item quantity="other">On: %1$s and %2$d more</item>
     </plurals>
-    <string name="status_paused_title">Paused</string>
-    <string name="status_paused_body">Every gesture is turned off. Open one below to turn it on.</string>
+    <string name="status_all_off_title">All gestures are off</string>
+    <string name="status_all_off_body">Every gesture is turned off. Open one below to turn it on.</string>
     <string name="status_off_title">Gestura is off</string>
     <string name="status_off_body">Android needs you to turn on Gestura\'s accessibility service before it can lock your screen.</string>
     <string name="status_stopped_title">Gestura stopped</string>
@@ -175,4 +175,40 @@
     <string name="feedback_email_body">What happened, and what did you expect?</string>
     <string name="feedback_no_email">No email app found. Write to %1$s</string>
     <string name="onboarding_step">Step %1$d of %2$d</string>
+
+    <!-- Status page (Stage 7) -->
+    <string name="status_title">Status</string>
+    <string name="status_all_good">Everything is working</string>
+    <string name="status_fix">Fix</string>
+    <string name="section_checks">Checks</string>
+    <string name="section_recent">Recent gestures</string>
+    <string name="recent_empty">Nothing yet</string>
+    <string name="recent_clear">Clear</string>
+    <string name="recent_blocked_pocket">Blocked: in a pocket</string>
+    <string name="recent_blocked_too_soon">Blocked: too soon</string>
+    <string name="recent_blocked_call">Blocked: in a call</string>
+    <string name="recent_blocked_lock">Blocked: lock screen</string>
+    <string name="recent_needs_access">Needs access</string>
+    <string name="check_accessibility">Accessibility service</string>
+    <string name="check_accessibility_problem">Gestura is off, so no gesture works</string>
+    <string name="check_notifications">Notifications</string>
+    <string name="check_notifications_problem">Off: Gestura can\'t warn you when it stops</string>
+    <string name="check_listener">Notification access</string>
+    <string name="check_listener_problem">Needed by the island\'s live activities and alerts</string>
+    <string name="check_dnd">Do Not Disturb access</string>
+    <string name="check_dnd_problem">Needed by a gesture set to Do Not Disturb, Silent or Vibrate</string>
+    <string name="check_write">Modify system settings</string>
+    <string name="check_write_problem">Needed by auto-rotate, auto-brightness or the brightness slide</string>
+    <string name="check_battery">Battery</string>
+    <string name="check_battery_problem">Android restricts Gestura in the background, so it may stop</string>
+    <string name="status_attention_body">Tap to see what and fix it</string>
+    <string name="status_attention_button">Review</string>
+    <string name="status_open_label">Open status</string>
+    <plurals name="status_attention_title">
+        <item quantity="one">%d thing needs attention</item>
+        <item quantity="other">%d things need attention</item>
+    </plurals>
+    <string name="status_pause_title">Paused</string>
+    <string name="status_pause_body">Gestures are paused. The island still works.</string>
+    <string name="status_resume">Resume</string>
 </resources>

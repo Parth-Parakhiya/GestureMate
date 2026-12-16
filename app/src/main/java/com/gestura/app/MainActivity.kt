@@ -1,6 +1,7 @@
 package com.gestura.app
 
 import android.Manifest
+import android.app.NotificationManager
 import android.app.StatusBarManager
 import android.content.ComponentName
 import android.content.Intent
@@ -36,6 +37,7 @@ private const val SUPPORT_EMAIL = "parthparakhiya.dev@gmail.com"
 private const val KEY_STACK = "stack"
 private const val KEY_ONBOARDING = "onboarding"
 private const val EXTRA_FEATURE = "com.gestura.app.FEATURE"
+private const val EXTRA_STATUS = "com.gestura.app.STATUS"
 
 /** Everything the screen needs to know about the outside world, refreshed on resume. */
 data class AppStatus(
@@ -56,6 +58,12 @@ data class AppStatus(
     val bluetooth: Boolean = false,
     /** Android's Advanced Protection is on: it keeps non-tool accessibility services off. */
     val advancedProtection: Boolean = false,
+    /** Android may show Gestura's notifications (the "Gestura is off" warning needs them). */
+    val notifications: Boolean = true,
+    /** Android restricts Gestura in the background (the app's Battery setting). */
+    val backgroundRestricted: Boolean = false,
+    /** Gestures are paused from the tile or the Status page. */
+    val paused: Boolean = false,
 )
 
 class MainActivity : ComponentActivity() {
@@ -133,6 +141,8 @@ class MainActivity : ComponentActivity() {
                                 onReportByEmail = { reportByEmail() },
                                 onReportOnGitHub = { reportOnGitHub() },
                                 onSearch = { path, row -> openFromSearch(path, row) },
+                                onOpenStatus = { open(Page.Status) },
+                                onResume = { },
                             )
                             Page.Exclusions -> ExclusionsScreen(onBack = { back() })
                             is Page.Gesture -> GestureScreen(
@@ -143,6 +153,16 @@ class MainActivity : ComponentActivity() {
                                 onBack = { back() },
                             )
                             is Page.IslandAlerts -> AlertGroupPage(page.group, status, onBack = { back() })
+                            Page.Status -> StatusPage(
+                                status = status,
+                                onBack = { back() },
+                                onTurnOn = {
+                                    if (Prefs.disclosureAgreed(this@MainActivity)) openAccessibility() else open(Page.Disclosure)
+                                },
+                                onOpenSettings = openAccessibility,
+                                onOpenSecurity = { openSecuritySettings(this@MainActivity) },
+                                onRecheck = { refreshStatus() },
+                            )
                             Page.Disclosure -> DisclosurePage(
                                 onAgree = { Prefs.agreeToDisclosure(this@MainActivity); back(); openAccessibility() },
                                 onDecline = { back() },
@@ -231,6 +251,11 @@ class MainActivity : ComponentActivity() {
 
     /** Opened from the shortcuts panel's Edit button (or similar): go straight to that page. */
     private fun openFeatureFrom(intent: Intent?) {
+        if (intent?.getBooleanExtra(EXTRA_STATUS, false) == true && Prefs.onboarded(this)) {
+            highlight = null
+            stack = BackStack(listOf(Page.Home, Page.Status))
+            return
+        }
         val name = intent?.getStringExtra(EXTRA_FEATURE) ?: return
         Feature.entries.firstOrNull { it.name == name }?.let { openFeature(it, "intent") }
     }
@@ -322,6 +347,8 @@ class MainActivity : ComponentActivity() {
             islandListener = com.gestura.app.island.IslandListener.granted(this),
             bluetooth = com.gestura.app.island.SystemEvents.bluetoothGranted(this),
             advancedProtection = AccessibilityStatus.advancedProtectionOn(this),
+            notifications = getSystemService(NotificationManager::class.java).areNotificationsEnabled(),
+            backgroundRestricted = StatusChecks.backgroundRestricted(this),
         )
     }
 
@@ -338,6 +365,12 @@ class MainActivity : ComponentActivity() {
         fun intentFor(context: android.content.Context, feature: Feature): Intent =
             Intent(context, MainActivity::class.java)
                 .putExtra(EXTRA_FEATURE, feature.name)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+
+        /** Opens Gestura on the Status page ("Needs access" tapped). */
+        fun intentForStatus(context: android.content.Context): Intent =
+            Intent(context, MainActivity::class.java)
+                .putExtra(EXTRA_STATUS, true)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
     }
 

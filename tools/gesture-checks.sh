@@ -1172,6 +1172,24 @@ fontscale_back
 result "settings pages show no clipped text at font scale 2.0" $r "$C"
 home
 
+# ---- Status page ------------------------------------------------------------------------
+# A gesture set to Do Not Disturb without the access: Home says something needs attention, the
+# Status page lists the row, and its Fix opens Android's access screen.
+A shell cmd notification disallow_dnd com.gestura.app; sleep 1
+on chop_on; pref chop_action --es value DO_NOT_DISTURB
+awake; A shell am start --activity-clear-task -n com.gestura.app/.MainActivity >/dev/null; sleep 3
+ui | grep -qE 'text="[0-9]+ things? needs? attention"' && r=ok || r=no
+result "Home's card says something needs attention" $r "$(ui | tr '>' '\n' | grep -oE 'text="[^"]+"' | head -4 | tr '\n' ' ')"
+# The same way in as a tapped "Needs access" message.
+A shell am start -n com.gestura.app/.MainActivity --ez com.gestura.app.STATUS true >/dev/null; sleep 3
+if ui_has "Do Not Disturb access" && ui_tap "Fix"; then
+  T=$(top_activity); [[ "$T" == com.android.settings* ]] && r=ok || r=no
+else
+  T="row or Fix missing: $(ui | tr '>' '\n' | grep -oE 'text="[^"]+"' | head -6 | tr '\n' ' ')"; r=no
+fi
+result "the Status page lists a missing permission and Fix opens it" $r "$T"
+A shell cmd notification allow_dnd com.gestura.app; pref chop_action; pref chop_on; home
+
 # Put back what these checks changed, so later runs start from defaults.
 for k in status_bar_in_apps pocket_guard edge_on edge_left_on edge_right_on edge_right_position edge_right_length_dp   bubble_on brightness_slide_on volume_on flip_on put_away_on wave_on motion_lock_screen island_on island_peek_all island_reply island_volume panel_style panel_items panel_strip_columns triple_action; do pref $k; done
 dnd_off

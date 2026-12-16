@@ -81,7 +81,11 @@ class ActionRunner(
     fun feedback(outcome: Outcome, message: HudMessage?, silentDone: Boolean = false) {
         val r = respond(outcome, Prefs.feedback(service), power.isInteractive, panelToggle = quiet, silentDone = silentDone)
         service.haptic(r.haptic)
-        if (r.showMessage && message != null) hud()?.show(message.icon, message.text, key = message.key)
+        if (r.showMessage && message != null) {
+            // "Needs access" offers the fix: tapping the pill opens the Status page.
+            val onTap = if (outcome == Outcome.NEEDS_ACCESS) service::openStatus else null
+            hud()?.show(message.icon, message.text, key = message.key, onTap = onTap)
+        }
     }
 
     private fun msg(action: TapAction, text: Int, key: String = "hud", vararg args: Any) =

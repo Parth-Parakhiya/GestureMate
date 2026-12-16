@@ -7,8 +7,8 @@
         <item quantity="one">Activé : %1$s et %2$d autre</item>
         <item quantity="other">Activé : %1$s et %2$d autres</item>
     </plurals>
-    <string name="status_paused_title">En pause</string>
-    <string name="status_paused_body">Tous les gestes sont désactivés. Ouvrez-en un ci-dessous pour l\'activer.</string>
+    <string name="status_all_off_title">Tous les gestes sont désactivés</string>
+    <string name="status_all_off_body">Tous les gestes sont désactivés. Ouvrez-en un ci-dessous pour l\'activer.</string>
     <string name="status_off_title">Gestura est désactivé</string>
     <string name="status_off_body">Pour que Gestura puisse verrouiller l\'écran, Android vous demande d\'activer son service d\'accessibilité.</string>
     <string name="status_stopped_title">Gestura s\'est arrêté</string>
@@ -175,4 +175,40 @@
     <string name="feedback_email_body">Que s\'est-il passé, et à quoi vous attendiez-vous ?</string>
     <string name="feedback_no_email">Aucune app de messagerie trouvée. Écrivez à %1$s</string>
     <string name="onboarding_step">Étape %1$d sur %2$d</string>
+
+    <!-- Status page (Stage 7) -->
+    <string name="status_title">État</string>
+    <string name="status_all_good">Tout fonctionne</string>
+    <string name="status_fix">Corriger</string>
+    <string name="section_checks">Vérifications</string>
+    <string name="section_recent">Gestes récents</string>
+    <string name="recent_empty">Rien pour l\'instant</string>
+    <string name="recent_clear">Effacer</string>
+    <string name="recent_blocked_pocket">Bloqué : dans une poche</string>
+    <string name="recent_blocked_too_soon">Bloqué : trop tôt</string>
+    <string name="recent_blocked_call">Bloqué : pendant un appel</string>
+    <string name="recent_blocked_lock">Bloqué : écran de verrouillage</string>
+    <string name="recent_needs_access">Accès nécessaire</string>
+    <string name="check_accessibility">Service d\'accessibilité</string>
+    <string name="check_accessibility_problem">Gestura est désactivé, aucun geste ne fonctionne</string>
+    <string name="check_notifications">Notifications</string>
+    <string name="check_notifications_problem">Désactivées : Gestura ne peut pas vous prévenir s\'il s\'arrête</string>
+    <string name="check_listener">Accès aux notifications</string>
+    <string name="check_listener_problem">Nécessaire aux activités en direct et alertes de l\'île</string>
+    <string name="check_dnd">Accès à Ne pas déranger</string>
+    <string name="check_dnd_problem">Nécessaire à un geste réglé sur Ne pas déranger, Silencieux ou Vibreur</string>
+    <string name="check_write">Modifier les paramètres système</string>
+    <string name="check_write_problem">Nécessaire à la rotation auto, la luminosité auto ou au glissement de luminosité</string>
+    <string name="check_battery">Batterie</string>
+    <string name="check_battery_problem">Android restreint Gestura en arrière-plan, il peut s\'arrêter</string>
+    <string name="status_attention_body">Appuyez pour voir quoi et corriger</string>
+    <string name="status_attention_button">Voir</string>
+    <string name="status_open_label">Ouvrir l\'état</string>
+    <plurals name="status_attention_title">
+        <item quantity="one">%d élément demande votre attention</item>
+        <item quantity="other">%d éléments demandent votre attention</item>
+    </plurals>
+    <string name="status_pause_title">En pause</string>
+    <string name="status_pause_body">Les gestes sont en pause. L\'île fonctionne toujours.</string>
+    <string name="status_resume">Reprendre</string>
 </resources>

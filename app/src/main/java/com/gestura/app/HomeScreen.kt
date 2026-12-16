@@ -107,6 +107,9 @@ fun HomeScreen(
     onSearch: (path: List<Page>, highlight: String) -> Unit,
     /** The full-screen disclosure, before Android's switch the first time. */
     onShowDisclosure: () -> Unit,
+    onOpenStatus: () -> Unit,
+    /** Ends a pause (the Paused card's button). */
+    onResume: () -> Unit,
 ) {
     val context = LocalContext.current
     val prefs = remember { Prefs.of(context) }
@@ -149,6 +152,9 @@ fun HomeScreen(
                 onTurnOn = { if (Prefs.disclosureAgreed(context)) onOpenAccessibility() else onShowDisclosure() },
                 onOpenSettings = onOpenAccessibility,
                 onOpenSecurity = { openSecuritySettings(context) },
+                attention = attentionCount(StatusChecks.problems(context, status)),
+                onOpenStatus = onOpenStatus,
+                onResume = onResume,
             )
             if (!status.serviceOn && !status.advancedProtection && needsRestrictedGuide(context)) RestrictedGuide()
 
@@ -168,9 +174,9 @@ fun HomeScreen(
             }
 
             val checks = buildList {
-                if (homeEnabled) add(Check(R.string.check_home, status.homeChecked))
-                if (lockScreenEnabled) add(Check(R.string.check_lock_screen, status.lockScreenChecked))
-                if (homeEnabled) add(Check(R.string.check_drawer, status.drawerChecked))
+                if (homeEnabled) add(QuickCheck(R.string.check_home, status.homeChecked))
+                if (lockScreenEnabled) add(QuickCheck(R.string.check_lock_screen, status.lockScreenChecked))
+                if (homeEnabled) add(QuickCheck(R.string.check_drawer, status.drawerChecked))
             }
             if (status.serviceOn && !status.serviceStopped && !status.checksDismissed &&
                 checks.any { !it.done }
@@ -445,9 +451,20 @@ internal fun DoubleTapOptions(onOpenExclusions: () -> Unit) {
 
 private enum class ActionSlot { DOUBLE, TRIPLE }
 
-private data class Check(val label: Int, val done: Boolean)
+private data class QuickCheck(val label: Int, val done: Boolean)
 
 // ---- Status -----------------------------------------------------------------
+
+/** What Home's status card shows: the first that applies, most urgent first. */
+internal enum class HomeCard { OFF, PAUSED, ATTENTION, ALL_OFF, READY }
+
+internal fun homeCard(off: OffReason?, paused: Boolean, attention: Int, anyEnabled: Boolean): HomeCard = when {
+    off != null -> HomeCard.OFF
+    paused -> HomeCard.PAUSED
+    attention > 0 -> HomeCard.ATTENTION
+    !anyEnabled -> HomeCard.ALL_OFF
+    else -> HomeCard.READY
+}
 
 @Composable
 private fun StatusCard(
@@ -455,26 +472,43 @@ private fun StatusCard(
     anyEnabled: Boolean,
     /** The names of the features that are on, in the list's order. */
     onNames: List<String>,
+    /** Status rows that need attention (Gestura being off not counted). */
+    attention: Int,
     onTurnOn: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenSecurity: () -> Unit,
+    onOpenStatus: () -> Unit,
+    onResume: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
     val reason = offReason(status.serviceOn && !status.serviceStopped, status.serviceStopped, status.advancedProtection)
-    val good = status.serviceOn && !status.serviceStopped
+    val card = homeCard(reason, status.paused, attention, anyEnabled)
+    // Off, paused and "needs attention" all want the user to act: the warning colours.
+    val warn = card == HomeCard.OFF || card == HomeCard.PAUSED || card == HomeCard.ATTENTION
     val container by animateColorAsState(
-        if (good) scheme.primaryContainer else scheme.errorContainer, label = "status-bg"
+        if (warn) scheme.errorContainer else scheme.primaryContainer, label = "status-bg"
     )
-    val content = if (good) scheme.onPrimaryContainer else scheme.onErrorContainer
+    val content = if (warn) scheme.onErrorContainer else scheme.onPrimaryContainer
 
-    data class Look(val icon: ImageVector, val title: Int, val body: String)
-    val look = when {
-        reason == OffReason.ADVANCED_PROTECTION ->
-            Look(Icons.Filled.Shield, R.string.status_ap_title, stringResource(R.string.status_ap_body))
-        reason == OffReason.OFF -> Look(Icons.Filled.Warning, R.string.status_off_title, stringResource(R.string.status_off_body))
-        reason == OffReason.STOPPED -> Look(Icons.Filled.Refresh, R.string.status_stopped_title, stringResource(R.string.status_stopped_body))
-        !anyEnabled -> Look(Icons.Filled.PauseCircle, R.string.status_paused_title, stringResource(R.string.status_paused_body))
-        else -> {
+    data class Look(val icon: ImageVector, val title: String, val body: String)
+    val look = when (card) {
+        HomeCard.OFF -> when (reason) {
+            OffReason.ADVANCED_PROTECTION ->
+                Look(Icons.Filled.Shield, stringResource(R.string.status_ap_title), stringResource(R.string.status_ap_body))
+            OffReason.STOPPED ->
+                Look(Icons.Filled.Refresh, stringResource(R.string.status_stopped_title), stringResource(R.string.status_stopped_body))
+            else -> Look(Icons.Filled.Warning, stringResource(R.string.status_off_title), stringResource(R.string.status_off_body))
+        }
+        HomeCard.PAUSED ->
+            Look(Icons.Filled.PauseCircle, stringResource(R.string.status_pause_title), stringResource(R.string.status_pause_body))
+        HomeCard.ATTENTION -> Look(
+            Icons.Filled.Warning,
+            pluralStringResource(R.plurals.status_attention_title, attention, attention),
+            stringResource(R.string.status_attention_body),
+        )
+        HomeCard.ALL_OFF ->
+            Look(Icons.Filled.PauseCircle, stringResource(R.string.status_all_off_title), stringResource(R.string.status_all_off_body))
+        HomeCard.READY -> {
             // What's on, by name, so the card says what Gestura is doing for you right now.
             val summary = statusSummary(onNames)
             val names = summary.shown.joinToString(", ")
@@ -483,14 +517,18 @@ private fun StatusCard(
             } else {
                 stringResource(R.string.status_on_list, names)
             }
-            Look(Icons.Filled.CheckCircle, R.string.status_on_title, body)
+            Look(Icons.Filled.CheckCircle, stringResource(R.string.status_on_title), body)
         }
     }
 
     Card(
         shape = RoundedCornerShape(28.dp),
         colors = CardDefaults.cardColors(containerColor = container, contentColor = content),
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(28.dp))
+            // The whole card opens the Status page: what Gestura needs, recent gestures, pause.
+            .clickable(onClickLabel = stringResource(R.string.status_open_label), role = Role.Button, onClick = onOpenStatus),
     ) {
         Column(
             Modifier
@@ -508,18 +546,20 @@ private fun StatusCard(
             }
             Spacer(Modifier.height(16.dp))
             Text(
-                stringResource(look.title),
+                look.title,
                 style = MaterialTheme.typography.headlineSmall,
                 modifier = Modifier.semantics { heading() },
             )
             Spacer(Modifier.height(6.dp))
             Text(look.body, style = MaterialTheme.typography.bodyLarge)
 
-            if (!good) {
+            if (warn) {
                 Spacer(Modifier.height(20.dp))
                 val protectedOff = reason == OffReason.ADVANCED_PROTECTION
                 Button(
                     onClick = when {
+                        card == HomeCard.PAUSED -> onResume
+                        card == HomeCard.ATTENTION -> onOpenStatus
                         protectedOff -> onOpenSecurity
                         status.serviceOn -> onOpenSettings
                         else -> onTurnOn
@@ -528,8 +568,19 @@ private fun StatusCard(
                         containerColor = scheme.error,
                         contentColor = scheme.onError,
                     ),
-                ) { Text(stringResource(if (protectedOff) R.string.status_ap_button else R.string.status_off_button)) }
-                if (!protectedOff) {
+                ) {
+                    Text(
+                        stringResource(
+                            when {
+                                card == HomeCard.PAUSED -> R.string.status_resume
+                                card == HomeCard.ATTENTION -> R.string.status_attention_button
+                                protectedOff -> R.string.status_ap_button
+                                else -> R.string.status_off_button
+                            },
+                        ),
+                    )
+                }
+                if (card == HomeCard.OFF && !protectedOff) {
                     Spacer(Modifier.height(12.dp))
                     Text(
                         stringResource(R.string.status_off_steps),
@@ -555,7 +606,7 @@ private fun ConflictCard(onOpenSettings: () -> Unit) {
 }
 
 @Composable
-private fun QuickCheckCard(checks: List<Check>, onDismiss: () -> Unit) {
+private fun QuickCheckCard(checks: List<QuickCheck>, onDismiss: () -> Unit) {
     NoticeCard(
         icon = Icons.Filled.CheckCircle,
         title = stringResource(R.string.check_title),

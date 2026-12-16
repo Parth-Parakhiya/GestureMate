@@ -51,6 +51,9 @@ val SETTINGS_INDEX: List<SearchEntry> = buildList<SearchEntry> {
     // The gestures themselves, found by name, open their page.
     Feature.entries.forEach { add(SearchEntry(it.title, it.desc, Page.Gesture(it))) }
     add(SearchEntry(R.string.setting_excluded, R.string.excluded_intro, Page.Exclusions))
+    // The Status page: what Gestura needs and recent gestures.
+    add(SearchEntry(R.string.status_title, R.string.section_checks, Page.Status))
+    add(SearchEntry(R.string.section_recent, R.string.status_title, Page.Status))
     addAll(
         rows(
             Page.Home,

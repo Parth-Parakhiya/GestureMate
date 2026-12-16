@@ -7,8 +7,8 @@
         <item quantity="one">Ativado: %1$s e mais %2$d</item>
         <item quantity="other">Ativado: %1$s e mais %2$d</item>
     </plurals>
-    <string name="status_paused_title">Pausado</string>
-    <string name="status_paused_body">Todos os gestos estão desativados. Abra um abaixo para ativá-lo.</string>
+    <string name="status_all_off_title">Todos os gestos estão desativados</string>
+    <string name="status_all_off_body">Todos os gestos estão desativados. Abra um abaixo para ativá-lo.</string>
     <string name="status_off_title">O Gestura está desativado</string>
     <string name="status_off_body">O Android precisa que você ative o serviço de acessibilidade do Gestura para que ele possa bloquear a tela.</string>
     <string name="status_stopped_title">O Gestura parou</string>
@@ -175,4 +175,40 @@
     <string name="feedback_email_body">O que aconteceu e o que você esperava?</string>
     <string name="feedback_no_email">Nenhum app de e-mail encontrado. Escreva para %1$s</string>
     <string name="onboarding_step">Etapa %1$d de %2$d</string>
+
+    <!-- Status page (Stage 7) -->
+    <string name="status_title">Status</string>
+    <string name="status_all_good">Tudo funcionando</string>
+    <string name="status_fix">Corrigir</string>
+    <string name="section_checks">Verificações</string>
+    <string name="section_recent">Gestos recentes</string>
+    <string name="recent_empty">Nada ainda</string>
+    <string name="recent_clear">Limpar</string>
+    <string name="recent_blocked_pocket">Bloqueado: no bolso</string>
+    <string name="recent_blocked_too_soon">Bloqueado: cedo demais</string>
+    <string name="recent_blocked_call">Bloqueado: em uma chamada</string>
+    <string name="recent_blocked_lock">Bloqueado: tela de bloqueio</string>
+    <string name="recent_needs_access">Precisa de acesso</string>
+    <string name="check_accessibility">Serviço de acessibilidade</string>
+    <string name="check_accessibility_problem">O Gestura está desativado, então nenhum gesto funciona</string>
+    <string name="check_notifications">Notificações</string>
+    <string name="check_notifications_problem">Desativadas: o Gestura não pode avisar quando parar</string>
+    <string name="check_listener">Acesso a notificações</string>
+    <string name="check_listener_problem">Necessário para as atividades ao vivo e alertas da ilha</string>
+    <string name="check_dnd">Acesso ao Não perturbe</string>
+    <string name="check_dnd_problem">Necessário para um gesto definido como Não perturbe, Silencioso ou Vibrar</string>
+    <string name="check_write">Modificar configurações do sistema</string>
+    <string name="check_write_problem">Necessário para girar automaticamente, brilho automático ou o deslize de brilho</string>
+    <string name="check_battery">Bateria</string>
+    <string name="check_battery_problem">O Android restringe o Gestura em segundo plano, então ele pode parar</string>
+    <string name="status_attention_body">Toque para ver o que é e corrigir</string>
+    <string name="status_attention_button">Revisar</string>
+    <string name="status_open_label">Abrir status</string>
+    <plurals name="status_attention_title">
+        <item quantity="one">%d item precisa de atenção</item>
+        <item quantity="other">%d itens precisam de atenção</item>
+    </plurals>
+    <string name="status_pause_title">Pausado</string>
+    <string name="status_pause_body">Os gestos estão pausados. A ilha continua funcionando.</string>
+    <string name="status_resume">Retomar</string>
 </resources>

@@ -22,6 +22,12 @@ class NavTest {
         assertEquals(2, s.depth)
     }
 
+    @Test fun statusPageRoundTrips() {
+        val s = BackStack(listOf(Page.Home, Page.Status))
+        assertEquals(Page.Status, BackStack.decode(s.encode()).top)
+        assertEquals(Page.Status, decodePage(Page.Status.encode()))
+    }
+
     @Test fun stackRoundTrips() {
         val s = BackStack(listOf(Page.Home, Page.Gesture(Feature.ISLAND), Page.Exclusions))
         assertEquals(s.encode(), BackStack.decode(s.encode()).encode())

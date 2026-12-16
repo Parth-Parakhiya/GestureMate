@@ -6,8 +6,8 @@
     <plurals name="status_on_some">
         <item quantity="other">オン: %1$s ほか %2$d 件</item>
     </plurals>
-    <string name="status_paused_title">一時停止中</string>
-    <string name="status_paused_body">すべてのジェスチャーがオフです。下から開いてオンにしてください。</string>
+    <string name="status_all_off_title">すべてのジェスチャーがオフです</string>
+    <string name="status_all_off_body">すべてのジェスチャーがオフです。下から開いてオンにしてください。</string>
     <string name="status_off_title">Gestura はオフです</string>
     <string name="status_off_body">画面をロックするには、Gestura のユーザー補助サービスをオンにする必要があります。</string>
     <string name="status_stopped_title">Gestura が停止しました</string>
@@ -170,4 +170,39 @@
     <string name="feedback_email_body">何が起こりましたか？本来どうなるはずでしたか？</string>
     <string name="feedback_no_email">メールアプリが見つかりません。%1$s までご連絡ください</string>
     <string name="onboarding_step">ステップ %1$d / %2$d</string>
+
+    <!-- Status page (Stage 7) -->
+    <string name="status_title">ステータス</string>
+    <string name="status_all_good">すべて正常に動作しています</string>
+    <string name="status_fix">修正</string>
+    <string name="section_checks">チェック</string>
+    <string name="section_recent">最近のジェスチャー</string>
+    <string name="recent_empty">まだありません</string>
+    <string name="recent_clear">消去</string>
+    <string name="recent_blocked_pocket">ブロック: ポケット内</string>
+    <string name="recent_blocked_too_soon">ブロック: 早すぎ</string>
+    <string name="recent_blocked_call">ブロック: 通話中</string>
+    <string name="recent_blocked_lock">ブロック: ロック画面</string>
+    <string name="recent_needs_access">アクセス許可が必要</string>
+    <string name="check_accessibility">ユーザー補助サービス</string>
+    <string name="check_accessibility_problem">Gestura がオフのため、ジェスチャーは動作しません</string>
+    <string name="check_notifications">通知</string>
+    <string name="check_notifications_problem">オフ: Gestura が停止しても警告できません</string>
+    <string name="check_listener">通知へのアクセス</string>
+    <string name="check_listener_problem">アイランドのライブ アクティビティと通知に必要です</string>
+    <string name="check_dnd">サイレント モードへのアクセス</string>
+    <string name="check_dnd_problem">サイレント モード、マナー、バイブに設定したジェスチャーに必要です</string>
+    <string name="check_write">システム設定の変更</string>
+    <string name="check_write_problem">自動回転、明るさの自動調節、明るさスライドに必要です</string>
+    <string name="check_battery">バッテリー</string>
+    <string name="check_battery_problem">Android がバックグラウンドで Gestura を制限しているため、停止することがあります</string>
+    <string name="status_attention_body">タップして内容を確認し修正</string>
+    <string name="status_attention_button">確認</string>
+    <string name="status_open_label">ステータスを開く</string>
+    <plurals name="status_attention_title">
+        <item quantity="other">%d 件の確認が必要です</item>
+    </plurals>
+    <string name="status_pause_title">一時停止中</string>
+    <string name="status_pause_body">ジェスチャーは一時停止中です。アイランドは引き続き動作します。</string>
+    <string name="status_resume">再開</string>
 </resources>

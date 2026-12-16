@@ -7,8 +7,8 @@
         <item quantity="one">An: %1$s und %2$d weitere</item>
         <item quantity="other">An: %1$s und %2$d weitere</item>
     </plurals>
-    <string name="status_paused_title">Pausiert</string>
-    <string name="status_paused_body">Alle Gesten sind aus. Öffne unten eine, um sie einzuschalten.</string>
+    <string name="status_all_off_title">Alle Gesten sind aus</string>
+    <string name="status_all_off_body">Alle Gesten sind aus. Öffne unten eine, um sie einzuschalten.</string>
     <string name="status_off_title">Gestura ist aus</string>
     <string name="status_off_body">Damit Gestura den Bildschirm sperren kann, musst du den Bedienungshilfen-Dienst von Gestura aktivieren.</string>
     <string name="status_stopped_title">Gestura wurde beendet</string>
@@ -173,4 +173,40 @@
     <string name="feedback_email_body">Was ist passiert und was hast du erwartet?</string>
     <string name="feedback_no_email">Keine E-Mail-App gefunden. Schreibe an %1$s</string>
     <string name="onboarding_step">Schritt %1$d von %2$d</string>
+
+    <!-- Status page (Stage 7) -->
+    <string name="status_title">Status</string>
+    <string name="status_all_good">Alles funktioniert</string>
+    <string name="status_fix">Beheben</string>
+    <string name="section_checks">Prüfungen</string>
+    <string name="section_recent">Letzte Gesten</string>
+    <string name="recent_empty">Noch nichts</string>
+    <string name="recent_clear">Löschen</string>
+    <string name="recent_blocked_pocket">Blockiert: in der Tasche</string>
+    <string name="recent_blocked_too_soon">Blockiert: zu schnell</string>
+    <string name="recent_blocked_call">Blockiert: während eines Anrufs</string>
+    <string name="recent_blocked_lock">Blockiert: Sperrbildschirm</string>
+    <string name="recent_needs_access">Zugriff nötig</string>
+    <string name="check_accessibility">Bedienungshilfe-Dienst</string>
+    <string name="check_accessibility_problem">Gestura ist aus, daher funktioniert keine Geste</string>
+    <string name="check_notifications">Benachrichtigungen</string>
+    <string name="check_notifications_problem">Aus: Gestura kann dich nicht warnen, wenn es stoppt</string>
+    <string name="check_listener">Benachrichtigungszugriff</string>
+    <string name="check_listener_problem">Nötig für Live-Aktivitäten und Hinweise der Insel</string>
+    <string name="check_dnd">Zugriff auf „Bitte nicht stören“</string>
+    <string name="check_dnd_problem">Nötig für eine Geste mit „Bitte nicht stören“, Lautlos oder Vibrieren</string>
+    <string name="check_write">Systemeinstellungen ändern</string>
+    <string name="check_write_problem">Nötig für automatisches Drehen, automatische Helligkeit oder den Helligkeitsregler</string>
+    <string name="check_battery">Akku</string>
+    <string name="check_battery_problem">Android schränkt Gestura im Hintergrund ein, daher kann es stoppen</string>
+    <string name="status_attention_body">Tippe, um zu sehen, was es ist, und es zu beheben</string>
+    <string name="status_attention_button">Ansehen</string>
+    <string name="status_open_label">Status öffnen</string>
+    <plurals name="status_attention_title">
+        <item quantity="one">%d Punkt braucht Aufmerksamkeit</item>
+        <item quantity="other">%d Punkte brauchen Aufmerksamkeit</item>
+    </plurals>
+    <string name="status_pause_title">Pausiert</string>
+    <string name="status_pause_body">Gesten sind pausiert. Die Insel funktioniert weiter.</string>
+    <string name="status_resume">Fortsetzen</string>
 </resources>

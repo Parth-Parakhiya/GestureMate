@@ -643,6 +643,11 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
         island?.post(IslandAlert("test", IslandContent(Icons.Rounded.WavingHand, getString(R.string.island_test_alert)), 3000))
     }
 
+    /** Opens Gestura on its Status page (a "Needs access" message tapped). */
+    fun openStatus() {
+        runCatching { startActivity(MainActivity.intentForStatus(this)) }
+    }
+
     /** Opens Gestura's settings on [feature]'s page (the panel's Edit button). */
     fun openSettings(feature: Feature) {
         runCatching { PageRequest.offer(feature) { startActivity(MainActivity.intentFor(this, feature)) } }
