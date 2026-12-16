@@ -66,7 +66,11 @@
     <string name="setting_triple_action">Triple appui</string>
     <string name="setting_triple_hint">Le double appui attend un instant au cas où un troisième appui suivrait</string>
     <string name="setting_haptics">Vibrer</string>
-    <string name="setting_haptics_sub">Une courte vibration quand une action s\'exécute</string>
+    <string name="setting_feedback">Retours</string>
+    <string name="setting_feedback_sub">Comment Gestura vous signale qu\'une action s\'est exécutée</string>
+    <string name="feedback_all">Vibration et messages</string>
+    <string name="feedback_vibration">Vibration seulement</string>
+    <string name="feedback_off">Désactivés</string>
     <string name="setting_fade">Fondu avant le verrouillage</string>
     <string name="setting_fade_sub">Un fondu rapide au noir, comme un geste intégré</string>
     <string name="setting_speed">Vitesse d\'appui</string>

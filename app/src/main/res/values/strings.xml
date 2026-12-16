@@ -66,7 +66,11 @@
     <string name="setting_triple_action">Triple-tap</string>
     <string name="setting_triple_hint">Double-tap waits a moment to see if a third tap follows</string>
     <string name="setting_haptics">Vibrate</string>
-    <string name="setting_haptics_sub">A short tick when an action runs</string>
+    <string name="setting_feedback">Feedback</string>
+    <string name="setting_feedback_sub">How Gestura tells you an action ran</string>
+    <string name="feedback_all">Vibration and messages</string>
+    <string name="feedback_vibration">Vibration only</string>
+    <string name="feedback_off">Off</string>
     <string name="setting_fade">Fade before locking</string>
     <string name="setting_fade_sub">A quick fade to black, like a built-in gesture</string>
     <string name="setting_speed">Tap speed</string>

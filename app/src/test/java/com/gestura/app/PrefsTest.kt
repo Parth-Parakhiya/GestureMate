@@ -100,4 +100,21 @@ class PrefsTest {
         val moves = Prefs.deviceMoves(mapOf("bubble_y" to 420, "bubble_side" to "LEFT"), mapOf("bubble_y" to 500), migrated = false)
         assertEquals(mapOf("bubble_side" to "LEFT"), moves)
     }
+
+    // ---- Vibrate → Feedback (Stage 7): derived when read, so an old backup still converts ----
+
+    @Test
+    fun oldVibrateOffBecomesFeedbackOff() = assertEquals(FeedbackMode.OFF, Prefs.feedbackMode(null, false))
+
+    @Test
+    fun oldVibrateOnBecomesAll() = assertEquals(FeedbackMode.ALL, Prefs.feedbackMode(null, true))
+
+    @Test
+    fun nothingStoredMeansAll() = assertEquals(FeedbackMode.ALL, Prefs.feedbackMode(null, null))
+
+    @Test
+    fun storedFeedbackWins() = assertEquals(FeedbackMode.VIBRATION, Prefs.feedbackMode("VIBRATION", false))
+
+    @Test
+    fun unknownStoredFallsBack() = assertEquals(FeedbackMode.OFF, Prefs.feedbackMode("LOUD", false))
 }

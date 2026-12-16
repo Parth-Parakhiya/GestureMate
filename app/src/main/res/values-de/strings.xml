@@ -64,7 +64,11 @@
     <string name="setting_triple_action">Dreifachtippen</string>
     <string name="setting_triple_hint">Doppeltippen wartet kurz, ob ein dritter Tipp folgt</string>
     <string name="setting_haptics">Vibrieren</string>
-    <string name="setting_haptics_sub">Kurzes Vibrieren, wenn eine Aktion ausgeführt wird</string>
+    <string name="setting_feedback">Rückmeldung</string>
+    <string name="setting_feedback_sub">Wie Gestura zeigt, dass eine Aktion ausgeführt wurde</string>
+    <string name="feedback_all">Vibration und Meldungen</string>
+    <string name="feedback_vibration">Nur Vibration</string>
+    <string name="feedback_off">Aus</string>
     <string name="setting_fade">Vor dem Sperren abdunkeln</string>
     <string name="setting_fade_sub">Ein schnelles Abblenden auf Schwarz, wie bei einer integrierten Geste</string>
     <string name="setting_speed">Tippgeschwindigkeit</string>

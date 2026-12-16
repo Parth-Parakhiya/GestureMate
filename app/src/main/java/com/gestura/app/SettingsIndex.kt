@@ -54,7 +54,7 @@ val SETTINGS_INDEX: List<SearchEntry> = buildList<SearchEntry> {
     addAll(
         rows(
             Page.Home,
-            R.string.setting_haptics sub R.string.setting_haptics_sub,
+            R.string.setting_feedback sub R.string.setting_feedback_sub,
             R.string.setting_fade sub R.string.setting_fade_sub,
             R.string.setting_excluded.only,
             R.string.setting_remind sub R.string.setting_remind_sub,

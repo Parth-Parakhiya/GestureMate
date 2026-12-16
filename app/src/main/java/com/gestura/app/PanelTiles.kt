@@ -41,7 +41,7 @@ fun toggleHaptic(on: Boolean, sdk: Int): Int = when {
 
 /** Plays [constant] on [view] if the app's haptics switch is on. */
 internal fun panelHaptic(view: View, constant: Int) {
-    if (Prefs.haptics(view.context)) view.performHapticFeedback(constant)
+    if (Prefs.vibrates(view.context)) view.performHapticFeedback(constant)
 }
 
 /** The haptic for a toggle that has just turned [on]. */

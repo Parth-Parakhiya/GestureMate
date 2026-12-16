@@ -64,7 +64,11 @@
     <string name="setting_triple_action">तीन बार टैप करने पर</string>
     <string name="setting_triple_hint">दो बार टैप करने के बाद, तीसरे टैप के लिए थोड़ा इंतज़ार किया जाता है</string>
     <string name="setting_haptics">वाइब्रेट करें</string>
-    <string name="setting_haptics_sub">कोई कार्रवाई होने पर हल्का वाइब्रेशन</string>
+    <string name="setting_feedback">फ़ीडबैक</string>
+    <string name="setting_feedback_sub">कोई कार्रवाई होने पर Gestura आपको कैसे बताए</string>
+    <string name="feedback_all">वाइब्रेशन और मैसेज</string>
+    <string name="feedback_vibration">सिर्फ़ वाइब्रेशन</string>
+    <string name="feedback_off">बंद</string>
     <string name="setting_fade">लॉक करने से पहले फ़ेड करें</string>
     <string name="setting_fade_sub">पहले से मौजूद जेस्चर की तरह, स्क्रीन तेज़ी से काली हो जाती है</string>
     <string name="setting_speed">टैप करने की रफ़्तार</string>

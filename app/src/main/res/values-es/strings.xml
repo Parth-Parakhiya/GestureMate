@@ -66,7 +66,11 @@
     <string name="setting_triple_action">Triple toque</string>
     <string name="setting_triple_hint">El doble toque espera un momento por si llega un tercer toque</string>
     <string name="setting_haptics">Vibrar</string>
-    <string name="setting_haptics_sub">Una vibración breve al ejecutar una acción</string>
+    <string name="setting_feedback">Avisos</string>
+    <string name="setting_feedback_sub">Cómo te indica Gestura que se ha ejecutado una acción</string>
+    <string name="feedback_all">Vibración y mensajes</string>
+    <string name="feedback_vibration">Solo vibración</string>
+    <string name="feedback_off">Desactivados</string>
     <string name="setting_fade">Fundido antes de bloquear</string>
     <string name="setting_fade_sub">Un fundido rápido a negro, como un gesto integrado</string>
     <string name="setting_speed">Velocidad de toque</string>

@@ -342,7 +342,7 @@ class EdgeHandles(
 
         /** Android's own back-arrow haptics (14+), only when letting go would now do something else. */
         private fun haptic(constant: Int) {
-            if (Build.VERSION.SDK_INT >= 34 && Prefs.haptics(context)) performHapticFeedback(constant)
+            if (Build.VERSION.SDK_INT >= 34 && Prefs.vibrates(context)) performHapticFeedback(constant)
         }
 
         private fun settle() {

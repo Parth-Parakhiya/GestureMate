@@ -110,7 +110,7 @@ fun HomeScreen(
 ) {
     val context = LocalContext.current
     val prefs = remember { Prefs.of(context) }
-    var haptics by remember { mutableStateOf(Prefs.haptics(context)) }
+    var feedback by remember { mutableStateOf(Prefs.feedback(context)) }
     var fade by remember { mutableStateOf(Prefs.fade(context)) }
     var remind by remember { mutableStateOf(Prefs.remind(context)) }
     val doubleTapOn = featureOn(Feature.DOUBLE_TAP)
@@ -186,13 +186,17 @@ fun HomeScreen(
                 Section(stringResource(section.title)) {
                     features.forEach { feature -> HubRow(feature, onOpen = { onOpenFeature(feature) }) }
                     if (section == Feature.Section.PROTECTION) {
-                        SwitchRow(
-                            title = stringResource(R.string.setting_haptics),
-                            subtitle = stringResource(R.string.setting_haptics_sub),
-                            checked = haptics,
+                        OptionsRow(
+                            stringResource(R.string.setting_feedback),
+                            listOf(
+                                FeedbackMode.ALL to stringResource(R.string.feedback_all),
+                                FeedbackMode.VIBRATION to stringResource(R.string.feedback_vibration),
+                                FeedbackMode.OFF to stringResource(R.string.feedback_off),
+                            ),
+                            feedback,
                         ) {
-                            haptics = it
-                            prefs.edit().putBoolean(Prefs.KEY_HAPTICS, it).apply()
+                            feedback = it
+                            prefs.edit().putString(Prefs.KEY_FEEDBACK, it.name).apply()
                         }
                         SwitchRow(
                             title = stringResource(R.string.setting_fade),

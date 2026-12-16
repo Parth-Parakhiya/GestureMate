@@ -61,7 +61,11 @@
     <string name="setting_triple_action">トリプルタップ</string>
     <string name="setting_triple_hint">3 回目のタップがあるか少し待ってからダブルタップを実行します</string>
     <string name="setting_haptics">バイブレーション</string>
-    <string name="setting_haptics_sub">操作を実行したときに短く振動します</string>
+    <string name="setting_feedback">フィードバック</string>
+    <string name="setting_feedback_sub">操作が実行されたことを Gestura が知らせる方法</string>
+    <string name="feedback_all">バイブレーションとメッセージ</string>
+    <string name="feedback_vibration">バイブレーションのみ</string>
+    <string name="feedback_off">オフ</string>
     <string name="setting_fade">ロック前にフェード</string>
     <string name="setting_fade_sub">標準の操作のように、すばやく黒くフェードします</string>
     <string name="setting_speed">タップの速さ</string>

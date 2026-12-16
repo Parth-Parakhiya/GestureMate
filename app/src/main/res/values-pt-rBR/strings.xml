@@ -66,7 +66,11 @@
     <string name="setting_triple_action">Toque triplo</string>
     <string name="setting_triple_hint">O toque duplo espera um momento para ver se vem um terceiro toque</string>
     <string name="setting_haptics">Vibrar</string>
-    <string name="setting_haptics_sub">Uma vibração curta quando uma ação é executada</string>
+    <string name="setting_feedback">Feedback</string>
+    <string name="setting_feedback_sub">Como o Gestura avisa que uma ação foi executada</string>
+    <string name="feedback_all">Vibração e mensagens</string>
+    <string name="feedback_vibration">Só vibração</string>
+    <string name="feedback_off">Desativado</string>
     <string name="setting_fade">Escurecer antes de bloquear</string>
     <string name="setting_fade_sub">Um escurecimento rápido, como um gesto nativo</string>
     <string name="setting_speed">Velocidade do toque</string>

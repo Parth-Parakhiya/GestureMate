@@ -26,7 +26,10 @@ object Prefs {
     const val KEY_IGNORE_GAMES = "ignore_games"
     const val KEY_EXCLUDED_APPS = "excluded_apps"
     const val KEY_TIMEOUT = "double_tap_ms"
+    /** The old "Vibrate" switch; read only, see [feedback]. */
     const val KEY_HAPTICS = "haptics"
+    /** The Feedback choice, a [FeedbackMode] name. */
+    const val KEY_FEEDBACK = "feedback"
     const val KEY_FADE = "fade_before_lock"
     const val KEY_DOUBLE_ACTION = "double_action"
     const val KEY_TRIPLE_ACTION = "triple_action"
@@ -175,7 +178,23 @@ object Prefs {
     fun timeout(context: Context): Long =
         of(context).getInt(KEY_TIMEOUT, DEFAULT_TIMEOUT).toLong()
 
-    fun haptics(context: Context): Boolean = of(context).getBoolean(KEY_HAPTICS, true)
+    /**
+     * The Feedback choice. Before Stage 7 this was the "Vibrate" switch ([KEY_HAPTICS]): with no
+     * choice stored, Vibrate off reads as Off and anything else as [FeedbackMode.ALL]. Derived on
+     * read rather than migrated, so an old backup restored later converts too.
+     */
+    internal fun feedbackMode(stored: String?, haptics: Boolean?): FeedbackMode =
+        FeedbackMode.entries.firstOrNull { it.name == stored }
+            ?: if (haptics == false) FeedbackMode.OFF else FeedbackMode.ALL
+
+    fun feedback(context: Context): FeedbackMode {
+        val prefs = of(context)
+        val haptics = if (prefs.contains(KEY_HAPTICS)) prefs.getBoolean(KEY_HAPTICS, true) else null
+        return feedbackMode(prefs.getString(KEY_FEEDBACK, null), haptics)
+    }
+
+    /** Any vibration at all (Feedback isn't Off): also the edge handles' and panel tiles' own haptics. */
+    fun vibrates(context: Context): Boolean = feedback(context) != FeedbackMode.OFF
 
     fun fade(context: Context): Boolean = of(context).getBoolean(KEY_FADE, true)
 

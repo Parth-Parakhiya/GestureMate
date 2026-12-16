@@ -1215,7 +1215,7 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
 
     /** A short haptic tick, if the user wants them. [always] ignores that setting (flip confirmation). */
     fun buzz(effect: Int = VibrationEffect.EFFECT_CLICK, always: Boolean = false) {
-        if (!always && !Prefs.haptics(this)) return
+        if (!always && !Prefs.vibrates(this)) return
         val vibrator = getSystemService(VibratorManager::class.java)?.defaultVibrator ?: return
         vibrator.vibrate(VibrationEffect.createPredefined(effect))
     }
