@@ -211,4 +211,9 @@
     <string name="status_pause_title">Pausado</string>
     <string name="status_pause_body">Os gestos estão pausados. A ilha continua funcionando.</string>
     <string name="status_resume">Retomar</string>
+    <string name="tile_on">Ativado</string>
+    <string name="tile_paused">Pausado</string>
+    <string name="tile_off">Desativado</string>
+    <string name="status_pause_switch">Pausar gestos</string>
+    <string name="status_pause_switch_sub">As alças das bordas e o botão flutuante ficam ocultos. A ilha continua funcionando.</string>
 </resources>

@@ -350,7 +350,7 @@ fun GestureScreen(
 
 /** Android-style main switch at the top of a settings page. */
 @Composable
-private fun MainSwitch(title: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+internal fun MainSwitch(title: String, checked: Boolean, onChange: (Boolean) -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val bg by animateColorAsState(if (checked) scheme.primaryContainer else scheme.surfaceContainerHigh, label = "main")
     val haptic = rememberToggleHaptic()

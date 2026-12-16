@@ -1172,6 +1172,32 @@ fontscale_back
 result "settings pages show no clipped text at font scale 2.0" $r "$C"
 home
 
+# ---- Pause ---------------------------------------------------------------------------------
+# The Quick Settings tile pauses every gesture: a double-tap on Home does nothing until it's
+# tapped again. Then pause survives the service restarting, with the handles and bubble hidden.
+TILE=com.gestura.app/.PauseTile
+paused_pref() { A shell run-as com.gestura.app cat shared_prefs/gestura_device.xml 2>/dev/null | grep -c 'name="paused" value="true"'; }
+double_tap() { A shell "input tap $CX $((H * 40 / 100)); input tap $CX $((H * 40 / 100))"; sleep 2; }
+A shell cmd statusbar add-tile $TILE >/dev/null; sleep 1
+home; A shell cmd statusbar click-tile $TILE >/dev/null; sleep 1.5; collapse
+P=$(paused_pref); home; clear_log; double_tap; W1=$(wake)
+awake; A shell cmd statusbar click-tile $TILE >/dev/null; sleep 1.5; collapse
+P2=$(paused_pref); home; clear_log; double_tap; W2=$(wake)
+[[ "$P" = 1 && "$W1" = Awake && "$P2" = 0 && "$W2" != Awake ]] && r=ok || r=no
+result "the pause tile pauses and resumes, and a paused double-tap doesn't lock" $r "paused=$P then $P2, after taps: $W1 then $W2"
+awake
+off island_on; on edge_on; on edge_right_on; off edge_left_on; on bubble_on; pref paused --ez value true
+SVCS=$(A shell settings get secure enabled_accessibility_services | tr -d '\r')
+A shell settings put secure enabled_accessibility_services null; sleep 2
+service_back "$SVCS"; home; sleep 1
+N=$(( $(frames | awk -v w=$W '$3 == w && $1 > w / 2' | wc -l) + $(bubble | wc -l) ))
+off paused; sleep 1.5
+N2=$(( $(frames | awk -v w=$W '$3 == w && $1 > w / 2' | wc -l) + $(bubble | wc -l) ))
+[[ "$N" = 0 && "$N2" -ge 2 ]] && r=ok || r=no
+result "pause survives a restart and keeps the handles and bubble hidden" $r "$N windows paused, $N2 after resume"
+A shell cmd statusbar remove-tile $TILE >/dev/null
+pref island_on; pref edge_on; pref edge_right_on; pref edge_left_on; pref bubble_on; home
+
 # ---- Status page ------------------------------------------------------------------------
 # A gesture set to Do Not Disturb without the access: Home says something needs attention, the
 # Status page lists the row, and its Fix opens Android's access screen.

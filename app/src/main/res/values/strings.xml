@@ -211,4 +211,10 @@
     <string name="status_pause_title">Paused</string>
     <string name="status_pause_body">Gestures are paused. The island still works.</string>
     <string name="status_resume">Resume</string>
+    <string name="tile_pause_label" translatable="false">Gestura</string>
+    <string name="tile_on">On</string>
+    <string name="tile_paused">Paused</string>
+    <string name="tile_off">Off</string>
+    <string name="status_pause_switch">Pause gestures</string>
+    <string name="status_pause_switch_sub">Edge handles and the floating button hide. The island keeps running.</string>
 </resources>

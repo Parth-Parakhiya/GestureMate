@@ -209,4 +209,9 @@
     <string name="status_pause_title">रोका गया</string>
     <string name="status_pause_body">जेस्चर रोके गए हैं. आइलैंड अब भी काम करता है.</string>
     <string name="status_resume">फिर शुरू करें</string>
+    <string name="tile_on">चालू</string>
+    <string name="tile_paused">रोका गया</string>
+    <string name="tile_off">बंद</string>
+    <string name="status_pause_switch">जेस्चर रोकें</string>
+    <string name="status_pause_switch_sub">किनारे के हैंडल और फ़्लोटिंग बटन छिप जाते हैं. आइलैंड चलता रहता है.</string>
 </resources>

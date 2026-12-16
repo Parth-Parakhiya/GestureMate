@@ -249,12 +249,22 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
         updateKeyFilter()
         motion?.update(power.isInteractive)
         refresh()
+        PauseTile.refresh(this) // the tile shows On or Paused now, no longer Off
     }
 
     override fun onSharedPreferenceChanged(prefs: SharedPreferences?, key: String?) {
         when {
             key == Prefs.KEY_HOME || key == Prefs.KEY_LOCK_SCREEN || key == Prefs.KEY_STATUS_BAR ||
                 key == Prefs.KEY_IGNORE_GAMES || key == Prefs.KEY_EXCLUDED_APPS -> refresh()
+            // Paused: no gesture listens (sensors and volume keys off), handles and button hidden.
+            key == Prefs.KEY_PAUSED -> {
+                log { "paused ${Prefs.paused(this)}" }
+                cancelPending()
+                updateKeyFilter()
+                motion?.update(power.isInteractive)
+                refresh()
+                PauseTile.refresh(this)
+            }
             GesturePrefs.isGestureKey(key) -> {
                 if (key!!.startsWith("island_")) island?.refreshSettings(key)
                 updateKeyFilter()
@@ -656,6 +666,7 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
     // ---- motion, sensors and buttons -----------------------------------------------------
 
     private fun onMotion(g: MotionHub.Gesture) {
+        if (Prefs.paused(this)) return // a detection already on its way when the pause came
         when (g) {
             MotionHub.Gesture.FLIP_DOWN -> return flipDown()
             MotionHub.Gesture.FLIP_UP -> return flipUp()
@@ -727,6 +738,7 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
         from: Feature,
         motion: MotionHub.Gesture? = null,
     ) {
+        if (Prefs.paused(this)) return
         val detectedAt = SystemClock.uptimeMillis()
         runner?.run(choice, anchor) { outcome -> afterGesture(choice, from, outcome, motion, detectedAt) }
     }
@@ -838,6 +850,7 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
     // ---- running actions -------------------------------------------------------
 
     private fun runFor(surface: Surface, taps: Int) {
+        if (Prefs.paused(this)) return
         val choice = when {
             taps >= 3 -> Prefs.tripleAction(this)
             surface == Surface.LOCK_SCREEN -> ActionChoice.of(TapAction.LOCK) // display off
@@ -881,7 +894,8 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
 
     private fun refresh() {
         val f = front()
-        val now = surfaceOf(f)
+        // Paused: no surface means no double-tap and no status-bar strip; the island still runs.
+        val now = if (Prefs.paused(this)) null else surfaceOf(f)
         if (now != surface) {
             log { "surface $surface -> $now" }
             // A pending action or status-bar pass-through belongs to the old
@@ -893,7 +907,8 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
         }
         // Screen touches are needed for home/lock-screen taps, and to tell
         // back taps from taps on the screen.
-        val backTap = GesturePrefs.on(this, GesturePrefs.BACK_TAP_ON) || GestureLab.testing.value == Feature.BACK_TAP
+        val backTap = (!Prefs.paused(this) && GesturePrefs.on(this, GesturePrefs.BACK_TAP_ON)) ||
+            GestureLab.testing.value == Feature.BACK_TAP
         if (now == Surface.HOME || now == Surface.LOCK_SCREEN || (f != null && backTap)) {
             watcher?.show()
         } else {
@@ -901,7 +916,7 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
         }
 
         val inApp = f != null && !f.locked && f.pkg != null && f.statusBarHeight > 0
-        val brightnessStrip = inApp && GesturePrefs.on(this, GesturePrefs.BRIGHTNESS_ON) &&
+        val brightnessStrip = inApp && !Prefs.paused(this) && GesturePrefs.on(this, GesturePrefs.BRIGHTNESS_ON) &&
             (f!!.isHome || !isExcluded(f.pkg!!))
         if ((now == Surface.APP || brightnessStrip) && f != null) {
             if (SystemClock.uptimeMillis() >= stripSuppressedUntil) strip?.show(f.statusBarHeight)
@@ -920,7 +935,7 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
     private fun updateEdges(f: Front?) {
         val e = edges ?: return
         val adjusting = EdgeAdjust.active.value && f != null && !f.locked
-        val show = adjusting || f != null && GesturePrefs.on(this, GesturePrefs.EDGE_ON) && panel?.isOpen != true &&
+        val show = adjusting || f != null && !Prefs.paused(this) && GesturePrefs.on(this, GesturePrefs.EDGE_ON) && panel?.isOpen != true &&
             !f.locked && f.pkg != null && (f.isHome || !isExcluded(f.pkg)) &&
             !hiddenFor(f, GesturePrefs.EDGE_HIDE_FULLSCREEN, GesturePrefs.EDGE_HIDE_KEYBOARD) &&
             SystemClock.uptimeMillis() >= edgesSuppressedUntil
@@ -982,7 +997,7 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
             f.locked -> GesturePrefs.on(this, GesturePrefs.BUBBLE_LOCK_SCREEN) && !f.appOverLock
             else -> f.pkg != null && (f.isHome || !isExcluded(f.pkg))
         }
-        val show = allowedHere && GesturePrefs.on(this, GesturePrefs.BUBBLE_ON) && panel?.isOpen != true &&
+        val show = allowedHere && !Prefs.paused(this) && GesturePrefs.on(this, GesturePrefs.BUBBLE_ON) && panel?.isOpen != true &&
             !EdgeAdjust.active.value &&
             !hiddenFor(f!!, GesturePrefs.BUBBLE_HIDE_FULLSCREEN, GesturePrefs.BUBBLE_HIDE_KEYBOARD)
         if (!show) {
@@ -1260,6 +1275,7 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
         torch = null
         surface = null
         if (instance === this) instance = null
+        PauseTile.refresh(this) // Off
     }
 
     /**

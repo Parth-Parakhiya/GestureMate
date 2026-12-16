@@ -54,8 +54,9 @@ fun StatusPage(
     onOpenSettings: () -> Unit,
     onOpenSecurity: () -> Unit,
     onRecheck: () -> Unit,
-    /** The pause switch's row (Task 5 of Stage 7 fills it in). */
-    pauseRow: @Composable () -> Unit = {},
+    /** Every gesture paused (also the Gestura tile in Quick Settings). */
+    paused: Boolean,
+    onPause: (Boolean) -> Unit,
 ) {
     val context = LocalContext.current
     LifecycleResumeEffect(Unit) {
@@ -83,7 +84,16 @@ fun StatusPage(
                 .padding(bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(24.dp),
         ) {
-            pauseRow()
+            // At the top: reachable without Quick Settings, which TalkBack users may find harder.
+            Column {
+                MainSwitch(stringResource(R.string.status_pause_switch), paused, onPause)
+                Text(
+                    stringResource(R.string.status_pause_switch_sub),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                )
+            }
             Checks(context, status, onTurnOn, onOpenSettings, onOpenSecurity)
             Recent(context)
         }

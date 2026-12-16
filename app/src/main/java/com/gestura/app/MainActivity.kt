@@ -142,7 +142,7 @@ class MainActivity : ComponentActivity() {
                                 onReportOnGitHub = { reportOnGitHub() },
                                 onSearch = { path, row -> openFromSearch(path, row) },
                                 onOpenStatus = { open(Page.Status) },
-                                onResume = { },
+                                onResume = { Prefs.setPaused(this@MainActivity, false) },
                             )
                             Page.Exclusions -> ExclusionsScreen(onBack = { back() })
                             is Page.Gesture -> GestureScreen(
@@ -162,6 +162,8 @@ class MainActivity : ComponentActivity() {
                                 onOpenSettings = openAccessibility,
                                 onOpenSecurity = { openSecuritySettings(this@MainActivity) },
                                 onRecheck = { refreshStatus() },
+                                paused = status.paused,
+                                onPause = { Prefs.setPaused(this@MainActivity, it) },
                             )
                             Page.Disclosure -> DisclosurePage(
                                 onAgree = { Prefs.agreeToDisclosure(this@MainActivity); back(); openAccessibility() },
@@ -217,6 +219,11 @@ class MainActivity : ComponentActivity() {
         override fun onChange(selfChange: Boolean) = refreshStatusSoon()
     }
 
+    /** A pause from the tile while Gestura is open: Home's card and the Status switch follow. */
+    private val pauseListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        if (key == Prefs.KEY_PAUSED) refreshStatus()
+    }
+
     override fun onStart() {
         super.onStart()
         contentResolver.registerContentObserver(
@@ -224,10 +231,12 @@ class MainActivity : ComponentActivity() {
             false,
             accessibilityObserver,
         )
+        Prefs.device(this).registerOnSharedPreferenceChangeListener(pauseListener)
     }
 
     override fun onStop() {
         contentResolver.unregisterContentObserver(accessibilityObserver)
+        Prefs.device(this).unregisterOnSharedPreferenceChangeListener(pauseListener)
         mainHandler.removeCallbacksAndMessages(null)
         super.onStop()
     }
@@ -349,6 +358,7 @@ class MainActivity : ComponentActivity() {
             advancedProtection = AccessibilityStatus.advancedProtectionOn(this),
             notifications = getSystemService(NotificationManager::class.java).areNotificationsEnabled(),
             backgroundRestricted = StatusChecks.backgroundRestricted(this),
+            paused = Prefs.paused(this),
         )
     }
 

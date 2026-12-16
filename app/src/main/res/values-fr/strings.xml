@@ -211,4 +211,9 @@
     <string name="status_pause_title">En pause</string>
     <string name="status_pause_body">Les gestes sont en pause. L\'île fonctionne toujours.</string>
     <string name="status_resume">Reprendre</string>
+    <string name="tile_on">Activé</string>
+    <string name="tile_paused">En pause</string>
+    <string name="tile_off">Désactivé</string>
+    <string name="status_pause_switch">Mettre les gestes en pause</string>
+    <string name="status_pause_switch_sub">Les poignées de bord et le bouton flottant sont masqués. L\'île continue de fonctionner.</string>
 </resources>

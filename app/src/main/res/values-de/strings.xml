@@ -209,4 +209,9 @@
     <string name="status_pause_title">Pausiert</string>
     <string name="status_pause_body">Gesten sind pausiert. Die Insel funktioniert weiter.</string>
     <string name="status_resume">Fortsetzen</string>
+    <string name="tile_on">An</string>
+    <string name="tile_paused">Pausiert</string>
+    <string name="tile_off">Aus</string>
+    <string name="status_pause_switch">Gesten pausieren</string>
+    <string name="status_pause_switch_sub">Randgriffe und die schwebende Schaltfläche werden ausgeblendet. Die Insel läuft weiter.</string>
 </resources>

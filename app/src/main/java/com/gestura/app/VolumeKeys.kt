@@ -113,8 +113,10 @@ class VolumeKeys(
     }
 
     /** Should key events be filtered at all? (Asked when settings change.) */
-    fun wanted(): Boolean = doubleSet(KeyEvent.KEYCODE_VOLUME_UP) || doubleSet(KeyEvent.KEYCODE_VOLUME_DOWN) ||
-        (GesturePrefs.on(context, GesturePrefs.ISLAND_ON) && GesturePrefs.on(context, GesturePrefs.ISLAND_VOLUME))
+    fun wanted(): Boolean = !Prefs.paused(context) && (
+        doubleSet(KeyEvent.KEYCODE_VOLUME_UP) || doubleSet(KeyEvent.KEYCODE_VOLUME_DOWN) ||
+            (GesturePrefs.on(context, GesturePrefs.ISLAND_ON) && GesturePrefs.on(context, GesturePrefs.ISLAND_VOLUME))
+        ) // paused: the volume keys are Android's again
 
     private fun doubleSet(key: Int) =
         GesturePrefs.on(context, GesturePrefs.VOLUME_ON) && !GesturePrefs.action(context, slotFor(key)).isNone

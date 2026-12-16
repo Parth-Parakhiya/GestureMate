@@ -108,16 +108,18 @@ class MotionHub(
     fun update(screenOn: Boolean) {
         lastScreenOn = screenOn
         val testing = GestureLab.testing.value
-        fun on(f: Feature) = GesturePrefs.on(context, f.onKey) || testing == f
+        // Paused: every sensor off, except for a gesture page's Try it card.
+        val paused = Prefs.paused(context)
+        fun on(f: Feature) = (!paused && GesturePrefs.on(context, f.onKey)) || testing == f
         val a = Active(
             chop = on(Feature.CHOP),
             twist = on(Feature.TWIST) && gyro != null,
             backTap = on(Feature.BACK_TAP),
             shake = on(Feature.SHAKE),
             flip = on(Feature.FLIP),
-            putAwayFaceDown = GesturePrefs.on(context, GesturePrefs.PUT_AWAY_ON) &&
+            putAwayFaceDown = !paused && GesturePrefs.on(context, GesturePrefs.PUT_AWAY_ON) &&
                 GesturePrefs.on(context, GesturePrefs.PUT_AWAY_FACE_DOWN),
-            putAwayPocket = GesturePrefs.on(context, GesturePrefs.PUT_AWAY_ON) &&
+            putAwayPocket = !paused && GesturePrefs.on(context, GesturePrefs.PUT_AWAY_ON) &&
                 GesturePrefs.on(context, GesturePrefs.PUT_AWAY_POCKET),
             putAwayDelayMs = GesturePrefs.int(context, GesturePrefs.PUT_AWAY_DELAY_MS).toLong(),
             wave = on(Feature.WAVE) && proximity != null,

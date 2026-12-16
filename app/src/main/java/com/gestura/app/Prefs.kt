@@ -58,10 +58,13 @@ object Prefs {
             STATE_PREFIXES.any { key.startsWith(it) } ||
             key.startsWith("watchdog_")
 
+    /** Every gesture paused (the Gestura tile, the Status page): about this phone, now, so in [device]. */
+    const val KEY_PAUSED = "paused"
+
     /** Keys that hold places on this phone's screen, or this phone's widget id: kept in [device]. */
     private val DEVICE_KEYS = setOf(
         "edge_left_position", "edge_right_position", "bubble_side", "bubble_y",
-        "island_widget_id", "island_widget_pkg",
+        "island_widget_id", "island_widget_pkg", KEY_PAUSED,
     )
     private const val KEY_DEVICE_MIGRATED = "migrated_device_v1"
 
@@ -197,6 +200,14 @@ object Prefs {
     fun vibrates(context: Context): Boolean = feedback(context) != FeedbackMode.OFF
 
     fun fade(context: Context): Boolean = of(context).getBoolean(KEY_FADE, true)
+
+    fun paused(context: Context): Boolean = device(context).getBoolean(KEY_PAUSED, false)
+
+    /** Pauses or resumes every gesture, and has the Gestura tile show it. */
+    fun setPaused(context: Context, on: Boolean) {
+        device(context).edit().putBoolean(KEY_PAUSED, on).apply()
+        PauseTile.refresh(context)
+    }
 
     val DOUBLE_TAP = Slot(KEY_DOUBLE_ACTION, ActionChoice.of(TapAction.LOCK))
     val TRIPLE_TAP = Slot(KEY_TRIPLE_ACTION, ActionChoice.NONE)

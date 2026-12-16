@@ -205,4 +205,9 @@
     <string name="status_pause_title">一時停止中</string>
     <string name="status_pause_body">ジェスチャーは一時停止中です。アイランドは引き続き動作します。</string>
     <string name="status_resume">再開</string>
+    <string name="tile_on">オン</string>
+    <string name="tile_paused">一時停止中</string>
+    <string name="tile_off">オフ</string>
+    <string name="status_pause_switch">ジェスチャーを一時停止</string>
+    <string name="status_pause_switch_sub">端のハンドルとフローティング ボタンが非表示になります。アイランドは動作し続けます。</string>
 </resources>

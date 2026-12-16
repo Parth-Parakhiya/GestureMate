@@ -117,4 +117,11 @@ class PrefsTest {
 
     @Test
     fun unknownStoredFallsBack() = assertEquals(FeedbackMode.OFF, Prefs.feedbackMode("LOUD", false))
+
+    @Test
+    fun pausedIsADeviceKey() {
+        // Pausing is about this phone, now: a backup must not bring a pause to a new phone.
+        assertTrue(Prefs.isDeviceKey(Prefs.KEY_PAUSED))
+        assertFalse(Prefs.isStateKey(Prefs.KEY_PAUSED))
+    }
 }
