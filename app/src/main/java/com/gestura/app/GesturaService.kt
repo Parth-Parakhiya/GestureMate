@@ -15,6 +15,7 @@ import android.content.res.Configuration
 import android.graphics.Path
 import android.graphics.Rect
 import android.media.AudioManager
+import android.hardware.display.DisplayManager
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -25,6 +26,7 @@ import android.os.VibratorManager
 import android.provider.MediaStore
 import android.provider.Settings
 import android.util.Log
+import android.view.Display
 import android.view.KeyEvent
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
@@ -136,11 +138,16 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
                 volume?.cancel()
                 restoreAdaptiveBrightness()
                 EdgeAdjust.active.value = false
+                updateWarm() // the ready windows go while the screen is off
             }
             if (intent.action == Intent.ACTION_SCREEN_ON) {
                 island?.screenOn()
                 trimmed = false // a new session: worth having the windows ready again
-                updateWarm()
+                // Once the wake-up work is done, not during it.
+                Looper.myQueue().addIdleHandler {
+                    updateWarm()
+                    false
+                }
             }
             if (intent.action == Intent.ACTION_USER_PRESENT) island?.unlocked()
             if (intent.action != Intent.ACTION_USER_PRESENT) motion?.update(power.isInteractive)
@@ -275,6 +282,7 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
             islandOn = GesturePrefs.on(this, GesturePrefs.ISLAND_ON),
             paused = Prefs.paused(this),
             trimmed = trimmed,
+            screenOn = power.isInteractive,
         )
         if (WarmWindow.PANEL in warm) panel?.prepare() else panel?.release()
         if (WarmWindow.HUD in warm) hud?.prepare() else hud?.release()
@@ -730,17 +738,17 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
         }
         val choice = GesturePrefs.action(this, slot)
         if (choice.isNone) return
-        if (inCall()) return blocked(g, choice, Block.CALL)
         val isMovement = g.feature in MOVEMENTS
+        if (inCall()) return blockedOutLoud(g, choice, Block.CALL, isMovement)
         if (isMovement && screenOn && keyguard.isKeyguardLocked &&
             !GesturePrefs.on(this, GesturePrefs.MOTION_LOCK_SCREEN)
-        ) return blocked(g, choice, Block.LOCK_SCREEN)
+        ) return blockedOutLoud(g, choice, Block.LOCK_SCREEN, isMovement)
         // One movement, one action: the same swing read twice must not run it twice.
-        if (tooSoon.blocked(g, SystemClock.uptimeMillis())) return blocked(g, choice, Block.TOO_SOON)
+        if (tooSoon.blocked(g, SystemClock.uptimeMillis())) return blocked(g, choice, Block.TOO_SOON, speak = false)
         // In a pocket or bag, movements are walking, not gestures.
         if (isMovement && GesturePrefs.on(this, GesturePrefs.POCKET_GUARD)) {
             motion?.checkCovered { covered ->
-                if (covered) blocked(g, choice, Block.POCKET) else runGesture(choice, from = g.feature, motion = g)
+                if (covered) blocked(g, choice, Block.POCKET, speak = false) else runGesture(choice, from = g.feature, motion = g)
             }
         } else {
             runGesture(choice, from = g.feature, motion = g)
@@ -748,15 +756,29 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
     }
 
     /**
-     * A detected motion gesture that may not run: recorded in Recent gestures, and said with the
-     * screen on (a call, the lock screen). A pocket and "too soon" stay silent: no vibration in a
-     * pocket, and a second buzz would make one movement feel like two.
+     * A call or the lock screen blocked a motion gesture: say so only where it can be seen (see
+     * [blockSpeaks]). A movement first asks the proximity sensor, whatever the pocket-guard
+     * setting: never a buzz in a pocket.
      */
-    private fun blocked(g: MotionHub.Gesture, choice: ActionChoice, block: Block) {
+    private fun blockedOutLoud(g: MotionHub.Gesture, choice: ActionChoice, block: Block, isMovement: Boolean) {
+        val m = motion
+        if (isMovement && m != null) {
+            m.checkCovered { covered -> blocked(g, choice, block, blockSpeaks(block, displayOn(), covered)) }
+        } else {
+            blocked(g, choice, block, blockSpeaks(block, displayOn(), covered = false))
+        }
+    }
+
+    /**
+     * A detected motion gesture that may not run: recorded in Recent gestures, and when [speak]
+     * a vibration and a message say why. Otherwise silent: no vibration in a pocket or at the ear,
+     * and a second buzz would make one movement feel like two.
+     */
+    private fun blocked(g: MotionHub.Gesture, choice: ActionChoice, block: Block, speak: Boolean) {
         log { "$g blocked: $block" }
         RecentGestures.record(this, RecentEvent(System.currentTimeMillis(), g.feature, choice, block))
-        when (block) {
-            Block.CALL, Block.LOCK_SCREEN -> runner?.feedback(
+        when {
+            speak -> runner?.feedback(
                 Outcome.BLOCKED,
                 HudMessage(
                     choice.action.icon,
@@ -767,6 +789,13 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
             else -> runner?.feedback(Outcome.SWALLOWED, null)
         }
     }
+
+    /**
+     * The display is really on. In a call at the ear the proximity sensor turns it off while the
+     * phone still counts as interactive, so [PowerManager.isInteractive] alone isn't enough.
+     */
+    fun displayOn(): Boolean = power.isInteractive &&
+        getSystemService(DisplayManager::class.java).getDisplay(Display.DEFAULT_DISPLAY)?.state == Display.STATE_ON
 
     /**
      * Runs [choice] for a gesture of [from] and records it in Recent gestures. [motion]: a motion

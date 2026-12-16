@@ -9,11 +9,18 @@ enum class WarmWindow { PANEL, HUD }
 
 /**
  * Which windows to keep ready. The panel only when a gesture opens it; the message pill only when
- * the island isn't there to show messages instead. Nothing while paused or after Android asked
- * for memory back (until the screen next turns on).
+ * the island isn't there to show messages instead. Nothing while the screen is off (nobody can use
+ * them, and Android seldom asks a running accessibility service for memory back), while paused,
+ * or after Android did ask (until the screen next turns on).
  */
-fun warmWindows(panelReachable: Boolean, islandOn: Boolean, paused: Boolean, trimmed: Boolean): Set<WarmWindow> {
-    if (paused || trimmed) return emptySet()
+fun warmWindows(
+    panelReachable: Boolean,
+    islandOn: Boolean,
+    paused: Boolean,
+    trimmed: Boolean,
+    screenOn: Boolean = true,
+): Set<WarmWindow> {
+    if (paused || trimmed || !screenOn) return emptySet()
     return buildSet {
         if (panelReachable) add(WarmWindow.PANEL)
         if (!islandOn) add(WarmWindow.HUD)

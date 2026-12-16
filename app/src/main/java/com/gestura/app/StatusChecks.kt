@@ -18,6 +18,8 @@ data class Uses(
     /** Flip to silence with a Do Not Disturb mode. */
     val flip: Boolean,
     val brightnessSlide: Boolean,
+    /** "Tell me if Gestura stops": the only thing the notification permission is for. */
+    val reminder: Boolean = true,
 )
 
 data class Granted(
@@ -45,7 +47,8 @@ fun chosenActions(slotChoices: List<ActionChoice>, panelItems: List<PanelItem>):
  */
 fun checksShown(uses: Uses): List<Check> = Check.entries.filter { check ->
     when (check) {
-        Check.ACCESSIBILITY, Check.NOTIFICATIONS, Check.BATTERY -> true
+        Check.ACCESSIBILITY, Check.BATTERY -> true
+        Check.NOTIFICATIONS -> uses.reminder
         Check.NOTIFICATION_ACCESS -> uses.listenerFeature
         // Leaving Silent for Ring needs Do Not Disturb access too.
         Check.DND_ACCESS -> uses.flip || TapAction.RING_VIBRATE in uses.actions ||
@@ -94,6 +97,7 @@ object StatusChecks {
         listenerFeature = GesturePrefs.on(context, GesturePrefs.ISLAND_ON) && LISTENER_KEYS.any { GesturePrefs.on(context, it) },
         flip = on(context, Feature.FLIP) && GesturePrefs.flipMode(context) != FlipMode.VIBRATE,
         brightnessSlide = on(context, Feature.BRIGHTNESS),
+        reminder = Prefs.remind(context),
     )
 
     fun granted(context: Context, status: AppStatus): Granted = Granted(

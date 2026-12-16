@@ -100,3 +100,12 @@ fun playPauseMessage(playingBefore: Boolean?): Int? = when (playingBefore) {
     false -> R.string.hud_playing
     null -> null
 }
+
+/**
+ * Whether a blocked gesture may vibrate and say why. Only a call or the lock screen, and only
+ * where the person can see the screen: the display really on (at the ear in a call the proximity
+ * sensor turns it off while the phone still counts as awake) and the phone not covered (woken in a
+ * pocket). A pocket or a second read of one movement never speaks.
+ */
+fun blockSpeaks(block: Block, displayOn: Boolean, covered: Boolean): Boolean =
+    (block == Block.CALL || block == Block.LOCK_SCREEN) && displayOn && !covered

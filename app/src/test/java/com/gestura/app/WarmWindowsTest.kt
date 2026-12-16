@@ -18,4 +18,9 @@ class WarmWindowsTest {
         assertEquals(emptySet<WarmWindow>(), warmWindows(panelReachable = true, islandOn = false, paused = true, trimmed = false))
         assertEquals(emptySet<WarmWindow>(), warmWindows(panelReachable = true, islandOn = false, paused = false, trimmed = true))
     }
+
+    @Test fun nothingWhileTheScreenIsOff() {
+        assertEquals(emptySet<WarmWindow>(), warmWindows(panelReachable = true, islandOn = false, paused = false, trimmed = false, screenOn = false))
+        assertEquals(setOf(WarmWindow.PANEL, WarmWindow.HUD), warmWindows(panelReachable = true, islandOn = false, paused = false, trimmed = false, screenOn = true))
+    }
 }

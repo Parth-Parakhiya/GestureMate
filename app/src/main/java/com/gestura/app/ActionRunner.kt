@@ -79,7 +79,7 @@ class ActionRunner(
 
     /** The vibration and message for [outcome], by the user's Feedback choice ([respond]). */
     fun feedback(outcome: Outcome, message: HudMessage?, silentDone: Boolean = false) {
-        val r = respond(outcome, Prefs.feedback(service), power.isInteractive, panelToggle = quiet, silentDone = silentDone)
+        val r = respond(outcome, Prefs.feedback(service), service.displayOn(), panelToggle = quiet, silentDone = silentDone)
         service.haptic(r.haptic)
         if (r.showMessage && message != null) {
             // "Needs access" offers the fix: tapping the pill opens the Status page.

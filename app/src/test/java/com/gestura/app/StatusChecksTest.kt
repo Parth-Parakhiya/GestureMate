@@ -8,8 +8,13 @@ import org.junit.Test
 /** Which Status rows show for which settings, and which of them need attention. */
 class StatusChecksTest {
 
-    private fun uses(vararg actions: TapAction, listener: Boolean = false, flip: Boolean = false, slide: Boolean = false) =
-        Uses(actions.toSet(), listener, flip, slide)
+    private fun uses(
+        vararg actions: TapAction,
+        listener: Boolean = false,
+        flip: Boolean = false,
+        slide: Boolean = false,
+        reminder: Boolean = true,
+    ) = Uses(actions.toSet(), listener, flip, slide, reminder)
 
     private val always = listOf(Check.ACCESSIBILITY, Check.NOTIFICATIONS, Check.BATTERY)
     private val allGranted = Granted(accessibility = true, notifications = true, listener = true, dnd = true, write = true, notRestricted = true)
@@ -69,5 +74,14 @@ class StatusChecksTest {
     fun attentionLeavesOutAccessibility() {
         assertEquals(0, attentionCount(listOf(Check.ACCESSIBILITY)))
         assertEquals(2, attentionCount(listOf(Check.ACCESSIBILITY, Check.DND_ACCESS, Check.BATTERY)))
+    }
+
+    @Test
+    fun notificationsRowOnlyWithTheStopReminder() {
+        // The notification permission is only for "Tell me if Gestura stops": turned off, nothing to nag about.
+        assertFalse(Check.NOTIFICATIONS in checksShown(uses(reminder = false)))
+        val denied = allGranted.copy(notifications = false)
+        assertEquals(emptyList<Check>(), problems(checksShown(uses(reminder = false)), denied))
+        assertEquals(listOf(Check.NOTIFICATIONS), problems(checksShown(uses()), denied))
     }
 }

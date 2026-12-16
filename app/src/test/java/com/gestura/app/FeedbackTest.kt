@@ -3,6 +3,8 @@ package com.gestura.app
 import android.os.VibrationEffect
 import android.view.HapticFeedbackConstants
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Assert.assertFalse
 import org.junit.Test
 
 /** The feedback language: each outcome's vibration and whether its message shows (spec §1). */
@@ -110,4 +112,17 @@ class FeedbackTest {
 
     @Test
     fun unknownPlaybackSaysNothing() = assertEquals(null, playPauseMessage(playingBefore = null))
+
+    @Test fun blockSpeaksOnlyWhereTheScreenIsSeen() {
+        assertTrue(blockSpeaks(Block.CALL, displayOn = true, covered = false))
+        assertTrue(blockSpeaks(Block.LOCK_SCREEN, displayOn = true, covered = false))
+        // At the ear in a call: the proximity sensor turned the display off, the phone is still "interactive".
+        assertFalse(blockSpeaks(Block.CALL, displayOn = false, covered = false))
+        // Woken in a pocket, lock screen up.
+        assertFalse(blockSpeaks(Block.LOCK_SCREEN, displayOn = true, covered = true))
+        assertFalse(blockSpeaks(Block.CALL, displayOn = true, covered = true))
+        // Never: a pocket or a second read of one movement.
+        assertFalse(blockSpeaks(Block.POCKET, displayOn = true, covered = false))
+        assertFalse(blockSpeaks(Block.TOO_SOON, displayOn = true, covered = false))
+    }
 }
