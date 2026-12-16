@@ -53,6 +53,10 @@
     <string name="hud_adaptive_off">Adaptive brightness paused until the screen turns off</string>
     <string name="hud_adaptive_on">Adaptive brightness is on</string>
     <string name="hud_needs_access">Open Gestura to allow access first</string>
+    <string name="hud_next_track">Next track</string>
+    <string name="hud_previous_track">Previous track</string>
+    <string name="hud_paused">Paused</string>
+    <string name="hud_playing">Playing</string>
     <string name="hud_app_missing">That app isn\'t installed any more</string>
     <string name="hud_flashlight_off_soon">Flashlight turns off in %1$d min</string>
 

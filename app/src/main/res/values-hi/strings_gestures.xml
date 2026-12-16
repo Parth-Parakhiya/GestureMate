@@ -49,6 +49,10 @@
     <string name="hud_adaptive_off">स्क्रीन बंद होने तक अडैप्टिव ब्राइटनेस रुकी है</string>
     <string name="hud_adaptive_on">अडैप्टिव ब्राइटनेस चालू है</string>
     <string name="hud_needs_access">पहले Gestura खोलकर अनुमति दें</string>
+    <string name="hud_next_track">अगला ट्रैक</string>
+    <string name="hud_previous_track">पिछला ट्रैक</string>
+    <string name="hud_paused">रोका गया</string>
+    <string name="hud_playing">चल रहा है</string>
     <string name="hud_app_missing">वह ऐप अब इंस्टॉल नहीं है</string>
     <string name="hud_flashlight_off_soon">फ़्लैशलाइट %1$d मिनट में बंद हो जाएगी</string>
     <string name="double_tap_title">डबल-टैप</string>

@@ -592,6 +592,14 @@ else
   [[ -n "$V" ]] && r=ok || r=no
   result "the music card's volume follows a change made elsewhere" $r "${V:-no refresh}"
 fi
+# Actions whose result isn't on screen say what they did (shake: next track, wave: play/pause by default).
+home; fire SHAKE
+glog | grep -q "hud show track_next" && r=ok || r=no
+result "a media action shows its message" $r "$(glog | grep -E 'action|hud show' | tail -3 | tr '\n' ' ')"
+# The fake session is playing and notification access is on, so play/pause knows it pauses.
+fire WAVE
+glog | grep -q "hud show playback" && r=ok || r=no
+result "play/pause says Paused when the music was playing" $r "$(glog | grep -E 'action|hud show' | tail -3 | tr '\n' ' ')"
 ibr --ez island_media false; home; sleep 6
 
 # Cast volume: with music playing on another device, the volume keys move that device's volume.

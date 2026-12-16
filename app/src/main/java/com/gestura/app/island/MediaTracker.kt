@@ -314,13 +314,7 @@ class MediaTracker(
         meta?.let { it.getString(MediaMetadata.METADATA_KEY_TITLE) ?: it.getString(MediaMetadata.METADATA_KEY_DISPLAY_TITLE) }
             ?.takeIf { it.isNotBlank() }
 
-    private fun isPlaying(state: PlaybackState?) = when (state?.state) {
-        PlaybackState.STATE_PLAYING, PlaybackState.STATE_BUFFERING, PlaybackState.STATE_CONNECTING,
-        PlaybackState.STATE_FAST_FORWARDING, PlaybackState.STATE_REWINDING,
-        PlaybackState.STATE_SKIPPING_TO_NEXT, PlaybackState.STATE_SKIPPING_TO_PREVIOUS,
-        PlaybackState.STATE_SKIPPING_TO_QUEUE_ITEM -> true
-        else -> false
-    }
+    private fun isPlaying(state: PlaybackState?) = isPlayingState(state?.state)
 }
 
 /** Outputs other than the phone's own speaker that media plays through when connected. */
@@ -337,3 +331,12 @@ private val EXTERNAL_OUTPUTS = setOf(
 // Android's volume-change broadcast and its stream extra (not in the public SDK, sent since Android 1).
 private const val VOLUME_CHANGED_ACTION = "android.media.VOLUME_CHANGED_ACTION"
 private const val EXTRA_VOLUME_STREAM_TYPE = "android.media.EXTRA_VOLUME_STREAM_TYPE"
+
+/** Whether a session in [state] counts as playing (buffering and skipping included). */
+fun isPlayingState(state: Int?): Boolean = when (state) {
+    PlaybackState.STATE_PLAYING, PlaybackState.STATE_BUFFERING, PlaybackState.STATE_CONNECTING,
+    PlaybackState.STATE_FAST_FORWARDING, PlaybackState.STATE_REWINDING,
+    PlaybackState.STATE_SKIPPING_TO_NEXT, PlaybackState.STATE_SKIPPING_TO_PREVIOUS,
+    PlaybackState.STATE_SKIPPING_TO_QUEUE_ITEM -> true
+    else -> false
+}

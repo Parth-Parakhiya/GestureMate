@@ -49,6 +49,10 @@
     <string name="hud_adaptive_off">Brillo automático en pausa hasta que se apague la pantalla</string>
     <string name="hud_adaptive_on">El brillo automático está activado</string>
     <string name="hud_needs_access">Abre Gestura para dar acceso primero</string>
+    <string name="hud_next_track">Siguiente pista</string>
+    <string name="hud_previous_track">Pista anterior</string>
+    <string name="hud_paused">En pausa</string>
+    <string name="hud_playing">Reproduciendo</string>
     <string name="hud_app_missing">Esa app ya no está instalada</string>
     <string name="hud_flashlight_off_soon">La linterna se apagará en %1$d min</string>
     <string name="double_tap_title">Doble toque</string>

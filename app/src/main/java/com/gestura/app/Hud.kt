@@ -57,6 +57,9 @@ class Hud(
     private val handler = Handler(Looper.getMainLooper())
     private var view: ComposeView? = null
     private var owner: OverlayLifecycle? = null
+
+    /** The window's view while it is on screen, for Android's own haptics (see GesturaService.haptic). */
+    val attachedView: View? get() = view?.takeIf { it.isAttachedToWindow }
     private var message by mutableStateOf<Message?>(null)
     private var visible = MutableTransitionState(false)
 
@@ -77,6 +80,8 @@ class Hud(
     /** [key]: a newer message with the same key replaces the older one in the island. */
     fun show(icon: ImageVector, text: String, progress: Float? = null, durationMs: Long = 1600, key: String = "hud") {
         // Island alerts last at least 2 s, like its own system alerts.
+        // The key only: a message can quote what the user set up, and logs never carry text.
+        if (BuildConfig.DEBUG) android.util.Log.d("Gestura", "hud show $key")
         val alert = IslandAlert(key, IslandContent(icon, text, progress = progress), maxOf(durationMs, 2000))
         if (routeHud(router(), alert)) return
         message = Message(icon, text, progress)

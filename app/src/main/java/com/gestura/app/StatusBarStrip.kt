@@ -54,6 +54,9 @@ class StatusBarStrip(
 
     val isShown: Boolean get() = shown
 
+    /** The window's view while it is on screen, for Android's own haptics (see GesturaService.haptic). */
+    val attachedView: android.view.View? get() = view.takeIf { it.isAttachedToWindow }
+
     // WindowManager can throw during unbind or display changes; a crash here
     // would make Android switch the accessibility service off.
     fun show(heightPx: Int) {

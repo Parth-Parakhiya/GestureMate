@@ -101,4 +101,13 @@ class FeedbackTest {
         assertEquals(HapticFeedbackConstants.REJECT, hapticConstant(Haptic.REJECT))
         assertEquals(null, hapticConstant(Haptic.NONE))
     }
+
+    @Test
+    fun playPauseSaysTheNewState() {
+        assertEquals(R.string.hud_paused, playPauseMessage(playingBefore = true))
+        assertEquals(R.string.hud_playing, playPauseMessage(playingBefore = false))
+    }
+
+    @Test
+    fun unknownPlaybackSaysNothing() = assertEquals(null, playPauseMessage(playingBefore = null))
 }

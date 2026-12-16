@@ -47,6 +47,9 @@ class FloatingButton(
 
     private val windowManager = service.getSystemService(WindowManager::class.java)
     private val view = Bubble()
+
+    /** The window's view while it is on screen, for Android's own haptics (see GesturaService.haptic). */
+    val attachedView: android.view.View? get() = view.takeIf { it.isAttachedToWindow }
     private var config: Config? = null
     private var shown = false
 

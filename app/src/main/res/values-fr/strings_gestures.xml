@@ -49,6 +49,10 @@
     <string name="hud_adaptive_off">Luminosité adaptative en pause jusqu\'à ce que l\'écran s\'éteigne</string>
     <string name="hud_adaptive_on">La luminosité adaptative est activée</string>
     <string name="hud_needs_access">Ouvrez Gestura pour autoriser l\'accès d\'abord</string>
+    <string name="hud_next_track">Titre suivant</string>
+    <string name="hud_previous_track">Titre précédent</string>
+    <string name="hud_paused">En pause</string>
+    <string name="hud_playing">Lecture</string>
     <string name="hud_app_missing">Cette app n\'est plus installée</string>
     <string name="hud_flashlight_off_soon">La lampe s\'éteindra dans %1$d min</string>
     <string name="double_tap_title">Double appui</string>

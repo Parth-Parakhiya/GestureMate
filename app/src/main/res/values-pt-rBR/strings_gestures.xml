@@ -49,6 +49,10 @@
     <string name="hud_adaptive_off">Brilho adaptável pausado até a tela desligar</string>
     <string name="hud_adaptive_on">O brilho adaptável está ativado</string>
     <string name="hud_needs_access">Abra o Gestura para permitir o acesso primeiro</string>
+    <string name="hud_next_track">Próxima faixa</string>
+    <string name="hud_previous_track">Faixa anterior</string>
+    <string name="hud_paused">Pausado</string>
+    <string name="hud_playing">Tocando</string>
     <string name="hud_app_missing">Esse app não está mais instalado</string>
     <string name="hud_flashlight_off_soon">A lanterna desliga em %1$d min</string>
     <string name="double_tap_title">Toque duplo</string>

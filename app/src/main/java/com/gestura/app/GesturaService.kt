@@ -319,7 +319,7 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
      * the fade on arrives a moment later.
      */
     fun lock(onLocked: (Boolean) -> Unit = {}): Boolean {
-        buzz()
+        // No click: the screen going off is the feedback (and put-away may be in a pocket).
         val doLock = { onLocked(performGlobalAction(GLOBAL_ACTION_LOCK_SCREEN)) }
         val overlay = fade
         if (overlay != null && power.isInteractive && Prefs.fade(this) &&
@@ -689,7 +689,7 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
     }
 
     private fun runGesture(choice: ActionChoice, anchor: PanelAnchor? = null) {
-        runner?.run(choice, anchor) { ok -> if (ok) Prefs.recordSuccess(this) }
+        runner?.run(choice, anchor) { outcome -> if (outcome.ok) Prefs.recordSuccess(this) }
     }
 
     private fun inCall(): Boolean = audio.mode != AudioManager.MODE_NORMAL
@@ -797,9 +797,9 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
         }
         // Count a success only once the action really happened (a faded lock
         // reports its result after the fade).
-        runner?.run(choice) { ok ->
-            log { "run ${choice.encode()} on $surface -> $ok" }
-            if (ok) {
+        runner?.run(choice) { outcome ->
+            log { "run ${choice.encode()} on $surface -> ${outcome.ok} $outcome" }
+            if (outcome.ok) {
                 Prefs.recordSuccess(this)
                 if (taps == 2) {
                     when (surface) {
@@ -1211,6 +1211,25 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
         torch = null
         surface = null
         if (instance === this) instance = null
+    }
+
+    /**
+     * An action's vibration ([respond] already applied the Feedback choice). Android's own haptic
+     * constants through a Gestura view on screen from Android 14 (they follow the phone's touch
+     * feedback setting); a predefined vibration otherwise, e.g. with the screen off.
+     */
+    fun haptic(h: Haptic) {
+        if (h == Haptic.NONE) return
+        val view = if (Build.VERSION.SDK_INT >= 34) {
+            hud?.attachedView ?: watcher?.attachedView ?: strip?.attachedView ?: edges?.attachedView ?: bubble?.attachedView
+        } else {
+            null
+        }
+        val constant = hapticConstant(h)
+        if (view != null && constant != null && view.performHapticFeedback(constant)) return
+        val effect = fallbackEffect(h) ?: return
+        val vibrator = getSystemService(VibratorManager::class.java)?.defaultVibrator ?: return
+        vibrator.vibrate(VibrationEffect.createPredefined(effect))
     }
 
     /** A short haptic tick, if the user wants them. [always] ignores that setting (flip confirmation). */

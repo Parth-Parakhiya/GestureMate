@@ -5,6 +5,7 @@ import android.app.NotificationManager
 import android.bluetooth.BluetoothManager
 import android.content.Intent
 import android.location.LocationManager
+import android.media.session.MediaSessionManager
 import android.media.AudioManager
 import android.net.wifi.WifiManager
 import android.os.PowerManager
@@ -12,12 +13,22 @@ import android.os.SystemClock
 import android.provider.Settings
 import android.util.Log
 import android.view.KeyEvent
+import androidx.compose.ui.graphics.vector.ImageVector
 import com.gestura.app.island.IslandController
+import com.gestura.app.island.IslandListener
+import com.gestura.app.island.isPlayingState
+
+/** A message for the pill (or the island): what an action did. */
+data class HudMessage(val icon: ImageVector, val text: String, val key: String = "hud")
+
+/** How an action went, and what it would say about it. */
+data class Ran(val outcome: Outcome, val message: HudMessage? = null)
 
 /**
  * Runs a gesture's action. Shared by every gesture so they all behave the
- * same: the same haptic tick, the same pop-up confirmations, the same rules
- * for what may run with the screen off.
+ * same: every action ends in one [Outcome], and [feedback] turns it into the
+ * vibration and message ([respond]), with the same rules for what may run
+ * with the screen off.
  */
 class ActionRunner(
     private val service: GesturaService,
@@ -30,21 +41,12 @@ class ActionRunner(
     private val notifications = service.getSystemService(NotificationManager::class.java)
     private val power = service.getSystemService(PowerManager::class.java)
 
-    /**
-     * @param anchor where on screen the gesture came from (opens the panel there)
-     * @param onResult Android's answer; for a faded lock it arrives after the fade
-     */
     /** True while running a panel toggle, which plays its own toggle haptic instead. */
     private var quiet = false
 
-    /** The action's confirmation buzz, unless running quietly. */
-    private fun confirm() {
-        if (!quiet) service.buzz()
-    }
-
     /**
      * Runs a toggle from the shortcuts panel: the panel plays Android's toggle haptic itself, so
-     * the action doesn't buzz too.
+     * the action doesn't vibrate too.
      */
     fun runQuietly(choice: ActionChoice) {
         quiet = true
@@ -55,24 +57,43 @@ class ActionRunner(
         }
     }
 
-    fun run(choice: ActionChoice, anchor: PanelAnchor? = null, onResult: (Boolean) -> Unit = {}) {
+    /**
+     * @param anchor where on screen the gesture came from (opens the panel there)
+     * @param onResult how it went; for a faded lock it arrives after the fade
+     */
+    fun run(choice: ActionChoice, anchor: PanelAnchor? = null, onResult: (Outcome) -> Unit = {}) {
         val action = choice.action
-        if (choice.isNone) return onResult(false)
-        val done: (Boolean) -> Unit = { ok ->
-            if (BuildConfig.DEBUG) Log.d("Gestura", "action ${choice.encode()} -> $ok")
-            onResult(ok)
+        if (choice.isNone) return onResult(Outcome.NOTHING)
+        val done: (Ran) -> Unit = { ran ->
+            if (BuildConfig.DEBUG) Log.d("Gestura", "action ${choice.encode()} -> ${ran.outcome.ok} ${ran.outcome}")
+            feedback(ran.outcome, ran.message, silentDone = action in SILENT_DONE)
+            onResult(ran.outcome)
         }
-        if (!power.isInteractive && !action.worksScreenOff) return done(false)
+        if (!power.isInteractive && !action.worksScreenOff) return done(Ran(Outcome.NOTHING))
         if (action == TapAction.LOCK) {
-            service.lock(done)
+            service.lock { ok -> done(Ran(if (ok) Outcome.DONE else Outcome.NOTHING)) }
             return
         }
         done(perform(choice, anchor))
     }
 
-    private fun perform(choice: ActionChoice, anchor: PanelAnchor?): Boolean = when (choice.action) {
-        TapAction.NONE, TapAction.LOCK -> false
-        TapAction.SCREENSHOT -> global(AccessibilityService.GLOBAL_ACTION_TAKE_SCREENSHOT, buzz = false)
+    /** The vibration and message for [outcome], by the user's Feedback choice ([respond]). */
+    fun feedback(outcome: Outcome, message: HudMessage?, silentDone: Boolean = false) {
+        val r = respond(outcome, Prefs.feedback(service), power.isInteractive, panelToggle = quiet, silentDone = silentDone)
+        service.haptic(r.haptic)
+        if (r.showMessage && message != null) hud()?.show(message.icon, message.text, key = message.key)
+    }
+
+    private fun msg(action: TapAction, text: Int, key: String = "hud", vararg args: Any) =
+        HudMessage(action.icon, service.getString(text, *args), key)
+
+    private fun done(ok: Boolean) = Ran(if (ok) Outcome.DONE else Outcome.NOTHING)
+
+    private fun toggled(on: Boolean, message: HudMessage?) = Ran(if (on) Outcome.TURNED_ON else Outcome.TURNED_OFF, message)
+
+    private fun perform(choice: ActionChoice, anchor: PanelAnchor?): Ran = when (choice.action) {
+        TapAction.NONE, TapAction.LOCK -> Ran(Outcome.NOTHING)
+        TapAction.SCREENSHOT -> global(AccessibilityService.GLOBAL_ACTION_TAKE_SCREENSHOT)
         TapAction.NOTIFICATIONS -> global(AccessibilityService.GLOBAL_ACTION_NOTIFICATIONS)
         TapAction.QUICK_SETTINGS -> global(AccessibilityService.GLOBAL_ACTION_QUICK_SETTINGS)
         TapAction.RECENTS -> global(AccessibilityService.GLOBAL_ACTION_RECENTS)
@@ -80,26 +101,32 @@ class ActionRunner(
         TapAction.BACK -> global(AccessibilityService.GLOBAL_ACTION_BACK)
         TapAction.SPLIT_SCREEN -> global(AccessibilityService.GLOBAL_ACTION_TOGGLE_SPLIT_SCREEN)
         TapAction.POWER_MENU -> global(AccessibilityService.GLOBAL_ACTION_POWER_DIALOG)
-        TapAction.SHORTCUTS_PANEL -> {
-            confirm()
-            service.openPanel(anchor?.side, anchor?.y)
-        }
+        TapAction.SHORTCUTS_PANEL -> done(service.openPanel(anchor?.side, anchor?.y))
         TapAction.FLASHLIGHT -> flashlight()
         TapAction.CAMERA -> launch(LaunchActivity.WHAT_CAMERA)
         TapAction.ASSISTANT -> launch(LaunchActivity.WHAT_ASSISTANT)
         TapAction.OPEN_APP -> launch(LaunchActivity.WHAT_APP, choice.app)
-        TapAction.PLAY_PAUSE -> mediaKey(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)
-        TapAction.NEXT_TRACK -> mediaKey(KeyEvent.KEYCODE_MEDIA_NEXT)
-        TapAction.PREVIOUS_TRACK -> mediaKey(KeyEvent.KEYCODE_MEDIA_PREVIOUS)
+        TapAction.PLAY_PAUSE -> {
+            val before = playingBefore()
+            mediaKey(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)
+            Ran(Outcome.DONE_HIDDEN, playPauseMessage(before)?.let { msg(TapAction.PLAY_PAUSE, it, "playback") })
+        }
+        TapAction.NEXT_TRACK -> {
+            mediaKey(KeyEvent.KEYCODE_MEDIA_NEXT)
+            Ran(Outcome.DONE_HIDDEN, msg(TapAction.NEXT_TRACK, R.string.hud_next_track, "track_next"))
+        }
+        TapAction.PREVIOUS_TRACK -> {
+            mediaKey(KeyEvent.KEYCODE_MEDIA_PREVIOUS)
+            Ran(Outcome.DONE_HIDDEN, msg(TapAction.PREVIOUS_TRACK, R.string.hud_previous_track, "track_previous"))
+        }
         TapAction.VOLUME_PANEL -> {
-            confirm()
             // The island's volume card when it can show it; Android's volume panel otherwise.
             if (island()?.openVolumeCard() != true) {
                 audio.adjustSuggestedStreamVolume(
                     AudioManager.ADJUST_SAME, AudioManager.USE_DEFAULT_STREAM_TYPE, AudioManager.FLAG_SHOW_UI,
                 )
             }
-            true
+            Ran(Outcome.DONE)
         }
         TapAction.DO_NOT_DISTURB -> toggleDnd()
         TapAction.RING_VIBRATE -> toggleRingVibrate()
@@ -144,127 +171,107 @@ class ActionRunner(
         else -> false
     }
 
-    private fun global(action: Int, buzz: Boolean = true): Boolean {
-        if (buzz) confirm()
-        return service.performGlobalAction(action)
-    }
+    private fun global(action: Int): Ran = done(service.performGlobalAction(action))
 
-    private fun flashlight(): Boolean {
-        val t = torch() ?: return false
+    private fun flashlight(): Ran {
+        val t = torch() ?: return Ran(Outcome.NOTHING)
         val autoOff = GesturePrefs.int(service, GesturePrefs.TORCH_AUTO_OFF_MIN)
         val turningOn = !t.isOn
-        val ok = t.toggle(GesturePrefs.int(service, GesturePrefs.TORCH_LEVEL), autoOff)
-        if (ok) {
-            confirm()
-            if (turningOn && autoOff > 0 && power.isInteractive) {
-                hud()?.show(TapAction.FLASHLIGHT.icon, service.getString(R.string.hud_flashlight_off_soon, autoOff), key = "torch")
-            }
-        }
-        return ok
+        if (!t.toggle(GesturePrefs.int(service, GesturePrefs.TORCH_LEVEL), autoOff)) return Ran(Outcome.NOTHING)
+        val note = if (turningOn && autoOff > 0) msg(TapAction.FLASHLIGHT, R.string.hud_flashlight_off_soon, "torch", autoOff) else null
+        return toggled(turningOn, note)
     }
 
-    private fun launch(what: String, packageName: String? = null): Boolean {
-        if (what == LaunchActivity.WHAT_APP && packageName == null) return false
-        confirm()
-        return runCatching { service.startActivity(LaunchActivity.intent(service, what, packageName)) }.isSuccess
+    private fun launch(what: String, packageName: String? = null): Ran {
+        if (what == LaunchActivity.WHAT_APP && packageName == null) return Ran(Outcome.NOTHING)
+        return done(runCatching { service.startActivity(LaunchActivity.intent(service, what, packageName)) }.isSuccess)
     }
 
-    private fun mediaKey(code: Int): Boolean {
-        confirm()
+    private fun mediaKey(code: Int) {
         val now = SystemClock.uptimeMillis()
         audio.dispatchMediaKeyEvent(KeyEvent(now, now, KeyEvent.ACTION_DOWN, code, 0))
         audio.dispatchMediaKeyEvent(KeyEvent(now, now, KeyEvent.ACTION_UP, code, 0))
-        return true
+    }
+
+    /**
+     * Whether the top media session plays right now, read with the island's notification access;
+     * null without it (or with no session), so play/pause then says nothing.
+     */
+    private fun playingBefore(): Boolean? {
+        if (!IslandListener.granted(service)) return null
+        return runCatching {
+            service.getSystemService(MediaSessionManager::class.java)
+                .getActiveSessions(IslandListener.component(service))
+                .firstOrNull()
+                ?.let { isPlayingState(it.playbackState?.state) }
+        }.getOrNull()
     }
 
     /** The action needs access the user hasn't granted yet: say so instead of failing silently. */
-    private fun needsAccess(): Boolean {
-        hud()?.show(TapAction.DO_NOT_DISTURB.icon, service.getString(R.string.hud_needs_access))
-        return false
-    }
+    private fun needsAccess(action: TapAction) = Ran(Outcome.NEEDS_ACCESS, msg(action, R.string.hud_needs_access))
 
-    private fun toggleDnd(): Boolean {
-        if (!notifications.isNotificationPolicyAccessGranted) return needsAccess()
+    private fun toggleDnd(): Ran {
+        if (!notifications.isNotificationPolicyAccessGranted) return needsAccess(TapAction.DO_NOT_DISTURB)
         val on = notifications.currentInterruptionFilter > NotificationManager.INTERRUPTION_FILTER_ALL
         notifications.setInterruptionFilter(
             if (on) NotificationManager.INTERRUPTION_FILTER_ALL else NotificationManager.INTERRUPTION_FILTER_PRIORITY,
         )
-        confirm()
-        if (power.isInteractive) {
-            hud()?.show(TapAction.DO_NOT_DISTURB.icon, service.getString(if (on) R.string.hud_dnd_off else R.string.hud_dnd_on), key = "dnd")
-        }
-        return true
+        return toggled(!on, msg(TapAction.DO_NOT_DISTURB, if (on) R.string.hud_dnd_off else R.string.hud_dnd_on, "dnd"))
     }
 
-    private fun toggleRingVibrate(): Boolean {
+    private fun toggleRingVibrate(): Ran {
         val toVibrate = audio.ringerMode != AudioManager.RINGER_MODE_VIBRATE
         val ok = runCatching {
             audio.ringerMode = if (toVibrate) AudioManager.RINGER_MODE_VIBRATE else AudioManager.RINGER_MODE_NORMAL
         }.isSuccess
-        if (!ok) return needsAccess() // leaving Silent needs Do Not Disturb access
-        confirm()
-        if (power.isInteractive) {
-            hud()?.show(TapAction.RING_VIBRATE.icon, service.getString(if (toVibrate) R.string.hud_vibrate else R.string.hud_ring), key = "ringer")
-        }
-        return true
+        if (!ok) return needsAccess(TapAction.RING_VIBRATE) // leaving Silent needs Do Not Disturb access
+        return toggled(toVibrate, msg(TapAction.RING_VIBRATE, if (toVibrate) R.string.hud_vibrate else R.string.hud_ring, "ringer"))
     }
 
-    private fun toggleRotation(): Boolean {
-        if (!Settings.System.canWrite(service)) return needsAccess()
+    private fun toggleRotation(): Ran {
+        if (!Settings.System.canWrite(service)) return needsAccess(TapAction.AUTO_ROTATE)
         val on = isActive(TapAction.AUTO_ROTATE)
         val ok = runCatching {
             Settings.System.putInt(service.contentResolver, Settings.System.ACCELEROMETER_ROTATION, if (on) 0 else 1)
         }.getOrDefault(false)
-        if (ok) {
-            confirm()
-            hud()?.show(TapAction.AUTO_ROTATE.icon, service.getString(if (on) R.string.hud_rotate_off else R.string.hud_rotate_on), key = "rotate")
-        }
-        return ok
+        if (!ok) return Ran(Outcome.NOTHING)
+        return toggled(!on, msg(TapAction.AUTO_ROTATE, if (on) R.string.hud_rotate_off else R.string.hud_rotate_on, "rotate"))
     }
 
-    private fun toggleMuteMedia(): Boolean {
+    private fun toggleMuteMedia(): Ran {
         val muted = audio.isStreamMute(AudioManager.STREAM_MUSIC)
         audio.adjustStreamVolume(
             AudioManager.STREAM_MUSIC, if (muted) AudioManager.ADJUST_UNMUTE else AudioManager.ADJUST_MUTE, 0,
         )
-        confirm()
-        if (power.isInteractive) {
-            hud()?.show(TapAction.MUTE_MEDIA.icon, service.getString(if (muted) R.string.hud_media_unmuted else R.string.hud_media_muted))
-        }
-        return true
+        // Muting is what this toggle turns on.
+        return toggled(!muted, msg(TapAction.MUTE_MEDIA, if (muted) R.string.hud_media_unmuted else R.string.hud_media_muted))
     }
 
-    private fun toggleSilent(): Boolean {
+    private fun toggleSilent(): Ran {
         // Android only lets apps with Do Not Disturb access switch Silent on or off.
-        if (!notifications.isNotificationPolicyAccessGranted) return needsAccess()
+        if (!notifications.isNotificationPolicyAccessGranted) return needsAccess(TapAction.SILENT)
         val toSilent = audio.ringerMode != AudioManager.RINGER_MODE_SILENT
         val ok = runCatching {
             audio.ringerMode = if (toSilent) AudioManager.RINGER_MODE_SILENT else AudioManager.RINGER_MODE_NORMAL
         }.isSuccess
-        if (!ok) return needsAccess()
-        confirm()
-        if (power.isInteractive) {
-            hud()?.show(TapAction.SILENT.icon, service.getString(if (toSilent) R.string.hud_silent else R.string.hud_ring), key = "ringer")
-        }
-        return true
+        if (!ok) return needsAccess(TapAction.SILENT)
+        return toggled(toSilent, msg(TapAction.SILENT, if (toSilent) R.string.hud_silent else R.string.hud_ring, "ringer"))
     }
 
-    private fun toggleKeepAwake(): Boolean {
-        val k = keepAwake() ?: return false
+    private fun toggleKeepAwake(): Ran {
+        val k = keepAwake() ?: return Ran(Outcome.NOTHING)
         val on = if (k.isOn) {
             k.turnOff()
             false
         } else {
-            if (!k.turnOn()) return false
+            if (!k.turnOn()) return Ran(Outcome.NOTHING)
             true
         }
-        confirm()
-        hud()?.show(TapAction.KEEP_AWAKE.icon, service.getString(if (on) R.string.hud_keep_awake_on else R.string.hud_keep_awake_off))
-        return true
+        return toggled(on, msg(TapAction.KEEP_AWAKE, if (on) R.string.hud_keep_awake_on else R.string.hud_keep_awake_off))
     }
 
-    private fun toggleAutoBrightness(): Boolean {
-        if (!Settings.System.canWrite(service)) return needsAccess()
+    private fun toggleAutoBrightness(): Ran {
+        if (!Settings.System.canWrite(service)) return needsAccess(TapAction.AUTO_BRIGHTNESS)
         val on = isActive(TapAction.AUTO_BRIGHTNESS)
         val ok = runCatching {
             Settings.System.putInt(
@@ -272,23 +279,21 @@ class ActionRunner(
                 if (on) Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL else Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC,
             )
         }.getOrDefault(false)
-        if (ok) {
-            confirm()
-            hud()?.show(
-                TapAction.AUTO_BRIGHTNESS.icon,
-                service.getString(if (on) R.string.hud_auto_brightness_off else R.string.hud_auto_brightness_on),
-            )
-        }
-        return ok
+        if (!ok) return Ran(Outcome.NOTHING)
+        return toggled(
+            !on,
+            msg(TapAction.AUTO_BRIGHTNESS, if (on) R.string.hud_auto_brightness_off else R.string.hud_auto_brightness_on),
+        )
     }
 
     /** Apps may not switch Wi-Fi, Bluetooth and the like: open Android's own controls instead. */
-    private fun openControls(intent: Intent): Boolean {
-        confirm()
-        return runCatching { service.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess
-    }
+    private fun openControls(intent: Intent): Ran =
+        done(runCatching { service.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess)
 
     companion object {
+        /** Their own feedback is enough: the screen going off, Android's screenshot flash. */
+        private val SILENT_DONE = setOf(TapAction.LOCK, TapAction.SCREENSHOT)
+
         /** Intent for the screen where the user grants an action's special access. */
         fun accessSettings(service: android.content.Context, needs: TapAction.Needs): Intent? = when (needs) {
             TapAction.Needs.NOTHING -> null

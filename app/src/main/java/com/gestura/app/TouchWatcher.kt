@@ -21,6 +21,9 @@ class TouchWatcher(
     private val windowManager = service.getSystemService(WindowManager::class.java)
     private var shown = false
 
+    /** The window's view while it is on screen, for Android's own haptics (see GesturaService.haptic). */
+    val attachedView: View? get() = view.takeIf { it.isAttachedToWindow }
+
     @SuppressLint("ClickableViewAccessibility")
     private val view = View(service).apply {
         // Invisible helper window: keep it out of the accessibility tree.

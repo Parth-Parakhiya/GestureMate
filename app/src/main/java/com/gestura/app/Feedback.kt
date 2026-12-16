@@ -90,3 +90,13 @@ fun hapticConstant(h: Haptic): Int? = when (h) {
     Haptic.TOGGLE_OFF -> HapticFeedbackConstants.TOGGLE_OFF
     Haptic.REJECT -> HapticFeedbackConstants.REJECT
 }
+
+/**
+ * What play/pause says. It sends one toggle key, so only the state before it tells which way it
+ * went; unknown (no notification access, no session) says nothing: a wrong "Paused" is worse.
+ */
+fun playPauseMessage(playingBefore: Boolean?): Int? = when (playingBefore) {
+    true -> R.string.hud_paused
+    false -> R.string.hud_playing
+    null -> null
+}

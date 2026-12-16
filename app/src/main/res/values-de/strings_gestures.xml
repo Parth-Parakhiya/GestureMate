@@ -49,6 +49,10 @@
     <string name="hud_adaptive_off">Automatische Helligkeit pausiert, bis das Display ausgeht</string>
     <string name="hud_adaptive_on">Automatische Helligkeit ist an</string>
     <string name="hud_needs_access">Öffne zuerst Gestura, um den Zugriff zu erlauben</string>
+    <string name="hud_next_track">Nächster Titel</string>
+    <string name="hud_previous_track">Vorheriger Titel</string>
+    <string name="hud_paused">Pausiert</string>
+    <string name="hud_playing">Wird abgespielt</string>
     <string name="hud_app_missing">Diese App ist nicht mehr installiert</string>
     <string name="hud_flashlight_off_soon">Taschenlampe geht in %1$d Min. aus</string>
     <string name="double_tap_title">Doppeltippen</string>

@@ -79,6 +79,9 @@ class EdgeHandles(
 
     private val windowManager = service.getSystemService(WindowManager::class.java)
     private val handles = Side.entries.associateWith { Handle(it) }
+
+    /** The window's view while it is on screen, for Android's own haptics (see GesturaService.haptic). */
+    val attachedView: android.view.View? get() = handles.values.firstOrNull { it.isAttachedToWindow }
     private var config: Config? = null
 
     fun show(config: Config) {
