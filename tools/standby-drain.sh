@@ -29,7 +29,7 @@ snapshot() {
 
 # first number after a "<key>: " style label in a file, empty if missing
 charge_counter() { sed -n 's/^[[:space:]]*Charge counter:[[:space:]]*\([0-9][0-9]*\).*/\1/p' "$1/charge.txt" 2>/dev/null | head -1; }
-epoch() { tr -d '\r' < "$1/time.txt" 2>/dev/null | head -1; }
+epoch() { { tr -d "\r" < "$1/time.txt"; } 2>/dev/null | head -1; }
 uid_of() { sed -n 's/.*uid:\([0-9][0-9]*\).*/\1/p' "$1/uid.txt" 2>/dev/null | head -1; }
 
 # sum a numeric checkin field for one uid: sumfield <file> <uid> <kind> <field-index> [name-col-skip]
