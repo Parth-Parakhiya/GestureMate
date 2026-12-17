@@ -9,21 +9,43 @@ set -u
 PKG=com.gestura.app
 OUT_ROOT=battery-runs
 
-adb_cmd() {
-  if [ -n "${ANDROID_SERIAL:-}" ]; then adb -s "$ANDROID_SERIAL" "$@"; else adb "$@"; fi
+DEVICE=""
+resolve_device() {
+  if [ -n "${ANDROID_SERIAL:-}" ]; then DEVICE=$ANDROID_SERIAL
+  else DEVICE=$(adb devices 2>/dev/null | tr -d '\r' | awk 'NR > 1 && $2 == "device" { print $1; exit }'); fi
+  if [ -z "$DEVICE" ]; then echo "no adb device in state 'device' (set ANDROID_SERIAL or connect one)" >&2; return 1; fi
+  if [ "$(adb -s "$DEVICE" get-state 2>/dev/null | tr -d '\r')" != "device" ]; then
+    echo "device $DEVICE is not reachable (state is not 'device')" >&2; return 1
+  fi
+}
+
+adb_cmd() { adb -s "$DEVICE" "$@"; }
+
+# run one dump into a file; fail loudly if adb fails
+dump() { # file args...
+  local f=$1; shift
+  if ! adb_cmd "$@" > "$f"; then echo "adb failed: $*" >&2; return 1; fi
 }
 
 snapshot() {
   local label=${1:?usage: snapshot <label>}
+  resolve_device || return 1
   local dir="$OUT_ROOT/$(date +%Y-%m-%d-%H%M)-$label"
   mkdir -p "$dir"
-  adb_cmd shell dumpsys batterystats --checkin > "$dir/checkin.txt"
-  adb_cmd shell dumpsys batterystats --charged "$PKG" > "$dir/app.txt"
-  adb_cmd shell dumpsys battery > "$dir/charge.txt"
-  adb_cmd shell dumpsys sensorservice > "$dir/sensors.txt"
-  adb_cmd shell dumpsys power > "$dir/power.txt"
-  { adb_cmd shell date +%s; adb_cmd shell cat /proc/uptime; } | tr -d '\r' > "$dir/time.txt"
-  adb_cmd shell cmd package list packages -U "$PKG" | tr -d '\r' > "$dir/uid.txt"
+  dump "$dir/checkin.txt" shell dumpsys batterystats --checkin || return 1
+  dump "$dir/app.txt" shell dumpsys batterystats --charged "$PKG" || return 1
+  dump "$dir/charge.txt" shell dumpsys battery || return 1
+  dump "$dir/sensors.txt" shell dumpsys sensorservice || return 1
+  dump "$dir/power.txt" shell dumpsys power || return 1
+  dump "$dir/time.txt" shell "date +%s; cat /proc/uptime" || return 1
+  dump "$dir/uid.txt" shell cmd package list packages -U "$PKG" || return 1
+  tr -d '\r' < "$dir/time.txt" > "$dir/time.tmp" && mv "$dir/time.tmp" "$dir/time.txt"
+  tr -d '\r' < "$dir/uid.txt" > "$dir/uid.tmp" && mv "$dir/uid.tmp" "$dir/uid.txt"
+  local f
+  for f in charge.txt checkin.txt time.txt; do
+    if [ ! -s "$dir/$f" ]; then echo "snapshot failed: $dir/$f is empty (device dropped?)" >&2; return 1; fi
+  done
+  if [ -z "$(charge_counter "$dir")" ]; then echo "snapshot failed: no charge counter in $dir/charge.txt" >&2; return 1; fi
   echo "snapshot written to $dir"
 }
 
@@ -58,10 +80,11 @@ compare() {
   local a=${1:?usage: compare <dirA> <dirB>} b=${2:?usage: compare <dirA> <dirB>}
   local ta tb hours="" uid
   ta=$(epoch "$a"); tb=$(epoch "$b")
-  case "$ta$tb" in
-    ''|*[!0-9]*) ;;
-    *) hours=$(awk -v a="$ta" -v b="$tb" 'BEGIN { if (b > a) printf "%.2f", (b - a) / 3600 }') ;;
-  esac
+  case "$ta" in ''|*[!0-9]*) ta="" ;; esac
+  case "$tb" in ''|*[!0-9]*) tb="" ;; esac
+  if [ -n "$ta" ] && [ -n "$tb" ]; then
+    hours=$(awk -v a="$ta" -v b="$tb" 'BEGIN { if (b > a) printf "%.2f", (b - a) / 3600 }')
+  fi
   echo "elapsed hours: ${hours:-n/a}"
 
   local ca cb drop=""
@@ -120,7 +143,9 @@ selftest() {
     case "$out" in *"$want"*) ;; *) echo "selftest FAILED: missing '$want'"; echo "$out"; return 1 ;; esac
   done
   out=$(compare "$here/testdata/drain/a" "$here/testdata/drain/missing") || { echo "selftest FAILED: compare errored on missing dir"; return 1; }
-  case "$out" in *"elapsed hours: n/a"*) ;; *) echo "selftest FAILED: missing dir not n/a"; return 1 ;; esac
+  case "$out" in *"elapsed hours: n/a"*) ;; *) echo "selftest FAILED: missing dirB not n/a"; return 1 ;; esac
+  out=$(compare "$here/testdata/drain/missing" "$here/testdata/drain/b") || { echo "selftest FAILED: compare errored on missing dirA"; return 1; }
+  case "$out" in *"elapsed hours: n/a"*) ;; *) echo "selftest FAILED: missing dirA not n/a"; echo "$out"; return 1 ;; esac
   echo "selftest ok"
 }
 
