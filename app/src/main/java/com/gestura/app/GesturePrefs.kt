@@ -140,9 +140,11 @@ object GesturePrefs {
     const val ISLAND_VOLUME = "island_volume"
     /** Off by default: typing goes through a Gestura window. */
     const val ISLAND_REPLY = "island_reply"
-    /** The app widget shown in the island (an id under IslandWidget.HOST_ID); -1 for none. */
+    /** The island's app widgets, in order, as "id:package,..." (ids under IslandWidget.HOST_ID; see WidgetList). */
+    const val ISLAND_WIDGETS = "island_widgets"
+    /** Older versions kept one widget here (-1 for none); IslandWidget.list moves it into [ISLAND_WIDGETS]. */
     const val ISLAND_WIDGET_ID = "island_widget_id"
-    /** The package that provides the island's widget, so an uninstall can be told from an update. */
+    /** Older versions: the package that provides the one widget (migration only). */
     const val ISLAND_WIDGET_PKG = "island_widget_pkg"
     // Live activities read from notifications and media sessions (need notification access).
     const val ISLAND_LIVE_MEDIA = "island_live_media"

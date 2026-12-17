@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stage 8: several island widgets. -->
+<resources>
+    <string name="s8_widgets">Widgets</string>
+    <string name="s8_widget_add">Ajouter un widget</string>
+    <string name="s8_widget_max">Jusqu\'à 4 widgets</string>
+    <string name="s8_widget_up">Monter</string>
+    <string name="s8_widget_down">Descendre</string>
+    <string name="s8_widget_remove">Retirer</string>
+</resources>

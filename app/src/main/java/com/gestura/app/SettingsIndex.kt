@@ -158,7 +158,7 @@ val SETTINGS_INDEX: List<SearchEntry> = buildList<SearchEntry> {
             R.string.island_peek_all sub R.string.island_peek_all_sub,
             R.string.island_reply sub R.string.island_reply_sub,
             R.string.island_peek_apps.only,
-            R.string.island_widget.only,
+            R.string.s8_widgets.only,
             R.string.bubble_lock_screen.only, R.string.island_collapse.only,
             R.string.island_size.only,
             R.string.island_fit sub R.string.island_fit_sub,
