@@ -898,6 +898,7 @@ private fun EdgeOptions(status: AppStatus) {
                 )
             },
         )
+        PrefSwitch(stringResource(R.string.s8_edge_lock), stringResource(R.string.s8_edge_lock_sub), GesturePrefs.EDGE_LOCK)
     }
     val sideName = stringResource(if (editing == Side.LEFT) R.string.edge_side_left else R.string.edge_side_right)
     Section(stringResource(R.string.edge_moves_for, sideName)) {

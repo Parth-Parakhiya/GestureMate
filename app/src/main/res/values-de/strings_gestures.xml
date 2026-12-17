@@ -94,7 +94,7 @@
     <string name="volume_how">Drücke eine Lautstärketaste zweimal schnell hintereinander. Einmal drücken, gedrückt halten oder drei und mehr schnelle Drücke ändern weiterhin die Lautstärke.</string>
     <string name="edge_title">Randgesten</string>
     <string name="edge_desc">Von einem Griff am Rand wischen</string>
-    <string name="edge_how">Wische vom Griff am Displayrand nach innen: gerade, schräg nach oben oder unten, oder wische und halte. Ein Tippen auf den Griff geht an die App.</string>
+    <string name="edge_how">Wische vom Griff am Displayrand nach innen: gerade, schräg nach oben oder unten, oder wische und halte. Ein Tippen auf den Griff geht an die App. Griff berühren und halten, um ihn zu verschieben.</string>
     <string name="bubble_title">Schwebende Taste</string>
     <string name="bubble_desc">Eine kleine Taste über deinen Apps</string>
     <string name="bubble_how">Tippe, tippe doppelt oder halte die Taste gedrückt. Zieh sie irgendwohin, dann springt sie zum nächsten Rand.</string>
@@ -182,7 +182,7 @@
     <string name="edge_slide_down">Am Rand nach unten wischen</string>
     <string name="edge_double_tap">Doppelt auf den Griff tippen</string>
     <string name="edge_adjust_button">Auf dem Bildschirm anpassen</string>
-    <string name="edge_adjust_button_sub">Griffe an eine beliebige Stelle ihres Rands verschieben und ihre Länge ändern</string>
+    <string name="edge_adjust_button_sub">Griffe an eine beliebige Stelle ihres Rands verschieben und ihre Länge ändern. Griff berühren und halten, um ihn zu verschieben.</string>
     <string name="edge_adjust_go">Anpassen</string>
     <string name="edge_adjust_title">Randgriffe anpassen</string>
     <string name="edge_adjust_body">Ziehe einen Griff, um ihn zu verschieben. Ziehe an seinen runden Enden, um ihn länger oder kürzer zu machen.</string>

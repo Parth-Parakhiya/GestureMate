@@ -94,7 +94,7 @@
     <string name="volume_how">音量ボタンをすばやく2回押します。1回押し、長押し、3回以上のすばやい押しでは、これまでどおり音量が変わります。</string>
     <string name="edge_title">端のジェスチャー</string>
     <string name="edge_desc">端のハンドルからスワイプ</string>
-    <string name="edge_how">画面の端にあるハンドルから内側にスワイプします。まっすぐ、斜め上、斜め下、またはスワイプして長押しできます。ハンドルをタップするとアプリに渡されます。</string>
+    <string name="edge_how">画面の端にあるハンドルから内側にスワイプします。まっすぐ、斜め上、斜め下、またはスワイプして長押しできます。ハンドルをタップするとアプリに渡されます。ハンドルを長押しすると動かせます。</string>
     <string name="bubble_title">フローティング ボタン</string>
     <string name="bubble_desc">アプリの上に表示される小さなボタン</string>
     <string name="bubble_how">ボタンをタップ、ダブルタップ、または長押しします。好きな場所にドラッグすると、近くの端に寄ります。</string>
@@ -181,7 +181,7 @@
     <string name="edge_slide_down">端に沿って下にスライド</string>
     <string name="edge_double_tap">ハンドルをダブルタップ</string>
     <string name="edge_adjust_button">画面上で調整</string>
-    <string name="edge_adjust_button_sub">ハンドルを端の好きな位置に動かし、長さを変えます</string>
+    <string name="edge_adjust_button_sub">ハンドルを端の好きな位置に動かし、長さを変えます。ハンドルを長押しすると動かせます。</string>
     <string name="edge_adjust_go">調整</string>
     <string name="edge_adjust_title">端のハンドルを調整</string>
     <string name="edge_adjust_body">ハンドルをドラッグして移動します。丸い端をドラッグすると長さを変えられます。</string>

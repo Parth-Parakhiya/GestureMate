@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="s8_edge_lock">Lock handle position</string>
+    <string name="s8_edge_lock_sub">Stops a long press from moving the handles.</string>
+</resources>
