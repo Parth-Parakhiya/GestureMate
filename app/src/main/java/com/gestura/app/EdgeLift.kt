@@ -27,6 +27,14 @@ object EdgeLift {
         return (centre.coerceIn(low, screenH - low) * 1000f / screenH).roundToInt()
     }
 
+    /** True when the clamp held the handle back: it is at (or past) the top or bottom limit. */
+    fun atLimit(startPermille: Int, dyPx: Float, screenH: Int, lengthPx: Int): Boolean {
+        if (screenH <= 0) return false
+        val half = (lengthPx / 2f).coerceAtMost(screenH / 2f)
+        val centre = startPermille * screenH / 1000f + dyPx
+        return centre <= half || centre >= screenH - half
+    }
+
     sealed interface Drop {
         /** Barely moved: leave it where it was. */
         data object Keep : Drop

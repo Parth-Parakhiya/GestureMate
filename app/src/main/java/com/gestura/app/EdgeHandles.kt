@@ -90,6 +90,8 @@ class EdgeHandles(
 
     fun show(config: Config) {
         val changed = config != this.config
+        // Adjust mode taking over: a handle being carried goes back first.
+        if (config.editing) handles.values.forEach { it.revertLift() }
         this.config = config
         handles.forEach { (side, handle) ->
             if (config.span(side) != null) handle.show(changed) else handle.hide()
@@ -342,6 +344,7 @@ class EdgeHandles(
             atLimit = false
             inStartBand = true
             lifted = true
+            consumed = true // nothing after the pick-up is ever a tap or a swipe
             handler.removeCallbacks(hold)
             if (BuildConfig.DEBUG) Log.d("Gestura", "edge lift ${side.name.lowercase()}")
             liftHaptic(if (Build.VERSION.SDK_INT >= 34) HapticFeedbackConstants.DRAG_START else HapticFeedbackConstants.LONG_PRESS, 0)
@@ -363,8 +366,7 @@ class EdgeHandles(
                 MotionEvent.ACTION_MOVE -> {
                     liftPermille = EdgeLift.permille(liftStartPermille, dy, screenH, liftLengthPx)
                     placeLifted(screenH)
-                    val wanted = ((liftStartPermille * screenH / 1000f + dy) * 1000f / screenH).toInt()
-                    val limit = liftPermille != wanted
+                    val limit = EdgeLift.atLimit(liftStartPermille, dy, screenH, liftLengthPx)
                     if (limit && !atLimit) liftHaptic(HapticFeedbackConstants.SEGMENT_TICK, 34)
                     atLimit = limit
                     val band = abs(dy) < START_BAND_DP * density
@@ -402,9 +404,9 @@ class EdgeHandles(
                             if (side == Side.LEFT) it.copy(left = moved) else it.copy(right = moved)
                         }
                     }
-                    liftHaptic(HapticFeedbackConstants.GESTURE_END, 34)
+                    liftHaptic(HapticFeedbackConstants.GESTURE_END)
                 }
-                EdgeLift.Drop.Revert -> liftHaptic(HapticFeedbackConstants.REJECT, 30)
+                EdgeLift.Drop.Revert -> liftHaptic(HapticFeedbackConstants.REJECT)
                 EdgeLift.Drop.Keep -> Unit
             }
             lifted = false
@@ -424,8 +426,8 @@ class EdgeHandles(
             invalidate()
         }
 
-        private fun liftHaptic(constant: Int, minSdk: Int) {
-            if (Build.VERSION.SDK_INT >= maxOf(minSdk, 30) && Prefs.vibrates(context)) performHapticFeedback(constant)
+        private fun liftHaptic(constant: Int, minSdk: Int = 0) {
+            if (Build.VERSION.SDK_INT >= minSdk && Prefs.vibrates(context)) performHapticFeedback(constant)
         }
 
         /** Adjust mode: drag the handle to move it, or one of its ends to resize it. */

@@ -24,5 +24,14 @@ class EdgeLiftTest {
         assertEquals(80, EdgeLift.permille(400, -5000f, 2000, 320))   // centre >= 160 px of 2000
         assertEquals(920, EdgeLift.permille(400, 5000f, 2000, 320))
     }
+    @Test fun noLimitTickWellInsideTheScreen() {
+        for (dy in -300..300) assertFalse("dy=$dy", EdgeLift.atLimit(400, dy.toFloat(), 2000, 320))
+    }
+    @Test fun limitTickAtAndPastEachClamp() {
+        assertTrue(EdgeLift.atLimit(400, -640f, 2000, 320))   // centre exactly at 160 px
+        assertTrue(EdgeLift.atLimit(400, -5000f, 2000, 320))
+        assertTrue(EdgeLift.atLimit(400, 5000f, 2000, 320))
+        assertFalse(EdgeLift.atLimit(400, -639f, 2000, 320))
+    }
     @Test fun liftedTouchNeverTaps() { assertFalse(EdgeLift.tapAllowed(true)); assertTrue(EdgeLift.tapAllowed(false)) }
 }
