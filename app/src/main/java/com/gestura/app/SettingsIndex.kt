@@ -122,6 +122,7 @@ val SETTINGS_INDEX: List<SearchEntry> = buildList<SearchEntry> {
             R.string.edge_adjust_button sub R.string.edge_adjust_button_sub,
             R.string.edge_position.only, R.string.edge_length.only, R.string.edge_width.only,
             R.string.edge_hide_fullscreen.only, R.string.edge_hide_keyboard.only,
+            R.string.s8_edge_lock sub R.string.s8_edge_lock_sub,
         ),
     )
     addAll(

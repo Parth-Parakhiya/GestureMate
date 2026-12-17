@@ -82,6 +82,8 @@ object GesturePrefs {
     const val EDGE_STYLE = "edge_style"
     const val EDGE_HIDE_FULLSCREEN = "edge_hide_fullscreen"
     const val EDGE_HIDE_KEYBOARD = "edge_hide_keyboard"
+    /** On: a long press does not pick a handle up to move it. */
+    const val EDGE_LOCK = "edge_lock"
 
     const val BUBBLE_SIZE_DP = "bubble_size_dp"
     const val BUBBLE_IDLE_ALPHA = "bubble_idle_alpha"

@@ -94,7 +94,7 @@
     <string name="volume_how">Pulsa un botón de volumen dos veces, rápido. Una pulsación, mantenerlo pulsado o tres o más pulsaciones rápidas siguen cambiando el volumen.</string>
     <string name="edge_title">Gestos en el borde</string>
     <string name="edge_desc">Desliza desde un asa en el borde</string>
-    <string name="edge_how">Desliza hacia dentro desde el asa del lateral de la pantalla: recto, en diagonal hacia arriba o abajo, o desliza y mantén. Un toque en el asa llega a la app.</string>
+    <string name="edge_how">Desliza hacia dentro desde el asa del lateral de la pantalla: recto, en diagonal hacia arriba o abajo, o desliza y mantén. Un toque en el asa llega a la app. Mantén pulsada un asa para moverla.</string>
     <string name="bubble_title">Botón flotante</string>
     <string name="bubble_desc">Un botón pequeño sobre tus apps</string>
     <string name="bubble_how">Toca, toca dos veces o mantén pulsado el botón. Arrástralo a donde quieras y se moverá al borde más cercano.</string>
@@ -183,7 +183,7 @@
     <string name="edge_slide_down">Deslizar hacia abajo por el borde</string>
     <string name="edge_double_tap">Tocar dos veces el asa</string>
     <string name="edge_adjust_button">Ajustar en pantalla</string>
-    <string name="edge_adjust_button_sub">Mueve las asas a cualquier punto de su borde y cambia su longitud</string>
+    <string name="edge_adjust_button_sub">Mueve las asas a cualquier punto de su borde y cambia su longitud. Mantén pulsada un asa para moverla.</string>
     <string name="edge_adjust_go">Ajustar</string>
     <string name="edge_adjust_title">Ajustar asas del borde</string>
     <string name="edge_adjust_body">Arrastra un asa para moverla. Arrastra sus extremos redondos para alargarla o acortarla.</string>

@@ -138,6 +138,7 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
                 volume?.cancel()
                 restoreAdaptiveBrightness()
                 EdgeAdjust.active.value = false
+                edges?.revertLift() // a handle being carried goes back
                 updateWarm() // the ready windows go while the screen is off
             }
             if (intent.action == Intent.ACTION_SCREEN_ON) {
@@ -1034,6 +1035,7 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
             style = GesturePrefs.edgeStyle(this),
             holdSides = holdSides,
             editing = adjusting,
+            lockPosition = GesturePrefs.on(this, GesturePrefs.EDGE_LOCK),
         )
         e.show(config)
         edgesShown = config
