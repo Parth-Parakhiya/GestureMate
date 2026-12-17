@@ -7,4 +7,10 @@
     <string name="s8_bubble_open_menu">मेन्यू खोलें</string>
     <string name="s8_bubble_move_side">दूसरी तरफ़ ले जाएँ</string>
     <string name="s8_bubble_hide_hour">1 घंटे के लिए छिपाएँ</string>
+    <string name="action_button_menu">बटन का मेन्यू</string>
+    <string name="s8_menu_hide_app">इस ऐप में छिपाएँ</string>
+    <string name="s8_menu_settings">बटन की सेटिंग</string>
+    <string name="s8_hidden_until">%1$s तक छिपा है</string>
+    <string name="s8_show_now">अभी दिखाएँ</string>
+    <string name="s8_hidden_apps">इन ऐप्स में छिपा है</string>
 </resources>

@@ -7,4 +7,10 @@
     <string name="s8_bubble_open_menu">Open menu</string>
     <string name="s8_bubble_move_side">Move to other side</string>
     <string name="s8_bubble_hide_hour">Hide for 1 hour</string>
+    <string name="action_button_menu">Button menu</string>
+    <string name="s8_menu_hide_app">Hide in this app</string>
+    <string name="s8_menu_settings">Button settings</string>
+    <string name="s8_hidden_until">Hidden until %1$s</string>
+    <string name="s8_show_now">Show now</string>
+    <string name="s8_hidden_apps">Hidden in these apps</string>
 </resources>

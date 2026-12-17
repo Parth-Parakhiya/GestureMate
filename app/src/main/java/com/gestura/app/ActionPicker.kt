@@ -60,6 +60,7 @@ fun actionLabel(choice: ActionChoice): String {
  * Bottom sheet listing every action, grouped like Android's settings.
  * @param screenOff the gesture can run with the screen off: mark which actions still work then
  * @param exclude actions that make no sense here (e.g. the panel inside the panel)
+ * @param forBubble a floating-button slot, which also lists the bubble-only actions
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -71,6 +72,8 @@ fun ActionPickerSheet(
     allowNone: Boolean = true,
     screenOff: Boolean = false,
     exclude: Set<TapAction> = emptySet(),
+    /** The floating button's slots: the only ones that offer the button's own menu. */
+    forBubble: Boolean = false,
 ) {
     var choosingApp by remember { mutableStateOf(false) }
     if (choosingApp) {
@@ -103,7 +106,7 @@ fun ActionPickerSheet(
             }
             TapAction.Group.entries.forEach { group ->
                 val actions = TapAction.entries.filter {
-                    it.group == group && it !in exclude && (allowNone || it != TapAction.NONE)
+                    it.group == group && it !in exclude && (forBubble || !it.bubbleOnly) && (allowNone || it != TapAction.NONE)
                 }
                 if (actions.isEmpty()) return@forEach
                 if (group != TapAction.Group.NONE) {

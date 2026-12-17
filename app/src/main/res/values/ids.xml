@@ -4,4 +4,5 @@
     <item name="bubble_double_action" type="id" />
     <item name="bubble_move_side_action" type="id" />
     <item name="bubble_hide_hour_action" type="id" />
+    <item name="bubble_open_menu_action" type="id" />
 </resources>

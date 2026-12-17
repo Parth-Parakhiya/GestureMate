@@ -96,6 +96,8 @@ object GesturePrefs {
     const val BUBBLE_TUCKED = "bubble_tucked"
     /** Until this time, in milliseconds since 1970, the button stays hidden (this phone). */
     const val BUBBLE_HIDDEN_UNTIL = "bubble_hidden_until"
+    /** String set of package names where the floating button stays hidden (backed up). */
+    const val BUBBLE_HIDDEN_APPS = "bubble_hidden_apps"
 
     const val PANEL_ITEMS = "panel_items"
     const val PANEL_COLUMNS = "panel_columns"
@@ -180,7 +182,7 @@ object GesturePrefs {
     val VOLUME_DOWN_DOUBLE = Slot("volume_down_hold_action", ActionChoice.NONE)
     val BUBBLE_TAP = Slot("bubble_tap_action", ActionChoice.of(TapAction.SHORTCUTS_PANEL))
     val BUBBLE_DOUBLE = Slot("bubble_double_action", ActionChoice.of(TapAction.LOCK))
-    val BUBBLE_LONG = Slot("bubble_long_action", ActionChoice.NONE)
+    val BUBBLE_LONG = Slot("bubble_long_action", ActionChoice.of(TapAction.BUTTON_MENU))
 
     fun edge(side: Side, move: EdgeMove): Slot = Slot(
         "edge_${side.name.lowercase()}_${move.name.lowercase()}",
@@ -335,6 +337,13 @@ object GesturePrefs {
         p(context).edit().putStringSet(ISLAND_PEEK_EXCLUDED, pkgs).apply()
     }
 
+    fun bubbleHiddenApps(context: Context): Set<String> =
+        p(context).getStringSet(BUBBLE_HIDDEN_APPS, null)?.toSet() ?: emptySet()
+
+    fun setBubbleHiddenApps(context: Context, pkgs: Set<String>) {
+        p(context).edit().putStringSet(BUBBLE_HIDDEN_APPS, pkgs).apply()
+    }
+
     fun panelItems(context: Context): List<PanelItem> {
         val raw = p(context).getString(PANEL_ITEMS, null) ?: return DEFAULT_PANEL_ITEMS
         return PanelItem.decodeList(raw)
@@ -363,7 +372,7 @@ sealed interface PanelItem {
         fun decode(value: String): PanelItem? = when {
             value.startsWith("a:") ->
                 TapAction.entries.firstOrNull { it.name == value.drop(2) }
-                    ?.takeIf { it != TapAction.NONE && it != TapAction.OPEN_APP && it != TapAction.SHORTCUTS_PANEL }
+                    ?.takeIf { it != TapAction.NONE && it != TapAction.OPEN_APP && it != TapAction.SHORTCUTS_PANEL && !it.bubbleOnly }
                     ?.let { Action(it) }
             value.startsWith("p:") && value.length > 2 -> App(value.drop(2))
             else -> null

@@ -7,4 +7,10 @@
     <string name="s8_bubble_open_menu">Ouvrir le menu</string>
     <string name="s8_bubble_move_side">Passer de l\'autre côté</string>
     <string name="s8_bubble_hide_hour">Masquer pendant 1 heure</string>
+    <string name="action_button_menu">Menu du bouton</string>
+    <string name="s8_menu_hide_app">Masquer dans cette appli</string>
+    <string name="s8_menu_settings">Réglages du bouton</string>
+    <string name="s8_hidden_until">Masqué jusqu\'à %1$s</string>
+    <string name="s8_show_now">Afficher maintenant</string>
+    <string name="s8_hidden_apps">Masqué dans ces applis</string>
 </resources>

@@ -32,4 +32,31 @@ class BubbleRulesTest {
         assertEquals("show", BubbleKeyboardChoice.resolve(null, false))
         assertEquals("hide", BubbleKeyboardChoice.resolve("nonsense", true))
     }
+
+    @Test fun hiddenUntilTimePasses() {
+        assertTrue(BubbleHide.hiddenNow(2000, 1999, null, emptySet()))
+        assertFalse(BubbleHide.hiddenNow(2000, 2000, null, emptySet()))
+    }
+
+    @Test fun hiddenInListedApp() {
+        assertTrue(BubbleHide.hiddenNow(0, 5, "com.x", setOf("com.x")))
+        assertFalse(BubbleHide.hiddenNow(0, 5, "com.y", setOf("com.x")))
+        assertFalse(BubbleHide.hiddenNow(0, 5, null, setOf("com.x")))
+    }
+
+    @Test fun returnsWhenTheHourEnds() {
+        assertEquals(500L, BubbleHide.returnDelayMs(2000, 1500))
+        assertEquals(null, BubbleHide.returnDelayMs(2000, 2000))
+        assertEquals(null, BubbleHide.returnDelayMs(0, 2000))
+    }
+
+    @Test fun buttonMenuIsBubbleOnlyAndDefaultForLongPress() {
+        assertTrue(TapAction.BUTTON_MENU.bubbleOnly)
+        assertEquals(TapAction.BUTTON_MENU, GesturePrefs.BUBBLE_LONG.default.action)
+        assertTrue(TapAction.entries.filter { it.bubbleOnly } == listOf(TapAction.BUTTON_MENU))
+    }
+
+    @Test fun buttonMenuCannotBeAPanelTile() {
+        assertEquals(null, PanelItem.decode("a:BUTTON_MENU"))
+    }
 }

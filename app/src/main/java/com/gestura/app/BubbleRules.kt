@@ -47,3 +47,16 @@ object BubbleFade {
     fun alpha(chosenPercent: Int, touchExploration: Boolean): Int =
         if (touchExploration) 100 else chosenPercent.coerceAtLeast(MIN_ALPHA)
 }
+
+/** When the floating button is hidden on purpose: for a while, or in some apps. */
+object BubbleHide {
+    /** "Hide for 1 hour" lasts this long. */
+    const val HOUR_MS = 60L * 60 * 1000
+
+    /** Hidden until [untilMs] has passed, or while [pkg] is one of [hiddenApps]. */
+    fun hiddenNow(untilMs: Long, nowMs: Long, pkg: String?, hiddenApps: Set<String>): Boolean =
+        nowMs < untilMs || (pkg != null && pkg in hiddenApps)
+
+    /** How long to wait before the button comes back, or null if no timed hide is running. */
+    fun returnDelayMs(untilMs: Long, nowMs: Long): Long? = (untilMs - nowMs).takeIf { it > 0 }
+}

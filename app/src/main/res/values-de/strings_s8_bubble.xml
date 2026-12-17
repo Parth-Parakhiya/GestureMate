@@ -7,4 +7,10 @@
     <string name="s8_bubble_open_menu">Menü öffnen</string>
     <string name="s8_bubble_move_side">Auf die andere Seite</string>
     <string name="s8_bubble_hide_hour">1 Stunde lang ausblenden</string>
+    <string name="action_button_menu">Schaltflächen-Menü</string>
+    <string name="s8_menu_hide_app">In dieser App ausblenden</string>
+    <string name="s8_menu_settings">Einstellungen der Schaltfläche</string>
+    <string name="s8_hidden_until">Ausgeblendet bis %1$s</string>
+    <string name="s8_show_now">Jetzt anzeigen</string>
+    <string name="s8_hidden_apps">In diesen Apps ausgeblendet</string>
 </resources>

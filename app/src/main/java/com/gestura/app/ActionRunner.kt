@@ -144,6 +144,7 @@ class ActionRunner(
         TapAction.BLUETOOTH -> openControls(Intent(Settings.ACTION_BLUETOOTH_SETTINGS))
         TapAction.INTERNET -> openControls(Intent(Settings.Panel.ACTION_INTERNET_CONNECTIVITY))
         TapAction.LOCATION -> openControls(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS))
+        TapAction.BUTTON_MENU -> done(service.openBubbleMenu())
     }
 
     /** On or off, for the shortcuts panel's pills; null when it has no state to show. */

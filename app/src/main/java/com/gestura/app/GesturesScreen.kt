@@ -544,7 +544,7 @@ private fun TryItCard(feature: Feature, serviceOn: Boolean) {
 // ---- building blocks -------------------------------------------------------------------
 
 @Composable
-private fun SlotRow(title: String, slot: Slot, screenOff: Boolean = false, exclude: Set<TapAction> = emptySet()) {
+private fun SlotRow(title: String, slot: Slot, screenOff: Boolean = false, exclude: Set<TapAction> = emptySet(), forBubble: Boolean = false) {
     val context = LocalContext.current
     val choice = prefAction(slot)
     var picking by remember { mutableStateOf(false) }
@@ -561,6 +561,7 @@ private fun SlotRow(title: String, slot: Slot, screenOff: Boolean = false, exclu
             selected = choice,
             screenOff = screenOff,
             exclude = exclude,
+            forBubble = forBubble,
             onPick = {
                 GesturePrefs.setAction(context, slot, it)
                 picking = false
@@ -952,9 +953,9 @@ private fun EdgeOptions(status: AppStatus) {
 @Composable
 private fun BubbleOptions() {
     Section(stringResource(R.string.g_action)) {
-        SlotRow(stringResource(R.string.bubble_tap), GesturePrefs.BUBBLE_TAP)
-        SlotRow(stringResource(R.string.bubble_double), GesturePrefs.BUBBLE_DOUBLE)
-        SlotRow(stringResource(R.string.bubble_long), GesturePrefs.BUBBLE_LONG)
+        SlotRow(stringResource(R.string.bubble_tap), GesturePrefs.BUBBLE_TAP, forBubble = true)
+        SlotRow(stringResource(R.string.bubble_double), GesturePrefs.BUBBLE_DOUBLE, forBubble = true)
+        SlotRow(stringResource(R.string.bubble_long), GesturePrefs.BUBBLE_LONG, forBubble = true)
     }
     Section(stringResource(R.string.g_options)) {
         PrefSlider(
@@ -978,6 +979,49 @@ private fun BubbleOptions() {
             keyboard,
         ) { context.put(GesturePrefs.BUBBLE_KEYBOARD, it) }
         PrefSwitch(stringResource(R.string.bubble_lock_screen), null, GesturePrefs.BUBBLE_LOCK_SCREEN)
+    }
+    BubbleHidden()
+}
+
+/** "Hidden until 14:30" with Show now, and the apps where the button is hidden, each with a Remove button. */
+@Composable
+private fun BubbleHidden() {
+    val context = LocalContext.current
+    val until = rememberPref(GesturePrefs.BUBBLE_HIDDEN_UNTIL) { Prefs.device(it).getLong(GesturePrefs.BUBBLE_HIDDEN_UNTIL, 0L) }
+    // The row goes by itself when the hour is over, even with this page open.
+    var now by remember { mutableStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(until) {
+        BubbleHide.returnDelayMs(until, System.currentTimeMillis())?.let { delay(it) }
+        now = System.currentTimeMillis()
+    }
+    if (until > now) {
+        val time = remember(until) { android.text.format.DateFormat.getTimeFormat(context).format(java.util.Date(until)) }
+        ListItem(
+            content = { Text(stringResource(R.string.s8_hidden_until, time)) },
+            trailingContent = {
+                TextButton(onClick = { Prefs.device(context).edit().remove(GesturePrefs.BUBBLE_HIDDEN_UNTIL).apply() }) {
+                    Text(stringResource(R.string.s8_show_now))
+                }
+            },
+            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+        )
+    }
+    val apps = rememberPref(GesturePrefs.BUBBLE_HIDDEN_APPS) { GesturePrefs.bubbleHiddenApps(it) }
+    if (apps.isNotEmpty()) {
+        val named = remember(apps) { apps.map { it to ShortcutsPanel.appLabel(context, it) }.sortedBy { it.second.lowercase() } }
+        Section(stringResource(R.string.s8_hidden_apps)) {
+            named.forEach { (pkg, label) ->
+                ListItem(
+                    content = { Text(label) },
+                    trailingContent = {
+                        IconButton(onClick = { GesturePrefs.setBubbleHiddenApps(context, apps - pkg) }) {
+                            Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.panel_remove, label))
+                        }
+                    },
+                    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                )
+            }
+        }
     }
 }
 

@@ -40,6 +40,9 @@ class FloatingButton(
 
         /** TalkBack's "Hide for 1 hour". */
         fun onBubbleHideHour()
+
+        /** TalkBack's "Open menu". */
+        fun onBubbleOpenMenu()
     }
 
     /** [leftInsetDp]/[rightInsetDp]: room to leave for an edge handle so the button never covers it. */
@@ -131,6 +134,12 @@ class FloatingButton(
 
     /** Middle of the button, in screen pixels from the top (the panel opens beside it). */
     val centerY: Float get() = params.y + params.height / 2f
+
+    /** Where the button is now, in screen pixels (the menu opens beside it). */
+    val frame: android.graphics.Rect get() = android.graphics.Rect(params.x, params.y, params.x + params.width, params.y + params.height)
+
+    /** Springs to the other screen side (the menu's "Move to other side"). */
+    fun moveToOtherSide() = view.moveToOtherSide()
 
     /** Left of the button when resting against [side]'s edge, tucked in or not. */
     private fun restX(side: Side, tucked: Boolean): Int {
@@ -374,6 +383,9 @@ class FloatingButton(
             info.isClickable = true
             info.isLongClickable = listener.hasAction(Press.LONG)
             info.addAction(
+                AccessibilityNodeInfo.AccessibilityAction(R.id.bubble_open_menu_action, context.getString(R.string.s8_bubble_open_menu)),
+            )
+            info.addAction(
                 AccessibilityNodeInfo.AccessibilityAction(R.id.bubble_move_side_action, context.getString(R.string.s8_bubble_move_side)),
             )
             info.addAction(
@@ -394,6 +406,10 @@ class FloatingButton(
         override fun performAccessibilityAction(action: Int, arguments: android.os.Bundle?): Boolean {
             if (action == R.id.bubble_double_action && listener.hasAction(Press.DOUBLE)) {
                 listener.onBubble(Press.DOUBLE, currentSide())
+                return true
+            }
+            if (action == R.id.bubble_open_menu_action) {
+                listener.onBubbleOpenMenu()
                 return true
             }
             if (action == R.id.bubble_move_side_action) {
