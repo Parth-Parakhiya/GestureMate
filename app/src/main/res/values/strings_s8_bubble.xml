@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="s8_kb_title">When the keyboard is open</string>
+    <string name="s8_kb_hide">Hide</string>
+    <string name="s8_kb_above">Move above it</string>
+    <string name="s8_kb_stay">Stay where it is</string>
+    <string name="s8_bubble_open_menu">Open menu</string>
+    <string name="s8_bubble_move_side">Move to other side</string>
+    <string name="s8_bubble_hide_hour">Hide for 1 hour</string>
+</resources>

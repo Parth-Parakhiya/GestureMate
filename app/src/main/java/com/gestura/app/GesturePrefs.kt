@@ -90,6 +90,12 @@ object GesturePrefs {
     const val BUBBLE_LOCK_SCREEN = "bubble_lock_screen"
     const val BUBBLE_SIDE = "bubble_side"
     const val BUBBLE_Y = "bubble_y"
+    /** [BubbleKeyboard] HIDE / ABOVE / SHOW; read it with [bubbleKeyboard] (older versions had the hide switch above). */
+    const val BUBBLE_KEYBOARD = "bubble_keyboard"
+    /** The button is tucked into its edge (this phone). */
+    const val BUBBLE_TUCKED = "bubble_tucked"
+    /** Until this time, in milliseconds since 1970, the button stays hidden (this phone). */
+    const val BUBBLE_HIDDEN_UNTIL = "bubble_hidden_until"
 
     const val PANEL_ITEMS = "panel_items"
     const val PANEL_COLUMNS = "panel_columns"
@@ -290,6 +296,9 @@ object GesturePrefs {
     fun setAction(context: Context, slot: Slot, choice: ActionChoice) {
         p(context).edit().putString(slot.key, choice.encode()).apply()
     }
+
+    fun bubbleKeyboard(context: Context): String =
+        BubbleKeyboardChoice.resolve(p(context).getString(BUBBLE_KEYBOARD, null), on(context, BUBBLE_HIDE_KEYBOARD))
 
     fun flipMode(context: Context): FlipMode =
         FlipMode.entries.firstOrNull { it.name == p(context).getString(FLIP_MODE, null) } ?: FlipMode.DND

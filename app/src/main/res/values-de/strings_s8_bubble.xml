@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="s8_kb_title">Wenn die Tastatur offen ist</string>
+    <string name="s8_kb_hide">Ausblenden</string>
+    <string name="s8_kb_above">Darüber platzieren</string>
+    <string name="s8_kb_stay">Bleibt, wo er ist</string>
+    <string name="s8_bubble_open_menu">Menü öffnen</string>
+    <string name="s8_bubble_move_side">Auf die andere Seite</string>
+    <string name="s8_bubble_hide_hour">1 Stunde lang ausblenden</string>
+</resources>

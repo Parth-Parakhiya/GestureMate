@@ -966,7 +966,17 @@ private fun BubbleOptions() {
             valueText = { stringResource(R.string.g_percent, it) },
         )
         PrefSwitch(stringResource(R.string.edge_hide_fullscreen), null, GesturePrefs.BUBBLE_HIDE_FULLSCREEN)
-        PrefSwitch(stringResource(R.string.edge_hide_keyboard), null, GesturePrefs.BUBBLE_HIDE_KEYBOARD)
+        val keyboard = rememberPref(GesturePrefs.BUBBLE_KEYBOARD, GesturePrefs.BUBBLE_HIDE_KEYBOARD) { GesturePrefs.bubbleKeyboard(it) }
+        val context = LocalContext.current
+        LabeledSegmented(
+            stringResource(R.string.s8_kb_title),
+            listOf(
+                BubbleKeyboard.HIDE to stringResource(R.string.s8_kb_hide),
+                BubbleKeyboard.ABOVE to stringResource(R.string.s8_kb_above),
+                BubbleKeyboard.SHOW to stringResource(R.string.s8_kb_stay),
+            ),
+            keyboard,
+        ) { context.put(GesturePrefs.BUBBLE_KEYBOARD, it) }
         PrefSwitch(stringResource(R.string.bubble_lock_screen), null, GesturePrefs.BUBBLE_LOCK_SCREEN)
     }
 }

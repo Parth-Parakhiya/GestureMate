@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="s8_kb_title">Cuando el teclado está abierto</string>
+    <string name="s8_kb_hide">Ocultar</string>
+    <string name="s8_kb_above">Mover encima</string>
+    <string name="s8_kb_stay">Se queda donde está</string>
+    <string name="s8_bubble_open_menu">Abrir menú</string>
+    <string name="s8_bubble_move_side">Mover al otro lado</string>
+    <string name="s8_bubble_hide_hour">Ocultar durante 1 hora</string>
+</resources>
