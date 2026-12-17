@@ -10,10 +10,22 @@ import android.media.AudioPlaybackConfiguration
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.Looper
+import android.os.PowerManager
 import android.os.SystemClock
 import android.util.Log
 import java.io.BufferedWriter
 import java.io.File
+
+/** One sensor registration, as far as the detectors care: which type, wake-up or not, how fast. */
+data class RegKey(val type: Int, val wakeUp: Boolean, val rateUs: Int, val latencyUs: Int)
+
+/**
+ * The sensor types in [new] that aren't in [old]: only these start from nothing, so only their
+ * detectors need a reset. Swapping a type's wake-up and normal sensor, or changing its rate,
+ * keeps the readings flowing and the detectors' state with them.
+ */
+fun typesStarting(old: Set<RegKey>, new: Set<RegKey>): Set<Int> =
+    new.mapTo(HashSet()) { it.type } - old.mapTo(HashSet()) { it.type }
 
 /**
  * Runs the motion and proximity detectors. Only the sensors that the enabled
@@ -23,6 +35,10 @@ import java.io.File
  *  - screen off: only for gestures the user allowed with the screen off, using
  *    "wake-up" sensors with batching so the phone isn't kept awake needlessly.
  *    Flip to silence samples a few times a second.
+ *
+ * Switching between these keeps the detectors' state (see [typesStarting]), so a chop that
+ * lights the screen, or one made just after it, isn't lost. A gesture detected with the screen
+ * off holds a short wake lock ([wakeFor]) until its action has run.
  *
  * Sensor callbacks run on their own thread; results are posted to the main thread.
  */
@@ -47,6 +63,10 @@ class MotionHub(
 
     private val sensors = context.getSystemService(SensorManager::class.java)
     private val audio = context.getSystemService(AudioManager::class.java)
+    private val power = context.getSystemService(PowerManager::class.java)
+    private val wake = power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "gestura:motion").apply {
+        setReferenceCounted(false)
+    }
     private val accel: Sensor? = sensors.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
     private val accelWake: Sensor? = sensors.getDefaultSensor(Sensor.TYPE_ACCELEROMETER, true)
     private val gyro: Sensor? = sensors.getDefaultSensor(Sensor.TYPE_GYROSCOPE)
@@ -84,10 +104,14 @@ class MotionHub(
         val screenOn: Boolean = false,
     )
 
-    private data class Registration(val sensor: Sensor, val rateUs: Int, val latencyUs: Int)
+    private data class Registration(val sensor: Sensor, val rateUs: Int, val latencyUs: Int) {
+        val key get() = RegKey(sensor.type, sensor.isWakeUpSensor, rateUs, latencyUs)
+    }
 
     private var registered: Set<Registration> = emptySet()
     @Volatile private var near: Boolean? = null
+    /** The last proximity reading (cm), for debug logs. */
+    @Volatile private var nearRaw = 0f
     private var mediaStoppedAt = 0L
     private var recorder: BufferedWriter? = null
 
@@ -103,6 +127,10 @@ class MotionHub(
 
     val hasGyroscope: Boolean get() = gyro != null
     val hasProximity: Boolean get() = proximity != null
+
+    init {
+        if (BuildConfig.DEBUG) chop.onDrop = { why -> log { "chop dropped: $why" } }
+    }
 
     /** Re-reads the settings and switches sensors on or off. Main thread. */
     fun update(screenOn: Boolean) {
@@ -141,7 +169,7 @@ class MotionHub(
             putAwayFaceDown = a.putAwayFaceDown && a.screenOn && a.testing == null,
             putAwayPocket = a.putAwayPocket && a.screenOn,
         )
-        register(wanted(a))
+        register(wanted(a), screenOn)
     }
 
     private fun applyThresholds(a: Active) {
@@ -212,21 +240,57 @@ class MotionHub(
         return out
     }
 
-    private fun register(want: Set<Registration>) {
+    /**
+     * Switches from the [registered] sensors to [want], touching only those that change. The
+     * detectors keep their state unless a sensor type starts after being absent.
+     */
+    private fun register(want: Set<Registration>, screenOn: Boolean) {
         if (want == registered) return
-        sensors.unregisterListener(this)
-        near = null
-        sensorHandler.post { resetDetectors() }
-        want.forEach { r ->
+        val oldKeys = registered.mapTo(HashSet()) { it.key }
+        val newKeys = want.mapTo(HashSet()) { it.key }
+        val starting = typesStarting(oldKeys, newKeys)
+        (registered - want).forEach { sensors.unregisterListener(this, it.sensor) }
+        // A proximity reading from before it stopped is stale; its first new one is the state, not a wave.
+        if (Sensor.TYPE_PROXIMITY in starting || newKeys.none { it.type == Sensor.TYPE_PROXIMITY }) near = null
+        // Posted before registering, so it runs before the first new reading.
+        if (starting.isNotEmpty()) sensorHandler.post { resetDetectors(starting) }
+        (want - registered).forEach { r ->
             sensors.registerListener(this, r.sensor, r.rateUs, r.latencyUs, sensorHandler)
         }
         registered = want
-        log { "sensors: ${want.joinToString { "${it.sensor.stringType.substringAfterLast('.')}@${it.rateUs}us" }}" }
+        log {
+            val list = want.joinToString { r ->
+                "${r.sensor.stringType.substringAfterLast('.')}${if (r.sensor.isWakeUpSensor) "(wake)" else ""}" +
+                    "@${r.rateUs}us/${r.latencyUs}us fifo=${r.sensor.fifoMaxEventCount}"
+            }.ifEmpty { "none" }
+            val state = if (starting.isEmpty()) "kept state" else "reset ${starting.sorted().joinToString(",")}"
+            "sensors: $list, screen ${if (screenOn) "on" else "off"}, $state"
+        }
     }
 
-    private fun resetDetectors() {
-        motion.reset()
-        wave.reset()
+    /**
+     * Sensor thread. A gyroscope that starts needs no reset: twist starts over by itself after a
+     * pause, and the chop's rotation check is cleared at each burst.
+     */
+    private fun resetDetectors(types: Set<Int>) {
+        if (Sensor.TYPE_ACCELEROMETER in types) motion.reset()
+        if (Sensor.TYPE_PROXIMITY in types) wave.reset()
+    }
+
+    /**
+     * Keeps the phone from suspending for up to [ms], so a gesture detected with the screen off
+     * gets through the pocket check to its action. [releaseWake] ends it sooner.
+     */
+    fun wakeFor(ms: Long) {
+        wake.acquire(ms)
+        log { "wake lock for ${ms}ms" }
+    }
+
+    /** The gesture's action has run (or was blocked): let the phone sleep. */
+    fun releaseWake() {
+        if (!wake.isHeld) return
+        wake.release()
+        log { "wake lock released" }
     }
 
     /** A finger touched the screen (back taps must not be confused with screen taps). */
@@ -258,17 +322,17 @@ class MotionHub(
      * Is the proximity sensor covered (pocket, bag)? Uses the live reading if
      * the sensor is on; otherwise switches it on just long enough to ask.
      */
-    fun checkCovered(callback: (Boolean) -> Unit) {
-        near?.let { return callback(it) }
-        val p = proximity ?: return callback(false)
+    fun checkCovered(callback: (covered: Boolean, reading: String) -> Unit) {
+        near?.let { return callback(it, "$nearRaw") }
+        val p = proximity ?: return callback(false, "none")
         var done = false
         val once = object : SensorEventListener {
             override fun onSensorChanged(event: SensorEvent) {
                 if (done) return
                 done = true
                 sensors.unregisterListener(this)
-                val covered = event.values[0] < p.maximumRange
-                main.post { callback(covered) }
+                val raw = event.values[0]
+                main.post { callback(raw < p.maximumRange, "$raw") }
             }
 
             override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
@@ -278,7 +342,7 @@ class MotionHub(
             if (!done) {
                 done = true
                 sensors.unregisterListener(once)
-                callback(false)
+                callback(false, "timeout")
             }
         }, POCKET_CHECK_TIMEOUT_MS)
     }
@@ -292,7 +356,10 @@ class MotionHub(
         when (event.sensor.type) {
             Sensor.TYPE_ACCELEROMETER -> onAccel(t, v[0], v[1], v[2])
             Sensor.TYPE_GYROSCOPE -> onGyro(t, v[0], v[1], v[2])
-            Sensor.TYPE_PROXIMITY -> onProximity(t, v[0] < event.sensor.maximumRange)
+            Sensor.TYPE_PROXIMITY -> {
+                nearRaw = v[0]
+                onProximity(t, v[0] < event.sensor.maximumRange)
+            }
         }
     }
 
@@ -354,6 +421,8 @@ class MotionHub(
     }
 
     private fun fire(g: Gesture) {
+        // Screen off: stay awake until the action has run (GesturaService releases it).
+        if (!power.isInteractive) wakeFor(ACTION_WAKE_MS)
         main.post {
             val testing = GestureLab.testing.value
             if (testing == g.feature) {
@@ -387,6 +456,7 @@ class MotionHub(
         playbackRegistered = false
         main.removeCallbacksAndMessages(null)
         stopRecording()
+        releaseWake()
         thread.quitSafely()
     }
 
@@ -399,11 +469,12 @@ class MotionHub(
         private const val BACK_TAP_RATE_US = 2_500        // 400 Hz: knocks are only a few ms long
         private const val MOTION_RATE_US = 10_000         // 100 Hz
         private const val SLOW_RATE_US = 50_000           // 20 Hz
-        private const val SCREEN_OFF_RATE_US = 20_000     // 50 Hz
+        private const val SCREEN_OFF_RATE_US = 10_000     // 100 Hz, as chop was tuned
         private const val SCREEN_OFF_LATENCY_US = 100_000 // wake the phone at most 10× a second
         private const val FLIP_LATENCY_US = 1_000_000     // flip needs no hurry: once a second
         private const val MEDIA_GRACE_MS = 5 * 60_000L
         private const val POCKET_CHECK_TIMEOUT_MS = 300L
+        private const val ACTION_WAKE_MS = 3_000L
 
         fun canRunScreenOff(context: Context): Boolean =
             context.getSystemService(SensorManager::class.java)

@@ -1,5 +1,6 @@
 package com.gestura.app
 
+import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.acos
 import kotlin.math.exp
@@ -138,6 +139,12 @@ class ChopDetector {
     var lastStrength = 0f
         private set
 
+    /**
+     * Debug builds: told why a burst ended without a chop ("knock", "weak", "tainted" or "gap"),
+     * with its peak relative to [threshold] and how long it was active.
+     */
+    var onDrop: ((String) -> Unit)? = null
+
     private val wave = Oscillation()
     private val rotation = RotationPeak()
     private var inBurst = false
@@ -184,6 +191,7 @@ class ChopDetector {
         if (inBurst || strokes == 0 && !tainted) return false
         val quiet = t - lastBurstEnd
         if (quiet >= EPISODE_END_MS) {
+            if (!fired && !tainted && strokes < 2) drop("weak") // the other chop never came through
             reset()
             return false
         }
@@ -197,24 +205,36 @@ class ChopDetector {
     private fun endBurst() {
         inBurst = false
         lastStrength = wave.peak / threshold
-        if (activeMs < MIN_ACTIVE_MS) return // a knock or bump, not a chop
+        if (activeMs < MIN_ACTIVE_MS) return drop("knock") // a knock or bump, not a chop
         lastBurstEnd = lastAbove
         val lobes = wave.lobes
         if (lastAbove - burstStart > MAX_BURST_MS || lobes >= SHAKE_LOBES || rotation.isTwist(twistRate)) {
             tainted = true
-            return
+            return drop("tainted")
         }
         if (lobes >= DOUBLE_LOBES) {
             // Both chops in one go.
             if (strokes == 0) strokes = 2 else tainted = true
             lastStrokeStart = burstStart
+            if (tainted) drop("tainted")
             return
         }
-        if (strokes > 0 && burstStart - lastStrokeStart < MIN_GAP_MS) return // the same chop's rebound
-        if (strokes > 0 && burstStart - lastStrokeStart > MAX_GAP_MS) strokes = 0
+        if (strokes > 0 && burstStart - lastStrokeStart < MIN_GAP_MS) return drop("gap") // the same chop's rebound
+        if (strokes > 0 && burstStart - lastStrokeStart > MAX_GAP_MS) {
+            strokes = 0 // too long after the first chop: this one starts over
+            drop("gap")
+        }
         strokes++
-        if (strokes > 2) tainted = true
+        if (strokes > 2) {
+            tainted = true
+            drop("tainted")
+        }
         lastStrokeStart = burstStart
+    }
+
+    private fun drop(reason: String) {
+        val hook = onDrop ?: return
+        hook("$reason peak=${"%.2f".format(Locale.ROOT, lastStrength)} activeMs=$activeMs")
     }
 
     fun reset() {

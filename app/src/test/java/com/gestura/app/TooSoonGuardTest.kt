@@ -37,6 +37,20 @@ class TooSoonGuardTest {
     }
 
     @Test
+    fun tryClaimLetsOnlyTheFirstOfTwoThrough() {
+        val g = TooSoonGuard()
+        assertTrue(g.tryClaim(Gesture.CHOP, 1000))
+        assertFalse(g.tryClaim(Gesture.SHAKE, 1001))
+        assertTrue(g.tryClaim(Gesture.CHOP, 2600))
+    }
+
+    @Test
+    fun tryClaimNeverBlocksFlip() {
+        val g = TooSoonGuard(); g.tryClaim(Gesture.CHOP, 1000)
+        assertTrue(g.tryClaim(Gesture.FLIP_DOWN, 1001))
+    }
+
+    @Test
     fun nothingRanNothingBlocked() {
         val g = TooSoonGuard()
         assertFalse(g.blocked(Gesture.CHOP, 0))
