@@ -35,9 +35,6 @@ class IslandWidget(private val context: Context) {
     /** The loaded widgets' views, in list order. */
     fun views(): List<Pair<WidgetRef, AppWidgetHostView>> = shown.mapNotNull { r -> hostViews[r.id]?.let { r to it } }
 
-    /** The first widget's view, null when none is set (or it was uninstalled). */
-    val view: AppWidgetHostView? get() = views().firstOrNull()?.second
-
     /** Loads the chosen widgets; returns whether there is at least one to show. */
     fun sync(on: Boolean): Boolean {
         val refs = if (on) list(context) else emptyList()

@@ -17,7 +17,10 @@ package com.gestura.app.island
  *    closing it finishes it;
  *  - charging is quiet: it shows only when nothing else is active and [keepCharging] is on;
  *  - with a [widget] set, expanding with nothing else to show opens the widget card, which stays
- *    until it is closed, whatever activities come and go.
+ *    until it is closed, whatever activities come and go;
+ *  - the user's expand ([expand] with stack) opens the stack when it has two or more cards and no
+ *    alert is up: every activity in ranked order, charging too, then the [widgets] (not on the
+ *    [lockScreen]). If it shrinks to one card while open, that card shows as it would alone.
  */
 class IslandState(var expandTimeoutMs: Long = 6000) {
 
@@ -36,6 +39,10 @@ class IslandState(var expandTimeoutMs: Long = 6000) {
         /** How many activities are running, and where [main] is among them (ranked order). */
         val count: Int = 0,
         val index: Int = 0,
+        /** The open card is the stack of every activity and widget. */
+        val stackOpen: Boolean = false,
+        /** What the stack shows (or would), top to bottom. */
+        val stack: List<StackCard> = emptyList(),
     )
 
     private val activities = LinkedHashMap<String, IslandActivity>()
@@ -46,6 +53,7 @@ class IslandState(var expandTimeoutMs: Long = 6000) {
     private var expanded = false
     private var lastTouch = 0L
     private var widgetOpen = false
+    private var stackOpen = false
 
     var widget = false
         set(value) {
@@ -60,10 +68,24 @@ class IslandState(var expandTimeoutMs: Long = 6000) {
     var view: View = View(null, null, null, false)
         private set
 
+    /** The loaded widgets' ids, in the user's order, for the stack. */
+    var widgets: List<Int> = emptyList()
+        set(value) {
+            field = value
+            publish()
+        }
+
+    /** The lock screen is showing: the stack leaves the widgets out. */
+    var lockScreen = false
+        set(value) {
+            field = value
+            publish()
+        }
+
     var keepCharging = true
         set(value) {
             field = value
-            if (expanded && !widgetOpen && current == null && visible().isEmpty()) expanded = false
+            if (expanded && !widgetOpen && !stackOpen && current == null && visible().isEmpty()) expanded = false
             publish()
         }
 
@@ -78,7 +100,7 @@ class IslandState(var expandTimeoutMs: Long = 6000) {
     fun remove(key: String) {
         activities.remove(key) ?: return
         if (pinned == key) pinned = null
-        if (expanded && !widgetOpen && current == null && visible().isEmpty()) expanded = false
+        if (expanded && !widgetOpen && !stackOpen && current == null && visible().isEmpty()) expanded = false
         publish()
     }
 
@@ -124,8 +146,17 @@ class IslandState(var expandTimeoutMs: Long = 6000) {
         publish()
     }
 
-    fun expand(now: Long) {
+    /** [stack]: the user asked (a tap or swipe down on the island), so the stack may open. */
+    fun expand(now: Long, stack: Boolean = false) {
         if (current?.expandable == true) {
+            expanded = true
+            lastTouch = now
+            publish()
+            return
+        }
+        if (stack && current == null && stackCards().size >= 2) {
+            stackOpen = true
+            widgetOpen = false
             expanded = true
             lastTouch = now
             publish()
@@ -150,6 +181,7 @@ class IslandState(var expandTimeoutMs: Long = 6000) {
         if (!expanded) return
         expanded = false
         widgetOpen = false
+        stackOpen = false
         next(now) // an open peek is done once closed; otherwise the next alert in line
         publish()
     }
@@ -174,6 +206,7 @@ class IslandState(var expandTimeoutMs: Long = 6000) {
     fun screenOff() {
         expanded = false
         widgetOpen = false
+        stackOpen = false
         current = null
         queue.clear()
         publish()
@@ -209,16 +242,62 @@ class IslandState(var expandTimeoutMs: Long = 6000) {
     private fun ranked(): List<IslandActivity> =
         visible().sortedWith(compareBy<IslandActivity> { it.priority }.thenByDescending { it.startedAt })
 
+    private fun stackCards(): List<StackCard> {
+        // Charging joins the stack even behind other activities, unless the user keeps it out of the island.
+        val charging = if (keepCharging) activities.values.firstOrNull { it.priority == IslandPriority.CHARGING } else null
+        return stackCards(ranked(), charging, widgets, lockScreen)
+    }
+
+    /** An open stack that lost cards shows its last one as it would alone, or closes when none is left. */
+    private fun settleStack(cards: List<StackCard>) {
+        if (!stackOpen || cards.size >= 2) return
+        stackOpen = false
+        when (cards.singleOrNull()) {
+            is StackCard.Widget -> widgetOpen = true
+            is StackCard.Live -> Unit // the main activity's own card
+            null -> expanded = false
+        }
+    }
+
     private fun publish() {
+        val cards = stackCards()
+        settleStack(cards)
         val ranked = ranked()
         val pin = pinned?.let { p -> ranked.firstOrNull { it.key == p } }
         val main = pin ?: ranked.firstOrNull()
         val index = ranked.indexOfFirst { it.key == main?.key }.coerceAtLeast(0)
         val second = if (ranked.size >= 2) ranked[(index + 1) % ranked.size] else null
-        view = View(main, second, current, expanded, widget, widgetOpen, ranked.size, index)
+        view = View(main, second, current, expanded, widget, widgetOpen, ranked.size, index, stackOpen && expanded, cards)
     }
 
     companion object {
         const val MAX_QUEUED = 3
     }
 }
+
+/** One card in the open island's stack: a live activity, or one of the user's widgets. */
+sealed interface StackCard {
+    data class Live(val activity: IslandActivity) : StackCard {
+        val key: String get() = activity.key
+    }
+
+    data class Widget(val id: Int) : StackCard
+}
+
+/**
+ * The stack, top to bottom: the activities in [ranked] order, then [charging] (shown even when
+ * the pill hides it behind others) unless it is already there, then the [widgets], which the lock
+ * screen leaves out.
+ */
+fun stackCards(ranked: List<IslandActivity>, charging: IslandActivity?, widgets: List<Int>, lockScreen: Boolean): List<StackCard> {
+    val live = if (charging != null && ranked.none { it.key == charging.key }) ranked + charging else ranked
+    val shown = if (lockScreen) emptyList() else widgets
+    return live.map { StackCard.Live(it) } + shown.map { StackCard.Widget(it) }
+}
+
+/**
+ * Does an upward drag close the stack? Only one the list couldn't scroll at all ([consumedUpPx]
+ * nothing: the content fits, or it was already at the end), once it went past [thresholdPx].
+ */
+fun stackClosesOnDrag(consumedUpPx: Float, overscrollUpPx: Float, thresholdPx: Float): Boolean =
+    consumedUpPx <= 0f && overscrollUpPx > thresholdPx

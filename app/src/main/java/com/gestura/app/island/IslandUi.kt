@@ -38,6 +38,14 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -87,6 +95,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
@@ -100,6 +109,16 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInWindow
@@ -127,6 +146,7 @@ import kotlin.math.max
 import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.drop
 
 /** True while the "Fit to camera" sheet is open: the island outlines where it thinks the camera is. */
 object IslandFitPreview {
@@ -166,9 +186,12 @@ private sealed interface Mode {
     data class Compact(val content: IslandContent, val key: String, val activity: Boolean) : Mode
     data class Expanded(val content: IslandContent, val key: String) : Mode
     data object Widget : Mode
+    /** Every activity and widget, one card each, top to bottom. */
+    data class Stack(val cards: List<StackCard>) : Mode
 }
 
 private fun modeOf(view: IslandState.View): Mode = when {
+    view.expanded && view.stackOpen -> Mode.Stack(view.stack)
     view.expanded && view.widgetOpen -> Mode.Widget
     view.expanded && view.alert?.expandable == true -> Mode.Expanded(view.alert.content, "peek:" + view.alert.key)
     view.expanded && view.main != null -> Mode.Expanded(view.main.content, "activity:" + view.main.key)
@@ -325,6 +348,16 @@ internal fun IslandUi(view: IslandState.View, geo: IslandGeometry, input: Island
                 radius = 32.dp.px()
                 card = MaterialTheme.colorScheme.surfaceContainer
             }
+            is Mode.Stack -> {
+                width = geo.maxWidth
+                height = max(h, input.stackShown)
+                val edge = 16.dp.px()
+                left = (geo.centerX - width / 2).coerceIn(edge, max(edge, screenW - width - edge))
+                top = geo.centerY - h / 2
+                radius = 32.dp.px()
+                // Each card has its own colour; the gaps between them show what is underneath.
+                card = Color.Transparent
+            }
             is Mode.Expanded -> {
                 width = geo.maxWidth
                 height = h + cardBodyDp(mode.content).dp.px()
@@ -356,11 +389,16 @@ internal fun IslandUi(view: IslandState.View, geo: IslandGeometry, input: Island
         // The touch window covers the pill, and the circle beside it when there is one (a tap on the
         // circle brings that activity to the pill). The draw window's top-left is the screen's.
         val circleLeft = aLeft + aWidth + geo.slot / 2
+        // The open stack takes its own touches in the draw window; the touch window keeps the band.
         if (mode !is Mode.Idle) {
             SideEffect {
                 val right = if (second != null) circleLeft + h else aLeft + aWidth
-                onPillBounds(Box(aLeft, aTop, right, aTop + aHeight))
+                val stack = mode is Mode.Stack
+                input.stackBox = if (stack) Box(aLeft, aTop, aLeft + aWidth, aTop + aHeight) else null
+                onPillBounds(Box(aLeft, aTop, right, aTop + if (stack) h else aHeight))
             }
+        } else {
+            SideEffect { input.stackBox = null }
         }
         DisposableEffect(second != null, circleLeft, aTop) {
             if (second != null) {
@@ -405,6 +443,7 @@ internal fun IslandUi(view: IslandState.View, geo: IslandGeometry, input: Island
                     when (it) {
                         Mode.Idle -> "idle"
                         Mode.Widget -> "widget"
+                        is Mode.Stack -> "stack"
                         is Mode.Compact -> it.key
                         is Mode.Expanded -> "expanded:" + it.key
                     }
@@ -428,7 +467,11 @@ internal fun IslandUi(view: IslandState.View, geo: IslandGeometry, input: Island
                 Box(Modifier.fillMaxSize().blur(blur)) {
                     when (m) {
                         Mode.Idle -> Unit
-                        Mode.Widget -> WidgetCard(input, with(density) { h.toDp() })
+                        // Its own target id: a stack card for the same widget can be fading out meanwhile.
+                        Mode.Widget -> input.widgets.firstOrNull()?.let { (_, v) ->
+                            WidgetCard(v, "widget", with(density) { h.toDp() }, input)
+                        }
+                        is Mode.Stack -> StackContent(m.cards, h, input)
                         is Mode.Compact -> CompositionLocalProvider(LocalDensity provides pillDensity) {
                             CompactContent(
                                 m.content, specOf(m, if (second != null) geo.slot / 2 + h else 0),
@@ -711,26 +754,176 @@ private fun ExpandedContent(c: IslandContent, key: String, band: Dp, input: Isla
     }
 }
 
+// ---- the stack ------------------------------------------------------------------------
+
+/** Space between the stack's cards. */
+private val STACK_GAP = STACK_GAP_DP.dp
+/** An upward drag the list can't scroll closes the stack past this. */
+private val STACK_CLOSE_DRAG = 48.dp
+/** Below a widget, inside its card. */
+private val WIDGET_BOTTOM = WIDGET_BOTTOM_DP.dp
+
+/**
+ * The open stack: one full-width card per activity and widget, the first joined to the camera
+ * band ([band] px). It scrolls when it is taller than its window; an upward drag it can't scroll
+ * closes it. Any touch or scroll keeps it open a while longer.
+ */
+@Composable
+private fun StackContent(cards: List<StackCard>, band: Int, input: IslandInput) {
+    val density = LocalDensity.current
+    val list = rememberLazyListState()
+    val threshold = with(density) { STACK_CLOSE_DRAG.toPx() }
+    val closer = remember(input, threshold) { StackCloser(threshold) { input.closeStack("drag") } }
+    LaunchedEffect(list) {
+        snapshotFlow { list.firstVisibleItemIndex to list.firstVisibleItemScrollOffset }.drop(1).collect { input.poke() }
+    }
+    val close = stringResource(R.string.s8_stack_close)
+    LazyColumn(
+        state = list,
+        modifier = Modifier
+            .fillMaxSize()
+            .pointerInput(closer) {
+                awaitEachGesture {
+                    awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                    closer.reset()
+                }
+            }
+            .nestedScroll(closer)
+            .semantics {
+                customActions = listOf(CustomAccessibilityAction(close) { input.closeStack("talkback"); true })
+            },
+        verticalArrangement = Arrangement.spacedBy(STACK_GAP),
+    ) {
+        itemsIndexed(cards, key = { _, c -> if (c is StackCard.Live) "live:" + c.key else "widget:" + (c as StackCard.Widget).id }) { i, c ->
+            val px = stackCardPx(c, i == 0, band, density.density, input.widgets) ?: return@itemsIndexed
+            val height = with(density) { px.toDp() }
+            val top = with(density) { (if (i == 0) band else STACK_CARD_TOP_DP.dp.roundToPx()).toDp() }
+            when (c) {
+                is StackCard.Live -> StackLiveCard(c.activity, height, top, i + 1, cards.size, input)
+                is StackCard.Widget -> StackWidgetCard(c.id, height, top, i + 1, cards.size, input)
+            }
+        }
+    }
+}
+
+/** A live activity's card in the stack, as it looks alone; a tap opens its app. */
+@Composable
+private fun StackLiveCard(a: IslandActivity, height: Dp, top: Dp, place: Int, count: Int, input: IslandInput) {
+    val c = a.content
+    val label = stringResource(R.string.s8_card_of, c.text, place, count)
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .height(height)
+            .clip(RoundedCornerShape(32.dp))
+            .background(cardColor(c, MaterialTheme.colorScheme.surfaceContainer))
+            .clickable(remember { MutableInteractionSource() }, indication = null) { input.openCard(a.key) }
+            .semantics { contentDescription = label },
+    ) {
+        // "stack:", not "activity:": the same activity's lone card can be fading in meanwhile.
+        ExpandedContent(c, "stack:" + a.key, top, input)
+    }
+}
+
+/** A widget's card in the stack; its touches go to the widget. */
+@Composable
+private fun StackWidgetCard(id: Int, height: Dp, top: Dp, place: Int, count: Int, input: IslandInput) {
+    val (ref, host) = input.widgets.firstOrNull { it.first.id == id } ?: return
+    val context = LocalContext.current
+    val name = remember(host) { runCatching { host.appWidgetInfo?.loadLabel(context.packageManager) }.getOrNull().orEmpty() }
+    val label = stringResource(R.string.s8_card_of, stringResource(R.string.s8_card_widget, name), place, count)
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .height(height)
+            .clip(RoundedCornerShape(32.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .semantics { contentDescription = label },
+    ) {
+        WidgetCard(host, "widget:${ref.id}", top, input)
+    }
+}
+
+/**
+ * Closes the stack on an upward drag the list can't scroll (see [stackClosesOnDrag]); [reset] at
+ * the start of each touch.
+ */
+private class StackCloser(private val threshold: Float, private val close: () -> Unit) : NestedScrollConnection {
+    private var consumedUp = 0f
+    private var overscrollUp = 0f
+    private var closed = false
+
+    fun reset() {
+        consumedUp = 0f
+        overscrollUp = 0f
+        closed = false
+    }
+
+    override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+        if (source != NestedScrollSource.UserInput || closed) return Offset.Zero
+        // A finger moving up scrolls toward the end: negative y.
+        if (consumed.y < 0f) consumedUp -= consumed.y
+        if (available.y < 0f) overscrollUp -= available.y
+        if (stackClosesOnDrag(consumedUp, overscrollUp, threshold)) {
+            closed = true
+            close()
+        }
+        return Offset.Zero
+    }
+}
+
+/** How tall a widget's card body is in the stack, in dp, from its provider's info. */
+internal fun widgetDpOf(host: AppWidgetHostView, density: Float): Int {
+    val info = host.appWidgetInfo
+    return widgetCardDp((info?.minHeight ?: 0) / density, info?.targetCellHeight ?: 0)
+}
+
+/**
+ * One stack card's height in px: the camera [band] (px) above the [first] card or a small top
+ * margin above the others, then its body. Null for a widget that isn't loaded (it isn't shown).
+ */
+internal fun stackCardPx(c: StackCard, first: Boolean, band: Int, density: Float, widgets: List<Pair<WidgetRef, AppWidgetHostView>>): Int? {
+    fun px(dp: Int) = (dp * density).roundToInt()
+    val top = if (first) band else px(STACK_CARD_TOP_DP)
+    val body = when (c) {
+        is StackCard.Live -> px(cardBodyDp(c.activity.content))
+        is StackCard.Widget -> {
+            val host = widgets.firstOrNull { it.first.id == c.id }?.second ?: return null
+            px(widgetDpOf(host, density)) + px(WIDGET_BOTTOM_DP)
+        }
+    }
+    return top + body
+}
+
+/** The whole stack's height in px: every shown card and the gaps between them. */
+internal fun stackContentPx(cards: List<StackCard>, band: Int, density: Float, widgets: List<Pair<WidgetRef, AppWidgetHostView>>): Int {
+    val heights = cards.mapIndexedNotNull { i, c -> stackCardPx(c, i == 0, band, density, widgets) }
+    return heights.sum() + (STACK_GAP_DP * density).roundToInt() * max(0, heights.size - 1)
+}
+
 // ---- cards ----------------------------------------------------------------------------
 
-/** The user's app widget under the band; touches on it are passed to its view. */
+/** An app widget under [band]; touches on it are passed to its view [v], as target [id] (in the stack "widget:<id>"). */
 @Composable
-private fun WidgetCard(input: IslandInput, band: Dp) {
-    val v = input.widget ?: return
-    val id = "widget"
+private fun WidgetCard(v: View, id: String, band: Dp, input: IslandInput) {
     DisposableEffect(id) { onDispose { input.targets.remove(id) } }
     val density = LocalDensity.current
+    // The widget is told its size only when it changes, not on every scroll step of the stack.
+    var told by remember(v) { mutableStateOf(androidx.compose.ui.unit.IntSize.Zero) }
     Box(
         Modifier
             .fillMaxSize()
-            .padding(top = band, start = 12.dp, end = 12.dp, bottom = 12.dp)
+            .padding(top = band, start = 12.dp, end = 12.dp, bottom = WIDGET_BOTTOM)
             .clip(RoundedCornerShape(20.dp))
             .onGloballyPositioned { coords ->
                 input.targets.set(HitTargets.Forward(id, coords.box()) { e -> forwardTouch(v, e) })
-                val wDp = with(density) { coords.size.width.toDp().value }
-                val hDp = with(density) { coords.size.height.toDp().value }
-                (v as? AppWidgetHostView)?.let { host ->
-                    runCatching { host.updateAppWidgetSize(Bundle(), listOf(SizeF(wDp, hDp))) }
+                if (coords.size != told) {
+                    told = coords.size
+                    val wDp = with(density) { coords.size.width.toDp().value }
+                    val hDp = with(density) { coords.size.height.toDp().value }
+                    (v as? AppWidgetHostView)?.let { host ->
+                        runCatching { host.updateAppWidgetSize(Bundle(), listOf(SizeF(wDp, hDp))) }
+                    }
                 }
             },
     ) {
@@ -1246,9 +1439,9 @@ private fun LayoutCoordinates.box(): Box {
 }
 
 /**
- * A button on a card. The card's window never takes touches; the island's touch window finds
+ * A button on a card. A single card's window takes no touches; the island's touch window finds
  * this button through [input] and draws it pressed (it squeezes into a squircle, the Expressive
- * way).
+ * way). In the open stack the window does take touches, and the button is clicked directly.
  */
 @Composable
 private fun CardButton(
@@ -1262,7 +1455,10 @@ private fun CardButton(
     leadingIcon: Boolean = false,
 ) {
     val current by rememberUpdatedState(action)
-    val pressed = input.pressed == id
+    // In the open stack the draw window takes touches, so the button is a Compose button too.
+    val interaction = remember { MutableInteractionSource() }
+    val touched by interaction.collectIsPressedAsState()
+    val pressed = input.pressed == id || touched
     val scale by animateFloatAsState(if (pressed) 0.9f else 1f, spring(dampingRatio = 0.5f, stiffness = 900f), label = "scale")
     val corner by animateDpAsState(if (pressed) 14.dp else 28.dp, spring(stiffness = 900f), label = "corner")
     DisposableEffect(id) { onDispose { input.targets.remove(id) } }
@@ -1275,6 +1471,10 @@ private fun CardButton(
             .clip(RoundedCornerShape(corner))
             .background(container)
             .onGloballyPositioned { input.targets.set(HitTargets.Button(id, it.box()) { current.run() }) }
+            .clickable(interaction, indication = null, role = Role.Button) {
+                current.run()
+                input.poke()
+            }
             .padding(horizontal = if (iconOnly) 0.dp else 16.dp),
         contentAlignment = Alignment.Center,
     ) {

@@ -1,6 +1,8 @@
 package com.gestura.app.island
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class IslandMoveTest {
@@ -86,6 +88,54 @@ class IslandMoveTest {
         assertEquals(IslandMove.NONE, islandMove(IslandGesture.TAP, v()))
         assertEquals(IslandMove.EXPAND, islandMove(IslandGesture.TAP, IslandState.View(null, null, null, false, widget = true)))
         assertEquals(IslandMove.EXPAND, islandMove(IslandGesture.SWIPE_DOWN, IslandState.View(null, null, null, false, widget = true)))
+    }
+
+    @Test
+    fun expandWithTwoItemsOpensStack() {
+        val s = IslandState()
+        s.upsert(song)
+        s.upsert(nav)
+        assertEquals(IslandMove.EXPAND, islandMove(IslandGesture.TAP, s.view))
+        s.expand(0, stack = true)
+        assertTrue(s.view.expanded)
+        assertTrue(s.view.stackOpen)
+        assertEquals(listOf("n", "media"), s.view.stack.map { (it as StackCard.Live).key })
+    }
+
+    @Test
+    fun expandWithAlertKeepsAlertCard() {
+        val s = IslandState()
+        s.upsert(song)
+        s.upsert(nav)
+        s.post(peek, 0)
+        assertEquals(IslandMove.EXPAND, islandMove(IslandGesture.TAP, s.view))
+        s.expand(0, stack = true)
+        assertTrue(s.view.expanded)
+        assertFalse(s.view.stackOpen)
+        assertEquals("p", s.view.alert?.key)
+        assertEquals(IslandMove.OPEN_ALERT, islandMove(IslandGesture.TAP, s.view))
+    }
+
+    @Test
+    fun oneActivityNoWidgetsIsTodaysCard() {
+        val s = IslandState()
+        s.upsert(song)
+        s.expand(0, stack = true)
+        assertTrue(s.view.expanded)
+        assertFalse(s.view.stackOpen)
+        assertEquals("media", s.view.main?.key)
+        assertEquals(IslandMove.OPEN_MAIN, islandMove(IslandGesture.TAP, s.view))
+    }
+
+    @Test
+    fun theOpenStackHasNoSidewaysMovesAndTheBandClosesIt() {
+        val open = IslandState.View(song, nav, null, true, count = 2, stackOpen = true)
+        assertEquals(IslandMove.COLLAPSE, islandMove(IslandGesture.TAP, open))
+        assertEquals(IslandMove.COLLAPSE, islandMove(IslandGesture.SWIPE_UP, open))
+        assertEquals(IslandMove.NONE, islandMove(IslandGesture.SWIPE_LEFT, open))
+        assertEquals(IslandMove.NONE, islandMove(IslandGesture.SWIPE_RIGHT, open))
+        assertEquals(IslandMove.NONE, islandMove(IslandGesture.NEXT_ACTIVITY, open))
+        assertEquals(IslandMove.NONE, islandMove(IslandGesture.LONG_PRESS, open))
     }
 
     @Test

@@ -1090,9 +1090,9 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
         if (!power.isInteractive) return null
         val all = windows
         val focused = all.firstOrNull { it.isActive }
-        // Gestura's own reply box takes focus while typing (with a moment of no focus on the way);
-        // the app under it is still in front.
-        val replying = island?.replyOpen == true
+        // Gestura's own reply box takes focus while typing, and the island's open stack for Back
+        // (with a moment of no focus on the way); the app under it is still in front.
+        val replying = island?.replyOpen == true || island?.stackOpen == true
         val active = if (replying && (focused == null || focused.type == AccessibilityWindowInfo.TYPE_ACCESSIBILITY_OVERLAY)) {
             all.firstOrNull { it.type == AccessibilityWindowInfo.TYPE_APPLICATION } ?: focused
         } else {

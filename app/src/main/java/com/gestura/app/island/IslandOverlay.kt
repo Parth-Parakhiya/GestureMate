@@ -6,17 +6,20 @@ import com.gestura.app.ISLAND_CARD_FONT_CAP
 import com.gestura.app.cappedDensity
 import android.accessibilityservice.AccessibilityService
 import android.annotation.SuppressLint
+import android.appwidget.AppWidgetHostView
 import android.content.Context
 import android.graphics.PixelFormat
 import android.os.Handler
 import android.os.Looper
 import android.view.Gravity
 import android.view.HapticFeedbackConstants
+import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityNodeInfo
+import android.widget.FrameLayout
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.runtime.getValue
@@ -41,8 +44,18 @@ class IslandInput {
     var held by mutableStateOf(false)
     /** The seek bar being dragged and where to (0..1). */
     var seeking by mutableStateOf<Pair<String, Float>?>(null)
-    /** The widget's view, drawn in the widget card. */
-    var widget by mutableStateOf<View?>(null)
+    /** The widgets' views in the user's order; a lone widget card shows the first. */
+    var widgets by mutableStateOf<List<Pair<WidgetRef, AppWidgetHostView>>>(emptyList())
+    /** How tall the open stack is drawn, in px: all of it, or what fits in its window. */
+    var stackShown by mutableIntStateOf(0)
+    /** The open stack's bounds on screen (null while it is closed): touches beyond them close it. */
+    var stackBox: Box? = null
+    /** Opens the app of the stack's live card with this activity key. */
+    var openCard: (String) -> Unit = {}
+    /** Closes the stack, saying why ("drag"). */
+    var closeStack: (String) -> Unit = {}
+    /** The open stack was touched or scrolled: it stays open a while longer. */
+    var poke: () -> Unit = {}
     /** A sideways drag on the island, in px, while the finger is down (0 otherwise). */
     var dragX by mutableFloatStateOf(0f)
     /** The last switch between activities: 1 to the next, -1 to the previous, 0 none lately. */
@@ -57,11 +70,17 @@ class IslandInput {
  * Two windows: a full-width one that only draws (never takes a touch), and a small invisible
  * one kept exactly over the pill that does take touches. So the island never blocks anything
  * outside its own shape, and a tap outside it while expanded comes in as [onOutside].
+ * While the stack is open the drawing window takes its own touches and Back, and the touch
+ * window keeps only the band at the top: a live card's tap comes in as [onOpenCard] (its key),
+ * a drag or Back that closes it as [onStackClose] (why), any touch or scroll as [onStackTouch].
  */
 class IslandOverlay(
     private val service: AccessibilityService,
     private val onGesture: (IslandGesture) -> Unit,
     private val onOutside: () -> Unit,
+    private val onOpenCard: (String) -> Unit,
+    private val onStackClose: (String) -> Unit,
+    private val onStackTouch: () -> Unit,
 ) {
     private val windowManager = service.getSystemService(WindowManager::class.java)
     // Not "handler": inside TouchView that name would mean View.getHandler(), which is null while detached.
@@ -72,10 +91,13 @@ class IslandOverlay(
     private var haptics = true
     private val input = IslandInput().apply {
         cycle = { step -> onGesture(if (step > 0) IslandGesture.NEXT_ACTIVITY else IslandGesture.PREVIOUS_ACTIVITY) }
+        openCard = { key -> onOpenCard(key) }
+        closeStack = { why -> onStackClose(why) }
+        poke = { onStackTouch() }
     }
     private val settle = Runnable { input.switchDir = 0 }
 
-    private var drawView: ComposeView? = null
+    private var drawView: DrawRoot? = null
     private var owner: OverlayLifecycle? = null
     private val touch = TouchView(service)
     private var touchShown = false
@@ -87,6 +109,8 @@ class IslandOverlay(
         WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
         WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+            // Only matters while the stack is open and focusable: touches beyond it still go through.
+            WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
             WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
             WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
         PixelFormat.TRANSLUCENT,
@@ -122,7 +146,7 @@ class IslandOverlay(
         this.state = view
         this.geo = geo
         touch.describe(view)
-        val height = windowHeight(geo)
+        val height = windowHeight(geo, view)
         val v = drawView
         if (v == null) {
             drawParams.height = height
@@ -131,17 +155,26 @@ class IslandOverlay(
             drawParams.height = height
             runCatching { windowManager.updateViewLayout(v, drawParams) }
         }
-        // An open widget card shows the widget's own views to TalkBack; otherwise the touch window
+        // An open widget card or stack shows its own views to TalkBack; otherwise the touch window
         // speaks for the island. Android only reports windows that take touches to accessibility
         // services, so the drawing window takes them while the widget card is open (a touch that
-        // lands on it, beside the card, closes the card like any touch outside).
+        // lands on it, beside the card, closes the card like any touch outside), and while the
+        // stack is open (its cards take their own touches; see DrawRoot).
         val dv = drawView ?: return
+        val open = view.widgetOpen || view.stackOpen
+        dv.stackOpen = view.stackOpen
         dv.importantForAccessibility =
-            if (view.widgetOpen) View.IMPORTANT_FOR_ACCESSIBILITY_AUTO else View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
-        val flags = if (view.widgetOpen) {
+            if (open) View.IMPORTANT_FOR_ACCESSIBILITY_AUTO else View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+        var flags = if (open) {
             drawParams.flags and WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE.inv()
         } else {
             drawParams.flags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+        }
+        // The open stack takes focus so Back reaches it.
+        flags = if (view.stackOpen) {
+            flags and WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE.inv()
+        } else {
+            flags or WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
         }
         if (flags != drawParams.flags) {
             drawParams.flags = flags
@@ -157,8 +190,8 @@ class IslandOverlay(
         mainHandler.postDelayed(settle, 700)
     }
 
-    fun setWidget(v: View?) {
-        input.widget = v
+    fun setWidgets(views: List<Pair<WidgetRef, AppWidgetHostView>>) {
+        input.widgets = views
     }
 
     fun hide() {
@@ -170,6 +203,8 @@ class IslandOverlay(
         input.seeking = null
         input.dragX = 0f
         input.switchDir = 0
+        input.stackBox = null
+        hovering = null
         val v = drawView ?: return
         runCatching { windowManager.removeViewImmediate(v) }
         owner?.destroy()
@@ -185,17 +220,44 @@ class IslandOverlay(
         touchShown = runCatching { windowManager.addView(touch, touchParams) }.isSuccess
     }
 
-    private fun windowHeight(g: IslandGeometry): Int {
-        val d = service.resources.displayMetrics.density
-        val cardBottom = g.centerY - g.compactHeight / 2 + g.compactHeight + (EXPANDED_BODY.value * d).roundToInt()
-        return cardBottom + (32 * d).roundToInt()
+    /** Tall enough for the tallest single card, or for the open stack up to [STACK_MAX_PERCENT] of the screen. */
+    private fun windowHeight(g: IslandGeometry, view: IslandState.View): Int {
+        val metrics = service.resources.displayMetrics
+        val d = metrics.density
+        val top = g.centerY - g.compactHeight / 2
+        val margin = (32 * d).roundToInt()
+        val card = top + g.compactHeight + (EXPANDED_BODY.value * d).roundToInt() + margin
+        if (!view.stackOpen) return card
+        val content = stackContentPx(view.stack, g.compactHeight, d, input.widgets)
+        input.stackShown = stackShownPx(content, top, metrics.heightPixels, margin)
+        return top + input.stackShown + margin
+    }
+
+    /** The widget a hovering pointer (TalkBack's touch exploration) is over. */
+    private var hovering: HitTargets.Forward? = null
+
+    /**
+     * TalkBack's touch exploration arrives as hover events. Over a widget they go to the widget's
+     * own views, so TalkBack can focus and read them; false when the pointer is over no widget.
+     */
+    private fun hoverWidget(event: MotionEvent): Boolean {
+        val over = input.targets.hit(event.rawX, event.rawY) as? HitTargets.Forward
+        val was = hovering
+        if (was != null && was.id != over?.id) {
+            val exit = MotionEvent.obtain(event).apply { action = MotionEvent.ACTION_HOVER_EXIT }
+            was.onEvent(exit)
+            exit.recycle()
+        }
+        hovering = over
+        if (over == null) return false
+        over.onEvent(event)
+        if (event.actionMasked == MotionEvent.ACTION_HOVER_EXIT) hovering = null
+        return true
     }
 
     private fun attach() {
         val lifecycle = OverlayLifecycle()
         val compose = ComposeView(service).apply {
-            // TalkBack reads the touch window instead (one node, with a live region).
-            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnLifecycleDestroyed(lifecycle))
             setContent {
                 MaterialTheme(colorScheme = dynamicDarkColorScheme(service)) {
@@ -207,20 +269,77 @@ class IslandOverlay(
                 }
             }
         }
-        lifecycle.attachTo(compose)
-        // Only takes touches while the widget card is open (see show): those are touches beside the card.
-        @SuppressLint("ClickableViewAccessibility")
-        compose.setOnTouchListener { _, e ->
-            if (e.actionMasked == MotionEvent.ACTION_DOWN) onOutside()
-            true
+        val root = DrawRoot(service).apply {
+            // TalkBack reads the touch window instead (one node, with a live region).
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+            addView(compose)
         }
-        if (runCatching { windowManager.addView(compose, drawParams) }.isSuccess) {
-            drawView = compose
+        lifecycle.attachTo(root)
+        lifecycle.attachTo(compose)
+        if (runCatching { windowManager.addView(root, drawParams) }.isSuccess) {
+            drawView = root
             owner = lifecycle
         } else {
             lifecycle.destroy()
         }
     }
+
+    /**
+     * The drawing window's root. It only gets touches while the widget card is open (those land
+     * beside the card: they close it) or the stack is open. In the stack, a touch that starts on a
+     * slider or a widget goes to it the way the touch window sends them; any other touch on the
+     * stack goes to its cards (taps, buttons, scrolling); one beyond it closes it. Back closes it.
+     */
+    @SuppressLint("ViewConstructor")
+    private inner class DrawRoot(context: Context) : FrameLayout(context) {
+        var stackOpen = false
+        private var route = Route.NONE
+
+        override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+            if (!stackOpen) {
+                if (event.actionMasked == MotionEvent.ACTION_DOWN) onOutside()
+                return true
+            }
+            input.poke()
+            if (event.actionMasked == MotionEvent.ACTION_DOWN) {
+                route = when {
+                    touch.stackTarget(event) -> Route.TARGET
+                    input.stackBox?.let { event.rawX >= it.left && event.rawX < it.right && event.rawY >= it.top && event.rawY < it.bottom } == true ->
+                        Route.STACK
+                    else -> Route.OUTSIDE
+                }
+                if (route == Route.OUTSIDE) onStackClose("outside")
+                if (route == Route.STACK) super.dispatchTouchEvent(event)
+                return true
+            }
+            val r = route
+            if (event.actionMasked == MotionEvent.ACTION_UP || event.actionMasked == MotionEvent.ACTION_CANCEL) route = Route.NONE
+            when (r) {
+                Route.TARGET -> touch.stackTarget(event)
+                Route.STACK -> super.dispatchTouchEvent(event)
+                Route.OUTSIDE, Route.NONE -> Unit
+            }
+            return true
+        }
+
+        override fun dispatchHoverEvent(event: MotionEvent): Boolean {
+            if (stackOpen) {
+                input.poke()
+                if (hoverWidget(event)) return true
+            }
+            return super.dispatchHoverEvent(event)
+        }
+
+        override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+            if (stackOpen && event.keyCode == KeyEvent.KEYCODE_BACK) {
+                if (event.action == KeyEvent.ACTION_UP) onStackClose("back")
+                return true
+            }
+            return super.dispatchKeyEvent(event)
+        }
+    }
+
+    private enum class Route { NONE, TARGET, STACK, OUTSIDE }
 
     private fun onBounds(b: Box?) {
         if (drawView == null) return
@@ -279,8 +398,7 @@ class IslandOverlay(
         private var maxTravel = 0f
         private var longFired = false
         private var widgetOpen = false
-        /** The widget area a hovering pointer (TalkBack's touch exploration) is over. */
-        private var hovering: HitTargets.Forward? = null
+        private var stackOpen = false
         private val longPress = Runnable {
             longFired = true
             haptic(HapticFeedbackConstants.LONG_PRESS)
@@ -296,10 +414,12 @@ class IslandOverlay(
 
         fun describe(view: IslandState.View) {
             widgetOpen = view.widgetOpen
-            // While the widget card is open its own views speak (touch exploration reaches them through onHoverEvent).
-            importantForAccessibility = if (widgetOpen) IMPORTANT_FOR_ACCESSIBILITY_NO else IMPORTANT_FOR_ACCESSIBILITY_YES
+            stackOpen = view.stackOpen
+            // While the widget card or the stack is open its own views speak (touch exploration
+            // reaches a lone widget card through onHoverEvent, the stack through its own window).
+            importantForAccessibility = if (widgetOpen || stackOpen) IMPORTANT_FOR_ACCESSIBILITY_NO else IMPORTANT_FOR_ACCESSIBILITY_YES
             val c = when {
-                view.widgetOpen -> null
+                view.widgetOpen || view.stackOpen -> null
                 view.alert != null -> view.alert.content
                 else -> view.main?.content
             }
@@ -307,7 +427,7 @@ class IslandOverlay(
                 ?: if (view.widget && !view.widgetOpen) context.getString(com.gestura.app.R.string.island_widget) else null
             if (contentDescription?.toString() != text) contentDescription = text
             actions = c?.actions.orEmpty().take(actionIds.size)
-            canCycle = view.count >= 2 && view.alert == null && !view.widgetOpen
+            canCycle = view.count >= 2 && view.alert == null && !view.widgetOpen && !view.stackOpen
             sideways = islandMove(IslandGesture.SWIPE_LEFT, view) != IslandMove.NONE
         }
 
@@ -342,6 +462,26 @@ class IslandOverlay(
                 return true
             }
             return super.performAccessibilityAction(action, arguments)
+        }
+
+        /**
+         * A touch on the open stack's own window: one that starts on a slider or a widget goes to
+         * it as on a single card (buttons are the stack's own); true while it does.
+         */
+        fun stackTarget(event: MotionEvent): Boolean {
+            if (event.actionMasked != MotionEvent.ACTION_DOWN) return targetTouch(event)
+            val t = input.targets.hit(event.rawX, event.rawY)?.takeIf { it is HitTargets.Forward || it is HitTargets.Seek }
+                ?: input.targets.hit(event.rawX, event.rawY, targetSlop) as? HitTargets.Seek
+                ?: return false
+            downX = event.rawX
+            downY = event.rawY
+            target = t
+            when (t) {
+                is HitTargets.Seek -> input.seeking = t.id to seekFraction(event.rawX, t.box)
+                is HitTargets.Forward -> t.onEvent(event)
+                is HitTargets.Button -> Unit
+            }
+            return true
         }
 
         /** A touch that started on a card button or seek bar; true if it was one. */
@@ -393,19 +533,8 @@ class IslandOverlay(
             if (com.gestura.app.BuildConfig.DEBUG && event.actionMasked != MotionEvent.ACTION_HOVER_MOVE) {
                 android.util.Log.d("Gestura", "island hover ${MotionEvent.actionToString(event.actionMasked)} widget=$widgetOpen")
             }
-            if (!widgetOpen) return super.onHoverEvent(event)
-            val over = input.targets.hit(event.rawX, event.rawY) as? HitTargets.Forward
-            val was = hovering
-            if (was != null && was.id != over?.id) {
-                val exit = MotionEvent.obtain(event).apply { action = MotionEvent.ACTION_HOVER_EXIT }
-                was.onEvent(exit)
-                exit.recycle()
-            }
-            hovering = over
-            if (over == null) return super.onHoverEvent(event)
-            over.onEvent(event)
-            if (event.actionMasked == MotionEvent.ACTION_HOVER_EXIT) hovering = null
-            return true
+            if (widgetOpen && hoverWidget(event)) return true
+            return super.onHoverEvent(event)
         }
 
         // Accessibility services activate the island through these.
@@ -423,7 +552,8 @@ class IslandOverlay(
         @SuppressLint("ClickableViewAccessibility")
         override fun onTouchEvent(event: MotionEvent): Boolean {
             when (event.actionMasked) {
-                MotionEvent.ACTION_OUTSIDE -> onOutside()
+                // A touch on the open stack's window lands outside this one too: that window decides.
+                MotionEvent.ACTION_OUTSIDE -> if (!stackOpen || event.rawY >= drawParams.height) onOutside()
                 MotionEvent.ACTION_DOWN -> {
                     downX = event.rawX
                     downY = event.rawY

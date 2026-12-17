@@ -26,13 +26,14 @@ enum class IslandMove { EXPAND, COLLAPSE, OPEN_MAIN, OPEN_ALERT, DISMISS, CLEAR,
  * opens the app straight away, a swipe down opens the card and a swipe up puts it away. A plain
  * alert (no card) goes away on tap; swiping a peek sideways clears its notification too.
  * Sideways, with two or more activities, the pill (or open card) moves to the next or previous
- * one; with a single song, it skips tracks.
+ * one; with a single song, it skips tracks. The open stack only closes from the band.
  */
 fun islandMove(g: IslandGesture, v: IslandState.View): IslandMove {
     val peek = v.alert?.expandable == true
     return when (g) {
         IslandGesture.TAP -> when {
-            v.widgetOpen -> IslandMove.COLLAPSE // the widget takes taps on its own body
+            // The widget and the stack take taps on their own bodies; the band at the top closes them.
+            v.widgetOpen || v.stackOpen -> IslandMove.COLLAPSE
             v.expanded && v.alert != null -> IslandMove.OPEN_ALERT
             v.expanded -> IslandMove.OPEN_MAIN
             peek -> IslandMove.EXPAND
@@ -52,7 +53,7 @@ fun islandMove(g: IslandGesture, v: IslandState.View): IslandMove {
         IslandGesture.SWIPE_UP -> if (v.expanded) IslandMove.COLLAPSE else IslandMove.DISMISS
         // Only ever a switch: an alert that arrived meanwhile is left alone.
         IslandGesture.NEXT_ACTIVITY, IslandGesture.PREVIOUS_ACTIVITY -> when {
-            v.alert != null || v.widgetOpen || v.count < 2 -> IslandMove.NONE
+            v.alert != null || v.widgetOpen || v.stackOpen || v.count < 2 -> IslandMove.NONE
             g == IslandGesture.NEXT_ACTIVITY -> IslandMove.NEXT
             else -> IslandMove.PREVIOUS
         }
@@ -60,7 +61,8 @@ fun islandMove(g: IslandGesture, v: IslandState.View): IslandMove {
             val left = g == IslandGesture.SWIPE_LEFT
             when {
                 v.alert != null -> IslandMove.CLEAR
-                v.widgetOpen -> IslandMove.NONE
+                // The stack has no sideways moves: its cards have their own buttons.
+                v.widgetOpen || v.stackOpen -> IslandMove.NONE
                 v.count >= 2 -> if (left) IslandMove.NEXT else IslandMove.PREVIOUS
                 (v.main?.content?.live as? LiveDetail.Media)?.skip != null ->
                     if (left) IslandMove.SKIP_NEXT else IslandMove.SKIP_PREVIOUS
