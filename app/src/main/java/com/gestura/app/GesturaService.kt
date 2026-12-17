@@ -767,22 +767,36 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
             logGate(g, call, lock)
             return blockedOutLoud(g, choice, if (call) Block.CALL else Block.LOCK_SCREEN, isMovement)
         }
-        // One movement, one action: the same swing read twice must not run it twice. Claimed
-        // here, before the action runs, so a second detection can't slip in while it does.
-        if (!tooSoon.tryClaim(g, SystemClock.elapsedRealtime())) {
+        // One movement, one action: the same swing read twice must not run it twice. A cheap
+        // check first, so an obvious repeat doesn't switch the proximity sensor on.
+        if (tooSoon.blocked(g, SystemClock.elapsedRealtime())) {
             logGate(g, call, lock, tooSoon = true)
             return blocked(g, choice, Block.TOO_SOON, speak = false)
         }
-        // In a pocket or bag, movements are walking, not gestures.
+        // In a pocket or bag, movements are walking, not gestures. A gesture stopped here doesn't
+        // start the too-soon window: a wrong pocket reading mustn't also swallow the retry.
         if (isMovement && GesturePrefs.on(this, GesturePrefs.POCKET_GUARD)) {
             motion?.checkCovered { covered, reading ->
-                logGate(g, call, lock, tooSoon = false, pocket = reading)
-                if (covered) blocked(g, choice, Block.POCKET, speak = false) else runGesture(choice, from = g.feature, motion = g)
+                if (covered) {
+                    logGate(g, call, lock, tooSoon = false, pocket = reading)
+                    blocked(g, choice, Block.POCKET, speak = false)
+                } else {
+                    claimAndRun(g, choice, call, lock, pocket = reading)
+                }
             }
         } else {
-            logGate(g, call, lock, tooSoon = false)
-            runGesture(choice, from = g.feature, motion = g)
+            claimAndRun(g, choice, call, lock, pocket = null)
         }
+    }
+
+    /**
+     * The last step of [onMotion]: claims the too-soon window right as [g] is about to run, so a
+     * second detection can't slip in while its action runs. Main thread, so check and claim are one.
+     */
+    private fun claimAndRun(g: MotionHub.Gesture, choice: ActionChoice, call: Boolean, lock: Boolean, pocket: String?) {
+        val claimed = tooSoon.tryClaim(g, SystemClock.elapsedRealtime())
+        logGate(g, call, lock, tooSoon = !claimed, pocket = pocket)
+        if (claimed) runGesture(choice, from = g.feature, motion = g) else blocked(g, choice, Block.TOO_SOON, speak = false)
     }
 
     /** Debug builds: what each check in [onMotion] said ("-": not reached). Pocket is the raw proximity reading. */
