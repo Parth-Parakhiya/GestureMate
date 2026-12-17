@@ -367,10 +367,10 @@ class EdgeHandles(
                     liftPermille = EdgeLift.permille(liftStartPermille, dy, screenH, liftLengthPx)
                     placeLifted(screenH)
                     val limit = EdgeLift.atLimit(liftStartPermille, dy, screenH, liftLengthPx)
-                    if (limit && !atLimit) liftHaptic(HapticFeedbackConstants.SEGMENT_TICK, 34)
+                    if (limit && !atLimit) liftHaptic(HapticFeedbackConstants.SEGMENT_TICK)
                     atLimit = limit
                     val band = abs(dy) < START_BAND_DP * density
-                    if (band && !inStartBand) liftHaptic(HapticFeedbackConstants.SEGMENT_TICK, 34)
+                    if (band && !inStartBand) liftHaptic(HapticFeedbackConstants.SEGMENT_TICK)
                     inStartBand = band
                     invalidate()
                 }
