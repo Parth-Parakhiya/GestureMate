@@ -32,13 +32,4 @@ class WarmWindowsTest {
         assertTrue(panelReachable(listOf(torch, panel)))
         assertFalse(panelReachable(listOf(torch, ActionChoice.NONE)))
     }
-
-    @Test fun doubleAndTripleTapChangesRecomputeTheWarmWindows() {
-        assertTrue(changesWarm(Prefs.KEY_DOUBLE_ACTION))
-        assertTrue(changesWarm(Prefs.KEY_TRIPLE_ACTION))
-        assertTrue(changesWarm(Prefs.KEY_HOME))
-        assertTrue(changesWarm("chop_action"))
-        assertFalse(changesWarm(Prefs.KEY_EXCLUDED_APPS))
-        assertFalse(changesWarm(null))
-    }
 }

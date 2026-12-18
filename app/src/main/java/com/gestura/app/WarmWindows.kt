@@ -30,14 +30,6 @@ fun warmWindows(
 /** Does any chosen action open the panel? Recomputed from the settings whenever one of them changes. */
 fun panelReachable(slots: List<ActionChoice>): Boolean = slots.any { it.action == TapAction.SHORTCUTS_PANEL }
 
-/**
- * Can this setting change what [warmWindows] decides? The gesture settings (see
- * [GesturePrefs.isGestureKey]) and the double and triple tap's own on switches and actions.
- */
-fun changesWarm(key: String?): Boolean = GesturePrefs.isGestureKey(key) ||
-    key == Prefs.KEY_HOME || key == Prefs.KEY_LOCK_SCREEN || key == Prefs.KEY_STATUS_BAR ||
-    key == Prefs.KEY_DOUBLE_ACTION || key == Prefs.KEY_TRIPLE_ACTION
-
 /** Debug builds: logs how long [what] took from [startUptime] to its first frame on screen. */
 fun logFirstFrame(view: View, what: String, startUptime: Long) {
     if (!BuildConfig.DEBUG) return
