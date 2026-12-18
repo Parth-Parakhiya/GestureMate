@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="action_previous_app">Vorherige App</string>
+    <string name="hud_no_previous_app">Keine vorherige App</string>
+</resources>

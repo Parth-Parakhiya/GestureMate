@@ -74,6 +74,10 @@ class ActionRunner(
             service.lock { ok -> done(Ran(if (ok) Outcome.DONE else Outcome.NOTHING)) }
             return
         }
+        if (action == TapAction.PREVIOUS_APP) {
+            switchToPrevious(done)
+            return
+        }
         done(perform(choice, anchor))
     }
 
@@ -145,6 +149,36 @@ class ActionRunner(
         TapAction.INTERNET -> openControls(Intent(Settings.Panel.ACTION_INTERNET_CONNECTIVITY))
         TapAction.LOCATION -> openControls(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS))
         TapAction.BUTTON_MENU -> done(service.openBubbleMenu())
+        TapAction.PREVIOUS_APP -> Ran(Outcome.NOTHING) // async: handled in run()
+    }
+
+    /**
+     * Back to the app used before this one. On a verified Launcher3, Recents twice (the launcher
+     * opens the previous task); otherwise, or if the launcher never answers, launch the remembered app.
+     */
+    private fun switchToPrevious(done: (Ran) -> Unit) {
+        val previous = RecentApps.previousApp.previous
+            ?.takeIf { service.packageManager.getLaunchIntentForPackage(it) != null } // still installed
+        // BLOCKED is the outcome that buzzes the reject haptic and says the message (NOTHING is silent).
+        val none = { Ran(Outcome.BLOCKED, msg(TapAction.PREVIOUS_APP, R.string.hud_no_previous_app)) }
+        val viaLaunch = {
+            if (previous == null) none() else launch(LaunchActivity.WHAT_APP, previous)
+        }
+        when (prevAppPlan(service.launcherVerified(), previous)) {
+            PrevPlan.NOTHING -> done(none())
+            PrevPlan.LAUNCH -> done(viaLaunch())
+            PrevPlan.DOUBLE_RECENTS -> {
+                if (!service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_RECENTS)) return done(viaLaunch())
+                service.awaitLauncherWindow(LAUNCHER_WAIT_MS) { arrived ->
+                    if (arrived) {
+                        done(global(AccessibilityService.GLOBAL_ACTION_RECENTS))
+                    } else {
+                        if (previous != null) service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME)
+                        done(viaLaunch())
+                    }
+                }
+            }
+        }
     }
 
     /** On or off, for the shortcuts panel's pills; null when it has no state to show. */
@@ -296,6 +330,9 @@ class ActionRunner(
         done(runCatching { service.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess)
 
     companion object {
+        /** How long to wait for the launcher's Overview before falling back to a plain launch. */
+        private const val LAUNCHER_WAIT_MS = 600L
+
         /** Their own feedback is enough: the screen going off, Android's screenshot flash. */
         private val SILENT_DONE = setOf(TapAction.LOCK, TapAction.SCREENSHOT)
 

@@ -39,6 +39,8 @@ Gestura uses Android's Accessibility Service API. This is the only way Android l
 
 **Only if you turn on "Show recent apps" in the shortcuts panel's settings** (it's off until you do), Gestura also remembers the names (package names) of the last 12 apps you opened, so the panel can show them. This list is kept only on your phone, in Gestura's private storage. It is not included in Android backups, is never sent anywhere, and is deleted when you turn the setting off or uninstall Gestura.
 
+**Only while "Previous app" is assigned** to a gesture, the floating button or a shortcuts panel item, Gestura also remembers the name of the app you used before the one in front, so it can switch back to it. This is held in memory only, never saved to storage or backed up, never sent anywhere, and is forgotten when the action is unassigned or Gestura stops.
+
 Apart from that list, the name of the app in front is used only at that moment, on your phone. It is never logged, stored or sent anywhere.
 
 ## Optional extra gestures
@@ -56,7 +58,7 @@ Every extra gesture is off until you turn it on in **Gestures**. Depending on wh
 
 Sensor readings are used in the moment to recognise a gesture, and then thrown away. They are never stored or sent anywhere.
 
-Gestura does **not** read text on your screen and does not record what you type. Unless you turn on recent apps in the shortcuts panel, it does not keep track of which apps you use. Nothing it observes leaves your phone.
+Gestura does **not** read text on your screen and does not record what you type. Unless you turn on recent apps in the shortcuts panel or assign Previous app to a gesture, it does not keep track of which apps you use. Nothing it observes leaves your phone.
 
 ## Data stored on your phone
 

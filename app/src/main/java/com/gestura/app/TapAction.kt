@@ -33,6 +33,7 @@ enum class TapAction(
     SPLIT_SCREEN(R.string.action_split_screen, Group.SYSTEM),
     POWER_MENU(R.string.action_power_menu, Group.SYSTEM),
     SHORTCUTS_PANEL(R.string.action_shortcuts_panel, Group.SYSTEM),
+    PREVIOUS_APP(R.string.action_previous_app, Group.SYSTEM),
 
     FLASHLIGHT(R.string.action_flashlight, Group.TOOLS, worksScreenOff = true, isToggle = true, tile = R.string.tile_flashlight),
     CAMERA(R.string.action_camera, Group.TOOLS, worksScreenOff = true, tile = R.string.tile_camera),

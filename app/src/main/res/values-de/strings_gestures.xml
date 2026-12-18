@@ -228,7 +228,7 @@
     <string name="brightness_speed_slow">Feiner</string>
     <string name="brightness_speed_fast">Schneller</string>
     <string name="disclosure_gestures">Wenn du weitere Gesten einschaltest, liest Gestura außerdem die Bewegungs- und Näherungssensoren, beobachtet die Lautstärketasten, solange „Lautstärketaste zweimal drücken“ oder „Lautstärke auf der Insel“ an ist, und zeigt Griffe, die schwebende Taste und die Leiste über anderen Apps. Sensorwerte werden sofort verwendet und nie gespeichert oder gesendet.</string>
-    <string name="disclosure_recents">Wenn du in der Verknüpfungsleiste „Zuletzt verwendete Apps zeigen“ einschaltest, merkt sich Gestura außerdem die zuletzt geöffneten Apps, nur auf diesem Smartphone, um sie dort anzuzeigen. Beim Ausschalten wird die Liste gelöscht.</string>
+    <string name="disclosure_recents">Wenn du in der Verknüpfungsleiste „Zuletzt verwendete Apps zeigen“ einschaltest oder solange „Vorherige App“ einer Geste zugewiesen ist, merkt sich Gestura außerdem die zuletzt geöffneten Apps, nur auf diesem Smartphone, um sie dort anzuzeigen. Beim Ausschalten wird die Liste gelöscht.</string>
     <!-- More panel toggles -->
     <string name="action_keep_awake">Bildschirm anlassen</string>
     <string name="tile_keep_awake">Wach bleiben</string>

@@ -355,6 +355,17 @@ object GesturePrefs {
         p(context).edit().putString(PANEL_ITEMS, PanelItem.encodeList(items)).apply()
     }
 
+    private val assigned = HashMap<TapAction, Boolean>()
+
+    /** A setting changed: forget which actions are assigned. */
+    fun invalidateAssigned() = assigned.clear()
+
+    /** Is [action] chosen for any gesture, button slot or panel item? Cached until [invalidateAssigned]. */
+    fun anyAssigned(context: Context, action: TapAction): Boolean = assigned.getOrPut(action) {
+        Feature.entries.any { f -> slotsOf(f).any { action(context, it).action == action } } ||
+            panelItems(context).any { it is PanelItem.Action && it.action == action }
+    }
+
     /** Is any motion/sensor gesture on? (They share the pocket check and sensor plumbing.) */
     fun anyMotion(context: Context): Boolean =
         listOf(CHOP_ON, TWIST_ON, BACK_TAP_ON, SHAKE_ON, FLIP_ON, PUT_AWAY_ON, WAVE_ON).any { on(context, it) }
