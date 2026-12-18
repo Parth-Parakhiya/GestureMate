@@ -325,11 +325,11 @@ fun GestureScreen(
                 Feature.DOUBLE_TAP -> DoubleTapOptions(onOpenExclusions)
                 Feature.CHOP -> MotionOptions(
                     feature, GesturePrefs.CHOP, GesturePrefs.CHOP_SENS, GesturePrefs.CHOP_SCREEN_OFF,
-                    screenOffPossible = MotionHub.canRunScreenOff(context),
+                    hasWakeSensor = MotionHub.canRunScreenOff(context),
                 )
                 Feature.TWIST -> MotionOptions(
                     feature, GesturePrefs.TWIST, GesturePrefs.TWIST_SENS, GesturePrefs.TWIST_SCREEN_OFF,
-                    screenOffPossible = context.hasSensor(Sensor.TYPE_GYROSCOPE, wakeUp = true),
+                    hasWakeSensor = context.hasSensor(Sensor.TYPE_GYROSCOPE, wakeUp = true),
                 )
                 Feature.BACK_TAP -> BackTapOptions()
                 Feature.SHAKE -> MotionOptions(feature, GesturePrefs.SHAKE, GesturePrefs.SHAKE_SENS, null, false)
@@ -752,25 +752,63 @@ internal fun NoteText(text: String) {
 
 // ---- per-gesture options ------------------------------------------------------------------
 
+/**
+ * @param screenOffKey the gesture's "Screen off too" switch, if it has one.
+ * @param hasWakeSensor the phone has the wake-up sensor for it; without, the switch means awake mode.
+ */
 @Composable
-private fun MotionOptions(feature: Feature, slot: Slot, sensKey: String, screenOffKey: String?, screenOffPossible: Boolean) {
-    val screenOff = screenOffKey?.let { prefOn(it) } == true
+private fun MotionOptions(feature: Feature, slot: Slot, sensKey: String, screenOffKey: String?, hasWakeSensor: Boolean) {
+    val awakeOk = rememberPref(Prefs.KEY_MOTION_AWAKE_OK) { Prefs.device(it).getBoolean(Prefs.KEY_MOTION_AWAKE_OK, false) }
+    // A switch restored from a backup is off here until the user agrees to awake mode on this phone.
+    val screenOff = screenOffKey?.let { prefOn(it) } == true && (hasWakeSensor || awakeOk)
     Section(stringResource(R.string.g_action)) {
         SlotRow(stringResource(feature.title), slot, screenOff = screenOff)
     }
     Section(stringResource(R.string.g_options)) {
         SensitivitySlider(sensKey)
-        if (screenOffKey != null) {
-            PrefSwitch(
-                stringResource(R.string.g_screen_off),
-                stringResource(if (screenOffPossible) R.string.g_screen_off_sub else R.string.g_no_screen_off),
-                screenOffKey,
-                enabled = screenOffPossible,
-            )
-        }
+        if (screenOffKey != null) ScreenOffSwitch(screenOffKey, screenOff, hasWakeSensor)
         PrefSwitch(stringResource(R.string.g_lock_screen), stringResource(R.string.g_lock_screen_sub), GesturePrefs.MOTION_LOCK_SCREEN)
     }
     if (prefAction(slot).action == TapAction.FLASHLIGHT) FlashlightOptions()
+}
+
+/**
+ * "Screen off too". Without a wake-up sensor it keeps the phone partly awake (awake mode), so
+ * turning it on asks first, and a second switch can keep it working while the phone lies still.
+ */
+@Composable
+private fun ScreenOffSwitch(key: String, on: Boolean, hasWakeSensor: Boolean) {
+    val context = LocalContext.current
+    var asking by remember { mutableStateOf(false) }
+    SwitchRow(
+        stringResource(R.string.g_screen_off),
+        stringResource(if (hasWakeSensor) R.string.s8_screen_off_cheap else R.string.s8_screen_off_awake),
+        checked = on,
+    ) { turnOn ->
+        if (turnOn && !hasWakeSensor) asking = true else context.put(key, turnOn)
+    }
+    // Stillness release needs significant motion to wake the phone again; without it there's no choice.
+    val canRelease = remember { context.hasSensor(Sensor.TYPE_SIGNIFICANT_MOTION) }
+    if (on && !hasWakeSensor && canRelease) {
+        PrefSwitch(stringResource(R.string.s8_still_too), stringResource(R.string.s8_still_too_sub), GesturePrefs.MOTION_STILL_TOO)
+    }
+    if (asking) {
+        AlertDialog(
+            onDismissRequest = { asking = false },
+            title = { Text(stringResource(R.string.s8_awake_title)) },
+            text = { Text(stringResource(R.string.s8_awake_body)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    asking = false
+                    context.put(Prefs.KEY_MOTION_AWAKE_OK, true)
+                    context.put(key, true)
+                }) { Text(stringResource(R.string.s8_awake_ok)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { asking = false }) { Text(stringResource(R.string.dialog_cancel)) }
+            },
+        )
+    }
 }
 
 @Composable

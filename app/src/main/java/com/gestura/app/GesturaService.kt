@@ -331,6 +331,8 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
                 PauseTile.refresh(this)
                 updateWarm()
             }
+            // Awake mode agreed to (or, in debug builds, set by a test): screen-off motion may change.
+            key == Prefs.KEY_MOTION_AWAKE_OK -> motion?.update(power.isInteractive)
             GesturePrefs.isGestureKey(key) -> {
                 if (key!!.startsWith("island_")) island?.refreshSettings(key)
                 updateKeyFilter()

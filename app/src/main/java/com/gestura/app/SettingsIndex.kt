@@ -80,7 +80,11 @@ val SETTINGS_INDEX: List<SearchEntry> = buildList<SearchEntry> {
     )
     for (f in listOf(Feature.CHOP, Feature.TWIST, Feature.SHAKE)) {
         addAll(gesture(f, R.string.g_sensitivity.only, R.string.g_lock_screen sub R.string.g_lock_screen_sub))
-        if (f != Feature.SHAKE) addAll(gesture(f, R.string.g_screen_off sub R.string.g_screen_off_sub))
+        if (f != Feature.SHAKE) {
+            addAll(gesture(f, R.string.g_screen_off sub R.string.g_screen_off_sub))
+            // Under "Screen off too" in awake mode (phones without a wake-up motion sensor).
+            addAll(gesture(f, R.string.s8_still_too sub R.string.s8_still_too_sub))
+        }
     }
     // Shown when the gesture turns on the flashlight (Chop's usual action).
     addAll(gesture(Feature.CHOP, R.string.torch_level.only, R.string.torch_auto_off.only))

@@ -61,10 +61,16 @@ object Prefs {
     /** Every gesture paused (the Gestura tile, the Status page): about this phone, now, so in [device]. */
     const val KEY_PAUSED = "paused"
 
+    /**
+     * The user agreed, on this phone, that awake mode may keep it partly awake with the screen off.
+     * Kept in [device]: a restored backup's "Screen off too" mustn't drain a new phone unasked.
+     */
+    const val KEY_MOTION_AWAKE_OK = "motion_awake_ok"
+
     /** Keys that hold places on this phone's screen, or this phone's widget id: kept in [device]. */
     private val DEVICE_KEYS = setOf(
         "edge_left_position", "edge_right_position", "bubble_side", "bubble_y",
-        "island_widget_id", "island_widget_pkg", KEY_PAUSED,
+        "island_widget_id", "island_widget_pkg", KEY_PAUSED, KEY_MOTION_AWAKE_OK,
     )
     private const val KEY_DEVICE_MIGRATED = "migrated_device_v1"
 

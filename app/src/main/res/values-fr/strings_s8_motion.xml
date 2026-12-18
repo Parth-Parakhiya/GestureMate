@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="s8_screen_off_cheap">Fonctionne écran éteint. Consomme un peu plus de batterie.</string>
+    <string name="s8_screen_off_awake">Garde le téléphone à moitié éveillé tant que l\'écran est éteint et que vous l\'avez sur vous : la consommation de batterie augmente nettement. Après 15 minutes sans bouger, allumez d\'abord l\'écran une fois.</string>
+    <string name="s8_awake_title">Garder le téléphone à moitié éveillé ?</string>
+    <string name="s8_awake_body">Votre téléphone n\'a pas de capteur de mouvement basse consommation. Pour remarquer ce geste écran éteint, Gestura doit le garder à moitié éveillé. La consommation de batterie augmente nettement.</string>
+    <string name="s8_awake_ok">Activer</string>
+    <string name="s8_still_too">Même quand il ne bouge pas</string>
+    <string name="s8_still_too_sub">Fonctionne même après que le téléphone est resté immobile. Consomme plus de batterie la nuit.</string>
+</resources>

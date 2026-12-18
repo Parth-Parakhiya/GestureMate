@@ -130,7 +130,6 @@
     <string name="g_try_volume_down">Detectado: bajar volumen dos veces</string>
     <string name="g_seconds">%1$s s</string>
     <string name="g_no_sensor">Tu teléfono no tiene el sensor que necesita este gesto.</string>
-    <string name="g_no_screen_off">Tu teléfono no puede usar este gesto con la pantalla apagada.</string>
     <string name="g_builtin_quick_tap">Tu Pixel tiene Toque rápido integrado (Ajustes → Sistema → Gestos). Si está activado, desactiva uno de los dos para que un toque no ejecute dos acciones.</string>
     <string name="g_builtin_flip">Tu Pixel tiene Girar para silenciar integrado. Si está activado, usa uno u otro.</string>
     <string name="g_permission_dnd_title">Permitir acceso a No molestar</string>

@@ -141,7 +141,6 @@
     <string name="g_percent" translatable="false">%1$d%%</string>
     <string name="g_dp" translatable="false">%1$d dp</string>
     <string name="g_no_sensor">Your phone doesn\'t have the sensor this gesture needs.</string>
-    <string name="g_no_screen_off">Your phone can\'t run this gesture with the screen off.</string>
     <string name="g_builtin_quick_tap">Your Pixel has Quick Tap built in (Settings → System → Gestures). If it\'s on, turn one of them off so a tap doesn\'t run two actions.</string>
     <string name="g_builtin_flip">Your Pixel has Flip to Shhh built in. If it\'s on, use one or the other.</string>
     <string name="g_permission_dnd_title">Allow Do Not Disturb access</string>

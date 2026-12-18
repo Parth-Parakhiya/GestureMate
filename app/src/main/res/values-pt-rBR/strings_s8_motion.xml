@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="s8_screen_off_cheap">Funciona com a tela desligada. Usa um pouco mais de bateria.</string>
+    <string name="s8_screen_off_awake">Mantém o smartphone meio acordado enquanto a tela está desligada e você o leva com você, então usa bem mais bateria. Depois de 15 minutos parado, ligue a tela uma vez antes.</string>
+    <string name="s8_awake_title">Manter o smartphone meio acordado?</string>
+    <string name="s8_awake_body">Seu smartphone não tem um sensor de movimento de baixo consumo, então o Gestura precisa mantê-lo meio acordado para perceber este gesto com a tela desligada. Usa bem mais bateria.</string>
+    <string name="s8_awake_ok">Ativar</string>
+    <string name="s8_still_too">Também quando está parado</string>
+    <string name="s8_still_too_sub">Funciona mesmo depois de o smartphone ficar parado. Usa mais bateria durante a noite.</string>
+</resources>

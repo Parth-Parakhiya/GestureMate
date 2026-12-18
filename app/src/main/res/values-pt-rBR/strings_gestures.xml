@@ -130,7 +130,6 @@
     <string name="g_try_volume_down">Reconhecido: diminuir volume duas vezes</string>
     <string name="g_seconds">%1$s s</string>
     <string name="g_no_sensor">Seu smartphone não tem o sensor que este gesto precisa.</string>
-    <string name="g_no_screen_off">Seu smartphone não consegue usar este gesto com a tela desligada.</string>
     <string name="g_builtin_quick_tap">Seu Pixel já tem o Toque rápido (Configurações → Sistema → Gestos). Se estiver ativado, desative um dos dois para que um toque não execute duas ações.</string>
     <string name="g_builtin_flip">Seu Pixel já tem o Virar para silenciar. Se estiver ativado, use um ou outro.</string>
     <string name="g_permission_dnd_title">Permitir acesso ao Não perturbe</string>
