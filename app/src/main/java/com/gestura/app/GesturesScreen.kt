@@ -780,15 +780,17 @@ private fun MotionOptions(feature: Feature, slot: Slot, sensKey: String, screenO
 private fun ScreenOffSwitch(key: String, on: Boolean, hasWakeSensor: Boolean) {
     val context = LocalContext.current
     var asking by remember { mutableStateOf(false) }
-    SwitchRow(
-        stringResource(R.string.g_screen_off),
-        stringResource(if (hasWakeSensor) R.string.s8_screen_off_cheap else R.string.s8_screen_off_awake),
-        checked = on,
-    ) { turnOn ->
+    // Stillness release needs significant motion to wake the phone again; without it the phone is
+    // kept awake whenever the screen is off, and there's no choice to offer.
+    val canRelease = remember { context.hasSensor(Sensor.TYPE_SIGNIFICANT_MOTION) }
+    val summary = when {
+        hasWakeSensor -> R.string.s8_screen_off_cheap
+        canRelease -> R.string.s8_screen_off_awake
+        else -> R.string.s8_screen_off_awake_always
+    }
+    SwitchRow(stringResource(R.string.g_screen_off), stringResource(summary), checked = on) { turnOn ->
         if (turnOn && !hasWakeSensor) asking = true else context.put(key, turnOn)
     }
-    // Stillness release needs significant motion to wake the phone again; without it there's no choice.
-    val canRelease = remember { context.hasSensor(Sensor.TYPE_SIGNIFICANT_MOTION) }
     if (on && !hasWakeSensor && canRelease) {
         PrefSwitch(stringResource(R.string.s8_still_too), stringResource(R.string.s8_still_too_sub), GesturePrefs.MOTION_STILL_TOO)
     }

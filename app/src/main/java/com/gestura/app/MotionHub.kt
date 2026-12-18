@@ -18,6 +18,7 @@ import android.os.SystemClock
 import android.util.Log
 import java.io.BufferedWriter
 import java.io.File
+import java.util.Locale
 import kotlin.math.sqrt
 
 /** One sensor registration, as far as the detectors care: which type, wake-up or not, how fast. */
@@ -50,6 +51,34 @@ fun screenOffMode(wanted: Boolean, hasWakeSensor: Boolean, awakeOk: Boolean): Sc
     hasWakeSensor -> ScreenOffMode.WAKE_UP_SENSOR
     awakeOk -> ScreenOffMode.AWAKE
     else -> ScreenOffMode.OFF
+}
+
+/**
+ * What awake mode does now. [holdLock]: hold the screen-off lock with the normal sensors on.
+ * [watchStill]: feed [StillnessTracker] to let go once the phone lies still. [endStillness]: a
+ * stillness release is over (screen on, switched off, or "Also while it lies still" turned on).
+ */
+data class AwakeDecision(val holdLock: Boolean, val watchStill: Boolean, val endStillness: Boolean)
+
+/**
+ * [chopOff], [twistOff]: from [screenOffMode], so they carry the wake-up sensors and this phone's
+ * consent. [hasSignificantMotion]: something can wake the phone after a stillness release; without
+ * it the lock is never let go for stillness. [stillToo]: the user chose no stillness release.
+ * [stillnessReached]: the lock was let go after the phone lay still.
+ */
+fun awakeDecision(
+    screenOn: Boolean,
+    chopOff: ScreenOffMode,
+    twistOff: ScreenOffMode,
+    hasSignificantMotion: Boolean,
+    stillToo: Boolean,
+    stillnessReached: Boolean,
+): AwakeDecision {
+    val wanted = !screenOn && (chopOff == ScreenOffMode.AWAKE || twistOff == ScreenOffMode.AWAKE)
+    val releaseWhenStill = wanted && hasSignificantMotion && !stillToo
+    val end = stillnessReached && !releaseWhenStill
+    val hold = wanted && (!stillnessReached || end)
+    return AwakeDecision(holdLock = hold, watchStill = hold && releaseWhenStill, endStillness = end)
 }
 
 /**
@@ -205,11 +234,13 @@ class MotionHub(
         val awakeOk = Prefs.device(context).getBoolean(Prefs.KEY_MOTION_AWAKE_OK, false)
         val chopOff = screenOffMode(chopOn && GesturePrefs.on(context, GesturePrefs.CHOP_SCREEN_OFF), accelWake != null, awakeOk)
         val twistOff = screenOffMode(twistOn && GesturePrefs.on(context, GesturePrefs.TWIST_SCREEN_OFF), gyroWake != null, awakeOk)
-        val awakeWanted = !screenOn && (chopOff == ScreenOffMode.AWAKE || twistOff == ScreenOffMode.AWAKE)
-        // Without a significant-motion sensor nothing could bring the lock back: never let go then.
-        val releaseWhenStill = awakeWanted && significantMotion != null && !GesturePrefs.on(context, GesturePrefs.MOTION_STILL_TOO)
-        if (stillnessReached && !releaseWhenStill) endStillness() // screen on, switched off, or "also while still"
-        val awake = awakeWanted && !stillnessReached
+        val decision = awakeDecision(
+            screenOn, chopOff, twistOff,
+            hasSignificantMotion = significantMotion != null,
+            stillToo = GesturePrefs.on(context, GesturePrefs.MOTION_STILL_TOO),
+            stillnessReached = stillnessReached,
+        )
+        if (decision.endStillness) endStillness()
         val a = Active(
             chop = chopOn,
             twist = twistOn,
@@ -226,8 +257,8 @@ class MotionHub(
             screenOn = screenOn,
             chopOff = chopOff,
             twistOff = twistOff,
-            awake = awake,
-            watchStill = awake && releaseWhenStill,
+            awake = decision.holdLock,
+            watchStill = decision.watchStill,
         )
         if (a.wave != playbackRegistered) {
             if (a.wave) audio.registerAudioPlaybackCallback(playback, main) else audio.unregisterAudioPlaybackCallback(playback)
@@ -266,8 +297,8 @@ class MotionHub(
         }
     }
 
-    /** The phone has lain still for a while (posted from the sensor thread). */
-    private fun onStill() {
+    /** The phone has lain still for a while, resting at [rest] m/s² (posted from the sensor thread). */
+    private fun onStill(rest: Float) {
         if (!active.watchStill) return
         val trigger = significantMotion ?: return
         // Only let go if something can bring the lock back.
@@ -275,7 +306,7 @@ class MotionHub(
             log { "still, but significant motion can't be armed: staying awake" }
             return
         }
-        log { "still" }
+        log { "still, resting at ${"%.2f".format(Locale.ROOT, rest)}" }
         stillnessReached = true
         lastScreenOn?.let { update(it) }
     }
@@ -342,8 +373,10 @@ class MotionHub(
         } else if (!testingMotion) {
             if (a.awake) {
                 // The phone is kept awake anyway: the normal sensors, as with the screen on. The
-                // accelerometer also tells when the phone lies still, and carries flip.
-                accel?.let { out += Registration(it, MOTION_RATE_US, 0) }
+                // accelerometer also tells when the phone lies still, and carries flip: fast only
+                // for chop, slow enough for those alone (twist-only awake mode).
+                val accelRate = if (a.chopOff != ScreenOffMode.OFF) MOTION_RATE_US else SLOW_RATE_US
+                accel?.let { out += Registration(it, accelRate, 0) }
                 if (a.twistOff != ScreenOffMode.OFF) gyro?.let { out += Registration(it, MOTION_RATE_US, 0) }
             } else {
                 accelWake?.let {
@@ -544,7 +577,8 @@ class MotionHub(
         if (stillPosted) return
         if (stillness.onSample(t, sqrt(x * x + y * y + z * z))) {
             stillPosted = true
-            main.post(::onStill)
+            val rest = stillness.restingValue ?: 0f
+            main.post { onStill(rest) }
         }
     }
 

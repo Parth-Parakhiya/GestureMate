@@ -3,6 +3,7 @@
     <!-- Stage 8: chop and twist with the screen off ("awake mode" on phones without wake-up motion sensors) -->
     <string name="s8_screen_off_cheap">Works with the screen off. Uses a little more battery.</string>
     <string name="s8_screen_off_awake">Keeps the phone partly awake while the screen is off and you\'re carrying it, so this uses noticeably more battery. After the phone has lain still for 15 minutes, turn the screen on once first.</string>
+    <string name="s8_screen_off_awake_always">Keeps the phone partly awake whenever the screen is off, so this uses noticeably more battery.</string>
     <string name="s8_awake_title">Keep the phone partly awake?</string>
     <string name="s8_awake_body">Your phone has no low-power motion sensor, so Gestura has to keep it partly awake to notice this gesture with the screen off. It uses noticeably more battery.</string>
     <string name="s8_awake_ok">Turn on</string>

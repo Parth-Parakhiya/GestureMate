@@ -16,6 +16,56 @@ class AwakeModeTest {
 
     @Test fun offWhenNotWanted() = assertEquals(ScreenOffMode.OFF, screenOffMode(false, false, true))
 
+    // ---- the lock and stillness, as MotionHub.update decides them ----
+
+    private val awake = ScreenOffMode.AWAKE
+    private val off = ScreenOffMode.OFF
+
+    private fun decide(
+        screenOn: Boolean = false,
+        chopOff: ScreenOffMode = awake,
+        twistOff: ScreenOffMode = off,
+        significantMotion: Boolean = true,
+        stillToo: Boolean = false,
+        stillnessReached: Boolean = false,
+    ) = awakeDecision(screenOn, chopOff, twistOff, significantMotion, stillToo, stillnessReached)
+
+    /** "Screen off too" restored from a backup, without this phone's consent: no lock. */
+    @Test fun noConsentNoLock() {
+        val restored = screenOffMode(wanted = true, hasWakeSensor = false, awakeOk = false)
+        assertEquals(AwakeDecision(holdLock = false, watchStill = false, endStillness = false), decide(chopOff = restored, twistOff = restored))
+    }
+
+    @Test fun wakeUpSensorNeedsNoLock() =
+        assertFalse(decide(chopOff = ScreenOffMode.WAKE_UP_SENSOR, twistOff = ScreenOffMode.WAKE_UP_SENSOR).holdLock)
+
+    @Test fun neverHeldWithTheScreenOn() =
+        assertEquals(AwakeDecision(holdLock = false, watchStill = false, endStillness = false), decide(screenOn = true))
+
+    @Test fun screenOffHoldsTheLockAndWatchesForStillness() =
+        assertEquals(AwakeDecision(holdLock = true, watchStill = true, endStillness = false), decide())
+
+    @Test fun twistAloneIsEnough() = assertTrue(decide(chopOff = off, twistOff = awake).holdLock)
+
+    @Test fun stillLetsGoUntilSignificantMotion() =
+        assertEquals(AwakeDecision(holdLock = false, watchStill = false, endStillness = false), decide(stillnessReached = true))
+
+    @Test fun screenOnEndsStillness() =
+        assertEquals(AwakeDecision(holdLock = false, watchStill = false, endStillness = true), decide(screenOn = true, stillnessReached = true))
+
+    @Test fun switchedOffEndsStillness() =
+        assertEquals(AwakeDecision(holdLock = false, watchStill = false, endStillness = true), decide(chopOff = off, stillnessReached = true))
+
+    /** "Also while it lies still": no release, and turning it on while still takes the lock again. */
+    @Test fun stillTooKeepsTheLock() {
+        assertEquals(AwakeDecision(holdLock = true, watchStill = false, endStillness = false), decide(stillToo = true))
+        assertEquals(AwakeDecision(holdLock = true, watchStill = false, endStillness = true), decide(stillToo = true, stillnessReached = true))
+    }
+
+    /** Nothing could bring the lock back, so it's never let go for stillness. */
+    @Test fun withoutSignificantMotionNoStillnessRelease() =
+        assertEquals(AwakeDecision(holdLock = true, watchStill = false, endStillness = false), decide(significantMotion = false))
+
     /** The consent is about this phone, so it isn't restored from a backup; the second switch is. */
     @Test fun consentStaysOnThisPhone() {
         assertTrue(Prefs.isDeviceKey(Prefs.KEY_MOTION_AWAKE_OK))

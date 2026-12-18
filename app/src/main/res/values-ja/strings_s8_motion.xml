@@ -2,6 +2,7 @@
 <resources>
     <string name="s8_screen_off_cheap">画面がオフのときも動作します。バッテリーの消費が少し増えます。</string>
     <string name="s8_screen_off_awake">画面がオフで持ち歩いている間、スマートフォンを半分起きた状態に保つため、バッテリーの消費がはっきり増えます。15 分間置いたままだった後は、先に一度画面をオンにしてください。</string>
+    <string name="s8_screen_off_awake_always">画面がオフの間は常にスマートフォンを半分起きた状態に保つため、バッテリーの消費がはっきり増えます。</string>
     <string name="s8_awake_title">スマートフォンを半分起きた状態に保ちますか？</string>
     <string name="s8_awake_body">このスマートフォンには省電力の動きセンサーがないため、画面オフでこのジェスチャーを検知するには、Gestura がスマートフォンを半分起きた状態に保つ必要があります。バッテリーの消費がはっきり増えます。</string>
     <string name="s8_awake_ok">オンにする</string>
