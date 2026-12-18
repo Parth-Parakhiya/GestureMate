@@ -49,7 +49,13 @@ s8_stack() {
     # A tap well below the stack closes it, and goes on to what is underneath.
     clear_log
     if s8_open_stack; then
-      A shell input tap $S8X $((H * 90 / 100)); sleep 1
+      # Below the lowest card, with room for a tall widget card: 90% of the screen can be inside a
+      # three-card stack.
+      local LOW TY
+      LOW=$(glog | grep -oE 'stack card [A-Z_]+ top=-?[0-9]+' | grep -oE -- '-?[0-9]+$' | sort -n | tail -1)
+      TY=$((H * 90 / 100)); [ -n "$LOW" ] && [ $((LOW + $(dp 240))) -gt $TY ] && TY=$((LOW + $(dp 240)))
+      [ $TY -gt $((H - $(dp 8))) ] && TY=$((H - $(dp 8)))
+      A shell input tap $S8X $TY; sleep 1
       L=$(glog)
       [[ "$L" == *"stack close outside"* ]] && r=ok || r=no
       result "a tap below the stack closes it" $r "$(grep -E 'stack (open|close)' <<< "$L" | tail -2 | tr '\n' ' ')"

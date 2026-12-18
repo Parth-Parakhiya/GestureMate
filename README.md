@@ -12,12 +12,12 @@ Built for Pixel phones, which don't have this gesture built in. Requires Android
 - **Choose the action:** lock (default), screenshot, flashlight, notifications, Quick Settings, recent apps or power menu.
 - **Optional triple-tap** for a second action.
 - **More gestures** (each optional, off by default), designed from how other phones' gestures behave:
-  - **Motion:** chop chop (flashlight), twist twice (camera), back tap (double and triple), shake, flip to silence, put away to lock. Each has a sensitivity slider and a live "try it" pad; chop and twist can also run with the screen off (uses more battery).
-  - **On screen:** edge handles with seven moves each (swipe in, in-and-up, in-and-down, swipe-and-hold, slide up, slide down, double-tap; place each handle anywhere along either edge and set its length on screen, and a plain swipe in goes back unless you choose another action), a draggable floating button, a shortcuts panel of actions and apps, and a slide along the status bar for brightness.
+  - **Motion:** chop chop (flashlight), twist twice (camera), back tap (double and triple), shake, flip to silence, put away to lock. Each has a sensitivity slider and a live "try it" pad; chop and twist can also run with the screen off and on the lock screen. On phones without wake-up motion sensors that keeps the phone partly awake (after asking), and lets it sleep again once it has lain still for 15 minutes.
+  - **On screen:** edge handles with seven moves each (swipe in, in-and-up, in-and-down, swipe-and-hold, slide up, slide down, double-tap; touch and hold a handle to drag it anywhere along its edge from any screen, set its length on screen, and a plain swipe in goes back unless you choose another action), a draggable floating button (fades when idle, tucks into the edge, keeps clear of the keyboard, opens a menu on long press, hides for an hour or in chosen apps), a shortcuts panel of actions and apps, and a slide along the status bar for brightness.
   - **Buttons and sensors:** hold volume up or down (short presses still change volume; never in calls or camera apps), and wave over the screen to pause or skip music.
   - **Pocket protection** stops motion gestures while the phone is in a pocket.
-  - **More actions:** home, back, split screen, camera, assistant, open any app, media controls, volume panel, Do Not Disturb, ring/vibrate and auto-rotate.
-- **The island around the camera** has its own settings page; its system alerts are in four groups (battery and power, connections, sound and display, Gestura's own), each on a page of its own.
+  - **More actions:** previous app, app shortcuts (a contact, a route, anything an app offers as a home-screen shortcut), home, back, split screen, camera, assistant, open any app, media controls, volume panel, Do Not Disturb, ring/vibrate and auto-rotate.
+- **The island around the camera** holds several home-screen widgets, and opens everything going on (music, timers, recording, charging, widgets) as a stack of full-width cards. It has its own settings page; its system alerts are in four groups (battery and power, connections, sound and display, Gestura's own), each on a page of its own.
 - **Settings search:** a search bar on the home page finds any setting, in every language, and opens its page with the setting highlighted.
 - **Quick Settings tiles** (open Gestura; pause every gesture), a fade-to-black lock animation, adjustable tap speed and a practice pad.
 - **Feedback:** a vibration per outcome (done, switched on, switched off, blocked) from Android's own haptics, with a short message; or vibration only; or off.
@@ -25,7 +25,7 @@ Built for Pixel phones, which don't have this gesture built in. Requires Android
 - **Try it** on a gesture's page, including the volume keys: it shows the gesture was noticed without running the action.
 - **First-run setup** that explains the accessibility permission on a full screen before asking for it: what Gestura uses, what it never does, and that your data stays on the phone. One tap opens accessibility settings with Gestura's row highlighted; sideloaded installs get a short "Allow restricted settings" guide, and Android 17's Advanced Protection is named when it is what keeps Gestura off.
 - **Languages:** English, Spanish, German, French, Brazilian Portuguese, Hindi and Japanese, with Android 13's per-app language picker.
-- **Settings backup** through Android's own backup. Places on this phone's screen (floating button, edge handles) and the island's widget stay out of it.
+- **Settings backup** through Android's own backup. Places on this phone's screen (floating button, edge handles), the island's widgets, app shortcuts and the screen-off consent stay out of it.
 - **Large text and TalkBack:** settings wrap rather than clip at 200% font size, segmented choices become a list, and the island keeps its size around the camera.
 - **After-update check:** after each Android update, a short checklist confirms everything still works.
 - **Reminder** if Android turns the accessibility service off.
