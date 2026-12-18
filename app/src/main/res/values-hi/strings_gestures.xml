@@ -130,7 +130,6 @@
     <string name="g_try_volume_down">पहचान लिया: वॉल्यूम डाउन दो बार</string>
     <string name="g_seconds">%1$s सेकंड</string>
     <string name="g_no_sensor">आपके फ़ोन में इस जेस्चर के लिए ज़रूरी सेंसर नहीं है।</string>
-    <string name="g_no_screen_off">आपका फ़ोन स्क्रीन बंद होने पर यह जेस्चर इस्तेमाल नहीं कर सकता।</string>
     <string name="g_builtin_quick_tap">आपके Pixel में पहले से क्विक टैप है (सेटिंग → सिस्टम → जेस्चर)। अगर वह चालू है, तो दोनों में से एक बंद करें ताकि एक टैप से दो कार्रवाइयां न चलें।</string>
     <string name="g_builtin_flip">आपके Pixel में पहले से फ़्लिप टू श्श है। अगर वह चालू है, तो दोनों में से एक ही इस्तेमाल करें।</string>
     <string name="g_permission_dnd_title">परेशान न करें की अनुमति दें</string>

@@ -33,6 +33,7 @@ import com.gestura.app.island.LiveDetail
  *       --es key triple_action --es value FLASHLIGHT
  *
  * Booleans/ints: pass --ez / --ei instead of the second --es.
+ * Key debug_awake_ok writes motion_awake_ok, awake mode's consent from its dialog.
  *
  * Island hooks (no key needed), acting on the running service's island:
  *   --es island_alert "text"            post a test alert
@@ -89,7 +90,8 @@ class DebugPrefsReceiver : BroadcastReceiver() {
             return
         }
         if (island(intent)) return
-        val key = intent.getStringExtra("key") ?: return
+        // debug_awake_ok: awake mode's consent, as if the user had agreed in its dialog.
+        val key = intent.getStringExtra("key")?.let { if (it == DEBUG_AWAKE_OK) Prefs.KEY_MOTION_AWAKE_OK else it } ?: return
         val file = if (Prefs.isStateKey(key)) Prefs.state(context) else Prefs.forKey(context, key)
         val edit = file.edit()
         // The test sends --es / --ez / --ei, so the type isn't known up front;
@@ -430,6 +432,7 @@ class DebugPrefsReceiver : BroadcastReceiver() {
         private const val NAV_ID = 4244
         private const val CALL_ID = 4245
         private const val ACTION_BUTTON = "com.gestura.app.DEBUG_BUTTON"
+        private const val DEBUG_AWAKE_OK = "debug_awake_ok"
         private var session: MediaSession? = null
     }
 }

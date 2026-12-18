@@ -61,6 +61,8 @@ object GesturePrefs {
     const val CHOP_SCREEN_OFF = "chop_screen_off"
     const val TWIST_SCREEN_OFF = "twist_screen_off"
     const val MOTION_LOCK_SCREEN = "motion_lock_screen"
+    /** Awake mode keeps the phone partly awake even after it has lain still (no stillness release). */
+    const val MOTION_STILL_TOO = "motion_still_too"
 
     const val FLIP_MODE = "flip_mode"
     const val FLIP_HOLD_MS = "flip_hold_ms"
@@ -219,7 +221,7 @@ object GesturePrefs {
             key.startsWith("wave_") || key.startsWith("cover_") || key.startsWith("volume_") ||
             key.startsWith("edge_") || key.startsWith("bubble_") || key.startsWith("panel_") ||
             key.startsWith("brightness_") || key.startsWith("torch_") || key.startsWith("island_") || key == POCKET_GUARD ||
-            key == MOTION_LOCK_SCREEN
+            key == MOTION_LOCK_SCREEN || key == MOTION_STILL_TOO
         )
 
     // ---- defaults & ranges ---------------------------------------------------------

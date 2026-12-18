@@ -130,7 +130,6 @@
     <string name="g_try_volume_down">Reconnu : volume bas deux fois</string>
     <string name="g_seconds">%1$s s</string>
     <string name="g_no_sensor">Votre téléphone n\'a pas le capteur nécessaire à ce geste.</string>
-    <string name="g_no_screen_off">Votre téléphone ne peut pas utiliser ce geste écran éteint.</string>
     <string name="g_builtin_quick_tap">Votre Pixel intègre Appui rapide (Paramètres → Système → Gestes). S\'il est activé, désactivez l\'un des deux pour qu\'un appui ne lance pas deux actions.</string>
     <string name="g_builtin_flip">Votre Pixel intègre Retourner pour Chut. S\'il est activé, utilisez l\'un ou l\'autre.</string>
     <string name="g_permission_dnd_title">Autoriser l\'accès à Ne pas déranger</string>

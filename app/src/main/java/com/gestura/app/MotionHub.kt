@@ -1,19 +1,85 @@
 package com.gestura.app
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
+import android.hardware.TriggerEvent
+import android.hardware.TriggerEventListener
 import android.media.AudioManager
 import android.media.AudioPlaybackConfiguration
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.Looper
+import android.os.PowerManager
 import android.os.SystemClock
 import android.util.Log
 import java.io.BufferedWriter
 import java.io.File
+import java.util.Locale
+import kotlin.math.sqrt
+
+/** One sensor registration, as far as the detectors care: which type, wake-up or not, how fast. */
+data class RegKey(val type: Int, val wakeUp: Boolean, val rateUs: Int, val latencyUs: Int)
+
+/**
+ * The sensor types in [new] that aren't in [old]: only these start from nothing, so only their
+ * detectors need a reset. Swapping a type's wake-up and normal sensor, or changing its rate,
+ * keeps the readings flowing and the detectors' state with them.
+ */
+fun typesStarting(old: Set<RegKey>, new: Set<RegKey>): Set<Int> =
+    new.mapTo(HashSet()) { it.type } - old.mapTo(HashSet()) { it.type }
+
+/** How a gesture runs with the screen off. */
+enum class ScreenOffMode {
+    /** Not with the screen off. */
+    OFF,
+    /** On a wake-up sensor, which wakes the phone only when there's something to read. */
+    WAKE_UP_SENSOR,
+    /** On the normal sensor, with the phone kept partly awake (awake mode). */
+    AWAKE,
+}
+
+/**
+ * [wanted]: the gesture is on with "Screen off too". [hasWakeSensor]: the phone has the wake-up
+ * sensor it needs. [awakeOk]: the user agreed, on this phone, to keep it partly awake.
+ */
+fun screenOffMode(wanted: Boolean, hasWakeSensor: Boolean, awakeOk: Boolean): ScreenOffMode = when {
+    !wanted -> ScreenOffMode.OFF
+    hasWakeSensor -> ScreenOffMode.WAKE_UP_SENSOR
+    awakeOk -> ScreenOffMode.AWAKE
+    else -> ScreenOffMode.OFF
+}
+
+/**
+ * What awake mode does now. [holdLock]: hold the screen-off lock with the normal sensors on.
+ * [watchStill]: feed [StillnessTracker] to let go once the phone lies still. [endStillness]: a
+ * stillness release is over (screen on, switched off, or "Also while it lies still" turned on).
+ */
+data class AwakeDecision(val holdLock: Boolean, val watchStill: Boolean, val endStillness: Boolean)
+
+/**
+ * [chopOff], [twistOff]: from [screenOffMode], so they carry the wake-up sensors and this phone's
+ * consent. [hasSignificantMotion]: something can wake the phone after a stillness release; without
+ * it the lock is never let go for stillness. [stillToo]: the user chose no stillness release.
+ * [stillnessReached]: the lock was let go after the phone lay still.
+ */
+fun awakeDecision(
+    screenOn: Boolean,
+    chopOff: ScreenOffMode,
+    twistOff: ScreenOffMode,
+    hasSignificantMotion: Boolean,
+    stillToo: Boolean,
+    stillnessReached: Boolean,
+): AwakeDecision {
+    val wanted = !screenOn && (chopOff == ScreenOffMode.AWAKE || twistOff == ScreenOffMode.AWAKE)
+    val releaseWhenStill = wanted && hasSignificantMotion && !stillToo
+    val end = stillnessReached && !releaseWhenStill
+    val hold = wanted && (!stillnessReached || end)
+    return AwakeDecision(holdLock = hold, watchStill = hold && releaseWhenStill, endStillness = end)
+}
 
 /**
  * Runs the motion and proximity detectors. Only the sensors that the enabled
@@ -23,6 +89,14 @@ import java.io.File
  *  - screen off: only for gestures the user allowed with the screen off, using
  *    "wake-up" sensors with batching so the phone isn't kept awake needlessly.
  *    Flip to silence samples a few times a second.
+ *  - screen off on a phone without the wake-up sensor (awake mode, [ScreenOffMode.AWAKE]): the
+ *    normal sensors at the screen-on rates, with the phone kept partly awake by a wake lock. After
+ *    15 minutes lying still ([StillnessTracker]) the lock and sensors go until significant motion
+ *    or the screen coming on.
+ *
+ * Switching between these keeps the detectors' state (see [typesStarting]), so a chop that
+ * lights the screen, or one made just after it, isn't lost. A gesture detected with the screen
+ * off holds a short wake lock ([wakeFor]) until its action has run.
  *
  * Sensor callbacks run on their own thread; results are posted to the main thread.
  */
@@ -47,11 +121,20 @@ class MotionHub(
 
     private val sensors = context.getSystemService(SensorManager::class.java)
     private val audio = context.getSystemService(AudioManager::class.java)
+    private val power = context.getSystemService(PowerManager::class.java)
+    private val wake = power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "gestura:motion").apply {
+        setReferenceCounted(false)
+    }
+    /** Awake mode: held while the screen is off. Never with the screen on. */
+    private val screenOffLock = power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "gestura:screen-off").apply {
+        setReferenceCounted(false)
+    }
     private val accel: Sensor? = sensors.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
     private val accelWake: Sensor? = sensors.getDefaultSensor(Sensor.TYPE_ACCELEROMETER, true)
     private val gyro: Sensor? = sensors.getDefaultSensor(Sensor.TYPE_GYROSCOPE)
     private val gyroWake: Sensor? = sensors.getDefaultSensor(Sensor.TYPE_GYROSCOPE, true)
     private val proximity: Sensor? = sensors.getDefaultSensor(Sensor.TYPE_PROXIMITY)
+    private val significantMotion: Sensor? = sensors.getDefaultSensor(Sensor.TYPE_SIGNIFICANT_MOTION)
 
     private val thread = HandlerThread("GesturaSensors").apply { start() }
     private val sensorHandler = Handler(thread.looper)
@@ -66,6 +149,10 @@ class MotionHub(
     private val flip get() = motion.flip
     private val putAway get() = motion.putAway
     private val wave = WaveDetector()
+    private val stillness = StillnessTracker()
+    /** Sensor thread: start [stillness] over at the next sample, and whether "still" was posted. */
+    private var stillRestart = false
+    private var stillPosted = false
 
     /** What's switched on right now, decided on the main thread in [update]. */
     @Volatile private var active = Active()
@@ -82,12 +169,23 @@ class MotionHub(
         val wave: Boolean = false,
         val testing: Feature? = null,
         val screenOn: Boolean = false,
+        val chopOff: ScreenOffMode = ScreenOffMode.OFF,
+        val twistOff: ScreenOffMode = ScreenOffMode.OFF,
+        /** Awake mode is running: the screen-off lock is held and the normal sensors are on. */
+        val awake: Boolean = false,
+        /** Awake mode lets go after the phone has lain still: feed [stillness]. */
+        val watchStill: Boolean = false,
     )
 
-    private data class Registration(val sensor: Sensor, val rateUs: Int, val latencyUs: Int)
+    private data class Registration(val sensor: Sensor, val rateUs: Int, val latencyUs: Int) {
+        val key get() = RegKey(sensor.type, sensor.isWakeUpSensor, rateUs, latencyUs)
+    }
 
     private var registered: Set<Registration> = emptySet()
+    private var registeredScreenOn: Boolean? = null
     @Volatile private var near: Boolean? = null
+    /** The last proximity reading (cm), for debug logs. */
+    @Volatile private var nearRaw = 0f
     private var mediaStoppedAt = 0L
     private var recorder: BufferedWriter? = null
 
@@ -101,8 +199,28 @@ class MotionHub(
     private var lastScreenOn: Boolean? = null
     private val graceOver = Runnable { lastScreenOn?.let { update(it) } }
 
+    /**
+     * Awake mode let go after the phone lay still: the lock and the motion sensors are off until
+     * [significantMotionTrigger] fires or the screen turns on. Main thread.
+     */
+    private var stillnessReached = false
+
+    /** Called on the main thread (trigger sensors report there), while the event keeps the phone awake. */
+    private val significantMotionTrigger = object : TriggerEventListener() {
+        override fun onTrigger(event: TriggerEvent?) {
+            log { "significant motion" }
+            if (!stillnessReached) return
+            stillnessReached = false
+            lastScreenOn?.let { update(it) }
+        }
+    }
+
     val hasGyroscope: Boolean get() = gyro != null
     val hasProximity: Boolean get() = proximity != null
+
+    init {
+        if (BuildConfig.DEBUG) chop.onDrop = { why -> log { "chop dropped: $why" } }
+    }
 
     /** Re-reads the settings and switches sensors on or off. Main thread. */
     fun update(screenOn: Boolean) {
@@ -111,9 +229,21 @@ class MotionHub(
         // Paused: every sensor off, except for a gesture page's Try it card.
         val paused = Prefs.paused(context)
         fun on(f: Feature) = (!paused && GesturePrefs.on(context, f.onKey)) || testing == f
+        val chopOn = on(Feature.CHOP)
+        val twistOn = on(Feature.TWIST) && gyro != null
+        val awakeOk = Prefs.device(context).getBoolean(Prefs.KEY_MOTION_AWAKE_OK, false)
+        val chopOff = screenOffMode(chopOn && GesturePrefs.on(context, GesturePrefs.CHOP_SCREEN_OFF), accelWake != null, awakeOk)
+        val twistOff = screenOffMode(twistOn && GesturePrefs.on(context, GesturePrefs.TWIST_SCREEN_OFF), gyroWake != null, awakeOk)
+        val decision = awakeDecision(
+            screenOn, chopOff, twistOff,
+            hasSignificantMotion = significantMotion != null,
+            stillToo = GesturePrefs.on(context, GesturePrefs.MOTION_STILL_TOO),
+            stillnessReached = stillnessReached,
+        )
+        if (decision.endStillness) endStillness()
         val a = Active(
-            chop = on(Feature.CHOP),
-            twist = on(Feature.TWIST) && gyro != null,
+            chop = chopOn,
+            twist = twistOn,
             backTap = on(Feature.BACK_TAP),
             shake = on(Feature.SHAKE),
             flip = on(Feature.FLIP),
@@ -125,23 +255,66 @@ class MotionHub(
             wave = on(Feature.WAVE) && proximity != null,
             testing = testing,
             screenOn = screenOn,
+            chopOff = chopOff,
+            twistOff = twistOff,
+            awake = decision.holdLock,
+            watchStill = decision.watchStill,
         )
         if (a.wave != playbackRegistered) {
             if (a.wave) audio.registerAudioPlaybackCallback(playback, main) else audio.unregisterAudioPlaybackCallback(playback)
             playbackRegistered = a.wave
         }
         applyThresholds(a)
+        // Posted before registering, so the clock starts at the first sample of this stretch.
+        if (a.watchStill && !active.watchStill) sensorHandler.post { stillRestart = true; stillPosted = false }
         active = a
+        // With the screen off, the accelerometer runs fast only for chop (on its own, or in awake
+        // mode for twist and flip too): only chop's switch lets a swing count then.
+        val swings = a.screenOn || a.chopOff != ScreenOffMode.OFF
         motion.enabled = MotionProcessor.Enabled(
-            chop = a.chop,
+            chop = a.chop && swings,
             twist = a.twist,
             backTap = a.backTap && a.screenOn,
-            shake = a.shake,
+            shake = a.shake && swings,
             flip = a.flip,
             putAwayFaceDown = a.putAwayFaceDown && a.screenOn && a.testing == null,
             putAwayPocket = a.putAwayPocket && a.screenOn,
         )
-        register(wanted(a))
+        register(wanted(a), screenOn)
+        holdAwake(a.awake, why = if (stillnessReached) "still" else if (screenOn) "screen on" else "off")
+    }
+
+    /** Takes or lets go of the awake-mode lock; [why] it goes, for the log. Main thread. */
+    @SuppressLint("WakelockTimeout") // held while the screen is off; released on screen-on, stillness or stop
+    private fun holdAwake(on: Boolean, why: String) {
+        if (on == screenOffLock.isHeld) return
+        if (on) {
+            screenOffLock.acquire()
+            log { "awake lock on" }
+        } else {
+            screenOffLock.release()
+            log { "awake lock off $why" }
+        }
+    }
+
+    /** The phone has lain still for a while, resting at [rest] m/s² (posted from the sensor thread). */
+    private fun onStill(rest: Float) {
+        if (!active.watchStill) return
+        val trigger = significantMotion ?: return
+        // Only let go if something can bring the lock back.
+        if (!sensors.requestTriggerSensor(significantMotionTrigger, trigger)) {
+            log { "still, but significant motion can't be armed: staying awake" }
+            return
+        }
+        log { "still, resting at ${"%.2f".format(Locale.ROOT, rest)}" }
+        stillnessReached = true
+        lastScreenOn?.let { update(it) }
+    }
+
+    /** Back from stillness: the significant-motion trigger is no longer needed. */
+    private fun endStillness() {
+        stillnessReached = false
+        significantMotion?.let { sensors.cancelTriggerSensor(significantMotionTrigger, it) }
     }
 
     private fun applyThresholds(a: Active) {
@@ -198,35 +371,80 @@ class MotionHub(
             if (a.twist) gyro?.let { out += Registration(it, MOTION_RATE_US, 0) }
             if (waveListening(a) || a.putAwayPocket) proximity?.let { out += Registration(it, SensorManager.SENSOR_DELAY_NORMAL, 0) }
         } else if (!testingMotion) {
-            val chopOff = a.chop && GesturePrefs.on(context, GesturePrefs.CHOP_SCREEN_OFF)
-            val twistOff = a.twist && GesturePrefs.on(context, GesturePrefs.TWIST_SCREEN_OFF)
-            accelWake?.let {
-                when {
-                    chopOff -> out += Registration(it, SCREEN_OFF_RATE_US, SCREEN_OFF_LATENCY_US)
-                    a.flip -> out += Registration(it, SLOW_RATE_US * 4, FLIP_LATENCY_US)
+            if (a.awake) {
+                // The phone is kept awake anyway: the normal sensors, as with the screen on. The
+                // accelerometer also tells when the phone lies still, and carries flip: fast only
+                // for chop, slow enough for those alone (twist-only awake mode).
+                val accelRate = if (a.chopOff != ScreenOffMode.OFF) MOTION_RATE_US else SLOW_RATE_US
+                accel?.let { out += Registration(it, accelRate, 0) }
+                if (a.twistOff != ScreenOffMode.OFF) gyro?.let { out += Registration(it, MOTION_RATE_US, 0) }
+            } else {
+                accelWake?.let {
+                    when {
+                        a.chopOff == ScreenOffMode.WAKE_UP_SENSOR -> out += Registration(it, SCREEN_OFF_RATE_US, SCREEN_OFF_LATENCY_US)
+                        a.flip -> out += Registration(it, SLOW_RATE_US * 4, FLIP_LATENCY_US)
+                    }
                 }
+                if (a.twistOff == ScreenOffMode.WAKE_UP_SENSOR) gyroWake?.let { out += Registration(it, SCREEN_OFF_RATE_US, SCREEN_OFF_LATENCY_US) }
             }
-            if (twistOff) gyroWake?.let { out += Registration(it, SCREEN_OFF_RATE_US, SCREEN_OFF_LATENCY_US) }
             if (waveListening(a)) proximity?.let { out += Registration(it, SensorManager.SENSOR_DELAY_NORMAL, 0) }
         }
         return out
     }
 
-    private fun register(want: Set<Registration>) {
-        if (want == registered) return
-        sensors.unregisterListener(this)
-        near = null
-        sensorHandler.post { resetDetectors() }
-        want.forEach { r ->
+    /**
+     * Switches from the [registered] sensors to [want], touching only those that change. The
+     * detectors keep their state unless a sensor type starts after being absent.
+     */
+    private fun register(want: Set<Registration>, screenOn: Boolean) {
+        // The same sensors across a screen change are still logged, so tests see the state kept.
+        if (want == registered && screenOn == registeredScreenOn) return
+        registeredScreenOn = screenOn
+        val oldKeys = registered.mapTo(HashSet()) { it.key }
+        val newKeys = want.mapTo(HashSet()) { it.key }
+        val starting = typesStarting(oldKeys, newKeys)
+        (registered - want).forEach { sensors.unregisterListener(this, it.sensor) }
+        // A proximity reading from before it stopped is stale; its first new one is the state, not a wave.
+        if (Sensor.TYPE_PROXIMITY in starting || newKeys.none { it.type == Sensor.TYPE_PROXIMITY }) near = null
+        // Posted before registering, so it runs before the first new reading.
+        if (starting.isNotEmpty()) sensorHandler.post { resetDetectors(starting) }
+        (want - registered).forEach { r ->
             sensors.registerListener(this, r.sensor, r.rateUs, r.latencyUs, sensorHandler)
         }
         registered = want
-        log { "sensors: ${want.joinToString { "${it.sensor.stringType.substringAfterLast('.')}@${it.rateUs}us" }}" }
+        log {
+            val list = want.joinToString { r ->
+                "${r.sensor.stringType.substringAfterLast('.')}${if (r.sensor.isWakeUpSensor) "(wake)" else ""}" +
+                    "@${r.rateUs}us/${r.latencyUs}us fifo=${r.sensor.fifoMaxEventCount}"
+            }.ifEmpty { "none" }
+            val state = if (starting.isEmpty()) "kept state" else "reset ${starting.sorted().joinToString(",")}"
+            "sensors: $list, screen ${if (screenOn) "on" else "off"}, $state"
+        }
     }
 
-    private fun resetDetectors() {
-        motion.reset()
-        wave.reset()
+    /**
+     * Sensor thread. A gyroscope that starts needs no reset: twist starts over by itself after a
+     * pause, and the chop's rotation check is cleared at each burst.
+     */
+    private fun resetDetectors(types: Set<Int>) {
+        if (Sensor.TYPE_ACCELEROMETER in types) motion.reset()
+        if (Sensor.TYPE_PROXIMITY in types) wave.reset()
+    }
+
+    /**
+     * Keeps the phone from suspending for up to [ms], so a gesture detected with the screen off
+     * gets through the pocket check to its action. [releaseWake] ends it sooner.
+     */
+    fun wakeFor(ms: Long) {
+        wake.acquire(ms)
+        log { "wake lock for ${ms}ms" }
+    }
+
+    /** The gesture's action has run (or was blocked): let the phone sleep. */
+    fun releaseWake() {
+        if (!wake.isHeld) return
+        wake.release()
+        log { "wake lock released" }
     }
 
     /** A finger touched the screen (back taps must not be confused with screen taps). */
@@ -258,17 +476,17 @@ class MotionHub(
      * Is the proximity sensor covered (pocket, bag)? Uses the live reading if
      * the sensor is on; otherwise switches it on just long enough to ask.
      */
-    fun checkCovered(callback: (Boolean) -> Unit) {
-        near?.let { return callback(it) }
-        val p = proximity ?: return callback(false)
+    fun checkCovered(callback: (covered: Boolean, reading: String) -> Unit) {
+        near?.let { return callback(it, "$nearRaw") }
+        val p = proximity ?: return callback(false, "none")
         var done = false
         val once = object : SensorEventListener {
             override fun onSensorChanged(event: SensorEvent) {
                 if (done) return
                 done = true
                 sensors.unregisterListener(this)
-                val covered = event.values[0] < p.maximumRange
-                main.post { callback(covered) }
+                val raw = event.values[0]
+                main.post { callback(raw < p.maximumRange, "$raw") }
             }
 
             override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
@@ -278,7 +496,7 @@ class MotionHub(
             if (!done) {
                 done = true
                 sensors.unregisterListener(once)
-                callback(false)
+                callback(false, "timeout")
             }
         }, POCKET_CHECK_TIMEOUT_MS)
     }
@@ -292,7 +510,10 @@ class MotionHub(
         when (event.sensor.type) {
             Sensor.TYPE_ACCELEROMETER -> onAccel(t, v[0], v[1], v[2])
             Sensor.TYPE_GYROSCOPE -> onGyro(t, v[0], v[1], v[2])
-            Sensor.TYPE_PROXIMITY -> onProximity(t, v[0] < event.sensor.maximumRange)
+            Sensor.TYPE_PROXIMITY -> {
+                nearRaw = v[0]
+                onProximity(t, v[0] < event.sensor.maximumRange)
+            }
         }
     }
 
@@ -303,6 +524,7 @@ class MotionHub(
     private fun onAccel(t: Long, x: Float, y: Float, z: Float) {
         motion.accel(t, x, y, z, ::fire)
         val a = active
+        if (a.watchStill) watchStillness(t, x, y, z)
         if (a.testing == null) return
         if (a.chop) strength(a, Feature.CHOP, 0, chop.lastStrength)
         if (a.shake) strength(a, Feature.SHAKE, 1, shake.lastStrength)
@@ -346,6 +568,20 @@ class MotionHub(
         if (wave.isWaiting) sensorHandler.postDelayed(waveTick, WaveDetector.SECOND_WAVE_WAIT_MS + 50)
     }
 
+    /** Awake mode: tell the main thread once the phone has lain still long enough. */
+    private fun watchStillness(t: Long, x: Float, y: Float, z: Float) {
+        if (stillRestart) {
+            stillRestart = false
+            stillness.reset(t)
+        }
+        if (stillPosted) return
+        if (stillness.onSample(t, sqrt(x * x + y * y + z * z))) {
+            stillPosted = true
+            val rest = stillness.restingValue ?: 0f
+            main.post { onStill(rest) }
+        }
+    }
+
     /** Live tester: report how strong the last movement was, when it changes. */
     private fun strength(a: Active, feature: Feature, slot: Int, value: Float) {
         if (a.testing != feature || value < 0.3f || value == reported[slot]) return
@@ -354,6 +590,8 @@ class MotionHub(
     }
 
     private fun fire(g: Gesture) {
+        // Screen off: stay awake until the action has run (GesturaService releases it).
+        if (!power.isInteractive) wakeFor(ACTION_WAKE_MS)
         main.post {
             val testing = GestureLab.testing.value
             if (testing == g.feature) {
@@ -383,10 +621,14 @@ class MotionHub(
     fun release() {
         sensors.unregisterListener(this)
         registered = emptySet()
+        registeredScreenOn = null
+        endStillness()
+        holdAwake(false, why = "stop")
         if (playbackRegistered) audio.unregisterAudioPlaybackCallback(playback)
         playbackRegistered = false
         main.removeCallbacksAndMessages(null)
         stopRecording()
+        releaseWake()
         thread.quitSafely()
     }
 
@@ -399,11 +641,12 @@ class MotionHub(
         private const val BACK_TAP_RATE_US = 2_500        // 400 Hz: knocks are only a few ms long
         private const val MOTION_RATE_US = 10_000         // 100 Hz
         private const val SLOW_RATE_US = 50_000           // 20 Hz
-        private const val SCREEN_OFF_RATE_US = 20_000     // 50 Hz
+        private const val SCREEN_OFF_RATE_US = 10_000     // 100 Hz, as chop was tuned
         private const val SCREEN_OFF_LATENCY_US = 100_000 // wake the phone at most 10× a second
         private const val FLIP_LATENCY_US = 1_000_000     // flip needs no hurry: once a second
         private const val MEDIA_GRACE_MS = 5 * 60_000L
         private const val POCKET_CHECK_TIMEOUT_MS = 300L
+        private const val ACTION_WAKE_MS = 3_000L
 
         fun canRunScreenOff(context: Context): Boolean =
             context.getSystemService(SensorManager::class.java)
