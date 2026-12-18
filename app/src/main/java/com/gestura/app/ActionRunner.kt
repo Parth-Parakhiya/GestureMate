@@ -74,6 +74,10 @@ class ActionRunner(
             service.lock { ok -> done(Ran(if (ok) Outcome.DONE else Outcome.NOTHING)) }
             return
         }
+        if (action == TapAction.PREVIOUS_APP) {
+            switchToPrevious(done)
+            return
+        }
         done(perform(choice, anchor))
     }
 
@@ -110,6 +114,7 @@ class ActionRunner(
         TapAction.CAMERA -> launch(LaunchActivity.WHAT_CAMERA)
         TapAction.ASSISTANT -> launch(LaunchActivity.WHAT_ASSISTANT)
         TapAction.OPEN_APP -> launch(LaunchActivity.WHAT_APP, choice.app)
+        TapAction.APP_SHORTCUT -> appShortcut(choice.app)
         TapAction.PLAY_PAUSE -> {
             val before = playingBefore()
             mediaKey(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)
@@ -145,6 +150,36 @@ class ActionRunner(
         TapAction.INTERNET -> openControls(Intent(Settings.Panel.ACTION_INTERNET_CONNECTIVITY))
         TapAction.LOCATION -> openControls(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS))
         TapAction.BUTTON_MENU -> done(service.openBubbleMenu())
+        TapAction.PREVIOUS_APP -> Ran(Outcome.NOTHING) // async: handled in run()
+    }
+
+    /**
+     * Back to the app used before this one. On a verified Launcher3, Recents twice (the launcher
+     * opens the previous task); otherwise, or if the launcher never answers, launch the remembered app.
+     */
+    private fun switchToPrevious(done: (Ran) -> Unit) {
+        val previous = RecentApps.previousApp.previous
+            ?.takeIf { service.packageManager.getLaunchIntentForPackage(it) != null } // still installed
+        // BLOCKED is the outcome that buzzes the reject haptic and says the message (NOTHING is silent).
+        val none = { Ran(Outcome.BLOCKED, msg(TapAction.PREVIOUS_APP, R.string.hud_no_previous_app)) }
+        val viaLaunch = {
+            if (previous == null) none() else launch(LaunchActivity.WHAT_APP, previous)
+        }
+        when (prevAppPlan(service.launcherVerified(), previous)) {
+            PrevPlan.NOTHING -> done(none())
+            PrevPlan.LAUNCH -> done(viaLaunch())
+            PrevPlan.DOUBLE_RECENTS -> {
+                if (!service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_RECENTS)) return done(viaLaunch())
+                service.awaitLauncherWindow(LAUNCHER_WAIT_MS) { arrived ->
+                    if (arrived) {
+                        done(global(AccessibilityService.GLOBAL_ACTION_RECENTS))
+                    } else {
+                        if (previous != null) service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME)
+                        done(viaLaunch())
+                    }
+                }
+            }
+        }
     }
 
     /** On or off, for the shortcuts panel's pills; null when it has no state to show. */
@@ -191,6 +226,22 @@ class ActionRunner(
         if (what == LaunchActivity.WHAT_APP && packageName == null) return Ran(Outcome.NOTHING)
         return done(runCatching { service.startActivity(LaunchActivity.intent(service, what, packageName)) }.isSuccess)
     }
+
+    /** Runs the shortcut stored for [slotKey], cleaned up first; not set up on this phone says so. */
+    private fun appShortcut(slotKey: String?): Ran {
+        // BLOCKED buzzes the failure haptic and shows the message (NOTHING is silent).
+        val missing = Ran(Outcome.BLOCKED, msg(TapAction.APP_SHORTCUT, R.string.hud_shortcut_missing))
+        val stored = slotKey?.let { AppShortcuts.load(service, it) } ?: return missing
+        val safe = ShortcutIntent.sanitize(service, stored.uri) ?: return missing
+        val started = runCatching {
+            service.startActivity(LaunchActivity.intent(service, LaunchActivity.WHAT_INTENT, uri = safe.toUri(Intent.URI_INTENT_SCHEME)))
+        }.isSuccess
+        // The app opening is the feedback (no click); if it later fails to start, [shortcutFailed] says so.
+        return if (started) Ran(Outcome.DONE) else missing
+    }
+
+    /** The launch trampoline couldn't start the shortcut: the failure haptic and message. */
+    fun shortcutFailed() = feedback(Outcome.BLOCKED, msg(TapAction.APP_SHORTCUT, R.string.hud_shortcut_missing))
 
     private fun mediaKey(code: Int) {
         val now = SystemClock.uptimeMillis()
@@ -296,8 +347,11 @@ class ActionRunner(
         done(runCatching { service.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess)
 
     companion object {
+        /** How long to wait for the launcher's Overview before falling back to a plain launch. */
+        private const val LAUNCHER_WAIT_MS = 600L
+
         /** Their own feedback is enough: the screen going off, Android's screenshot flash. */
-        private val SILENT_DONE = setOf(TapAction.LOCK, TapAction.SCREENSHOT)
+        private val SILENT_DONE = setOf(TapAction.LOCK, TapAction.SCREENSHOT, TapAction.APP_SHORTCUT)
 
         /** Intent for the screen where the user grants an action's special access. */
         fun accessSettings(service: android.content.Context, needs: TapAction.Needs): Intent? = when (needs) {

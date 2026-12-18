@@ -326,6 +326,9 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
     }
 
     override fun onSharedPreferenceChanged(prefs: SharedPreferences?, key: String?) {
+        GesturePrefs.invalidateAssigned()
+        // Previous app unassigned: forget the remembered app now, not at the next window event.
+        if (!GesturePrefs.anyAssigned(this, TapAction.PREVIOUS_APP)) RecentApps.previousApp.reset()
         when {
             key == Prefs.KEY_HOME || key == Prefs.KEY_LOCK_SCREEN || key == Prefs.KEY_STATUS_BAR ||
                 key == Prefs.KEY_IGNORE_GAMES || key == Prefs.KEY_EXCLUDED_APPS -> refresh()
@@ -368,7 +371,10 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
             AccessibilityEvent.TYPE_VIEW_SCROLLED -> markUiActivity(event)
 
             AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED -> {
-                event.packageName?.let { RecentApps.onForeground(this, it.toString()) }
+                event.packageName?.let {
+                    RecentApps.onForeground(this, it.toString())
+                    if (it.toString() == homePackage) launcherWindowWaiter?.invoke(true)
+                }
                 markUiActivity(event)
                 refresh()
             }
@@ -399,6 +405,30 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
     override fun onDestroy() {
         tearDown()
         super.onDestroy()
+    }
+
+    private var launcherWindowWaiter: ((Boolean) -> Unit)? = null
+
+    /** Is the home app a launcher whose Recents is known to open the previous task on a second press? */
+    fun launcherVerified(): Boolean = homePackage in LauncherGuard.VERIFIED_LAUNCHER3
+
+    /**
+     * Calls [onResult] once: true when the launcher's next window change arrives, false after
+     * [timeoutMs] without one.
+     */
+    fun awaitLauncherWindow(timeoutMs: Long, onResult: (Boolean) -> Unit) {
+        launcherWindowWaiter?.invoke(false)
+        lateinit var timeout: Runnable
+        val waiter: (Boolean) -> Unit = { arrived ->
+            if (launcherWindowWaiter != null) {
+                launcherWindowWaiter = null
+                handler.removeCallbacks(timeout)
+                onResult(arrived)
+            }
+        }
+        timeout = Runnable { launcherWindowWaiter?.invoke(false) }
+        launcherWindowWaiter = waiter
+        handler.postDelayed(timeout, timeoutMs)
     }
 
     /**
@@ -702,6 +732,11 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
     }
 
     /** The floating button's own menu (its long-press by default). False if there is no button to open it by. */
+    /** An app shortcut couldn't start after it was accepted (see [ActionRunner.shortcutFailed]). */
+    fun shortcutFailed() {
+        runner?.shortcutFailed()
+    }
+
     fun openBubbleMenu(): Boolean {
         val b = bubble ?: return false
         val menu = bubbleMenu ?: return false
@@ -1429,7 +1464,8 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
     private fun tearDown() {
         if (tornDown) return
         tornDown = true
-        handler.removeCallbacksAndMessages(null)
+        handler.removeCallbacksAndMessages(null) // includes the launcher-wait timeout
+        launcherWindowWaiter = null
         UnlockGate.shared = null
         scope.cancel()
         Prefs.of(this).unregisterOnSharedPreferenceChangeListener(this)

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="action_previous_app">Vorherige App</string>
+    <string name="hud_no_previous_app">Keine vorherige App</string>
+    <string name="action_app_shortcut">App-Verknüpfung</string>
+    <string name="s8_shortcut_pick">Verknüpfung wählen</string>
+    <string name="s8_shortcut_home_only">Die Verknüpfungen dieser App funktionieren nur auf dem Startbildschirm.</string>
+    <string name="s8_shortcut_missing">App-Verknüpfung – neu einrichten</string>
+    <string name="hud_shortcut_missing">Verknüpfung auf diesem Handy nicht eingerichtet</string>
+</resources>

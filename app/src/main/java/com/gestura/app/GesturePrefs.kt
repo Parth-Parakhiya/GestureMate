@@ -302,6 +302,8 @@ object GesturePrefs {
         ActionChoice.decode(p(context).getString(slot.key, null), slot.default)
 
     fun setAction(context: Context, slot: Slot, choice: ActionChoice) {
+        // An app shortcut's setup stays only while the slot still uses it.
+        if (choice.action != TapAction.APP_SHORTCUT) AppShortcuts.clear(context, slot.key)
         p(context).edit().putString(slot.key, choice.encode()).apply()
     }
 
@@ -359,6 +361,17 @@ object GesturePrefs {
         p(context).edit().putString(PANEL_ITEMS, PanelItem.encodeList(items)).apply()
     }
 
+    private val assigned = HashMap<TapAction, Boolean>()
+
+    /** A setting changed: forget which actions are assigned. */
+    fun invalidateAssigned() = assigned.clear()
+
+    /** Is [action] chosen for any gesture, button slot or panel item? Cached until [invalidateAssigned]. */
+    fun anyAssigned(context: Context, action: TapAction): Boolean = assigned.getOrPut(action) {
+        Feature.entries.any { f -> slotsOf(f).any { action(context, it).action == action } } ||
+            panelItems(context).any { it is PanelItem.Action && it.action == action }
+    }
+
     /** Is any motion/sensor gesture on? (They share the pocket check and sensor plumbing.) */
     fun anyMotion(context: Context): Boolean =
         listOf(CHOP_ON, TWIST_ON, BACK_TAP_ON, SHAKE_ON, FLIP_ON, PUT_AWAY_ON, WAVE_ON).any { on(context, it) }
@@ -378,7 +391,7 @@ sealed interface PanelItem {
         fun decode(value: String): PanelItem? = when {
             value.startsWith("a:") ->
                 TapAction.entries.firstOrNull { it.name == value.drop(2) }
-                    ?.takeIf { it != TapAction.NONE && it != TapAction.OPEN_APP && it != TapAction.SHORTCUTS_PANEL && !it.bubbleOnly }
+                    ?.takeIf { it != TapAction.NONE && it != TapAction.OPEN_APP && it != TapAction.SHORTCUTS_PANEL && !it.bubbleOnly && !it.noPanel }
                     ?.let { Action(it) }
             value.startsWith("p:") && value.length > 2 -> App(value.drop(2))
             else -> null

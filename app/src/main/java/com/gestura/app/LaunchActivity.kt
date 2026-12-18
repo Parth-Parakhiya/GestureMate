@@ -16,7 +16,7 @@ import android.widget.Toast
  * over the lock screen, then:
  *  - camera: opens the lock-screen-safe camera while locked (like double-pressing
  *    the power button), the normal camera otherwise;
- *  - apps and the assistant: asks Android to unlock first (fingerprint, face or PIN),
+ *  - apps, the assistant and an app shortcut's intent: asks Android to unlock first (fingerprint, face or PIN),
  *    then opens them.
  */
 @SuppressLint("CustomSplashScreen") // Not a splash screen: it shows nothing and finishes at once.
@@ -39,15 +39,23 @@ class LaunchActivity : Activity() {
                 open(Intent(action))
                 finish()
             }
-            WHAT_APP, WHAT_ASSISTANT -> {
-                val target = target() ?: return finish()
+            WHAT_APP, WHAT_ASSISTANT, WHAT_INTENT -> {
+                val what = intent.getStringExtra(EXTRA_WHAT)
+                val target = target() ?: run {
+                    if (what == WHAT_INTENT) GesturaService.instance?.shortcutFailed()
+                    return finish()
+                }
+                // A shortcut that can't start says so; the others stay quiet as before.
+                val opened = {
+                    if (!open(target) && what == WHAT_INTENT) GesturaService.instance?.shortcutFailed()
+                }
                 if (!locked) {
-                    open(target)
+                    opened()
                     finish()
                     return
                 }
                 askUnlock { ok ->
-                    if (ok) open(target)
+                    if (ok) opened()
                     finish()
                 }
             }
@@ -73,15 +81,18 @@ class LaunchActivity : Activity() {
                 Toast.makeText(this, R.string.hud_app_missing, Toast.LENGTH_SHORT).show()
                 null
             }
+        // Already cleaned by ShortcutIntent.sanitize before it got here.
+        WHAT_INTENT -> intent.getStringExtra(EXTRA_INTENT_URI)
+            ?.let { runCatching { Intent.parseUri(it, Intent.URI_INTENT_SCHEME) }.getOrNull() }
+            ?.also { it.flags = allowedLaunchFlags(it.flags) }
         WHAT_ASSISTANT -> listOf(Intent.ACTION_ASSIST, Intent.ACTION_VOICE_COMMAND)
             .map { Intent(it) }
             .firstOrNull { it.resolveActivity(packageManager) != null }
         else -> null
     }
 
-    private fun open(target: Intent) {
-        runCatching { startActivity(target.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-    }
+    private fun open(target: Intent): Boolean =
+        runCatching { startActivity(target.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess
 
     private var pendingUnlock: (() -> Unit)? = null
 
@@ -133,12 +144,15 @@ class LaunchActivity : Activity() {
         const val WHAT_APP = "app"
         const val WHAT_ASSISTANT = "assistant"
         const val WHAT_UNLOCK = "unlock"
+        const val WHAT_INTENT = "intent"
+        private const val EXTRA_INTENT_URI = "intent_uri"
         private const val UNLOCK_FALLBACK_MS = 1000L
 
-        fun intent(context: Context, what: String, packageName: String? = null): Intent =
+        fun intent(context: Context, what: String, packageName: String? = null, uri: String? = null): Intent =
             Intent(context, LaunchActivity::class.java)
                 .putExtra(EXTRA_WHAT, what)
                 .putExtra(EXTRA_PACKAGE, packageName)
+                .putExtra(EXTRA_INTENT_URI, uri)
                 .addFlags(
                     Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION or
                         Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS,

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="action_previous_app">App anterior</string>
+    <string name="hud_no_previous_app">No hay app anterior</string>
+    <string name="action_app_shortcut">Acceso directo de app</string>
+    <string name="s8_shortcut_pick">Elige un acceso directo</string>
+    <string name="s8_shortcut_home_only">Los accesos directos de esta app solo funcionan en la pantalla de inicio.</string>
+    <string name="s8_shortcut_missing">Acceso directo de app: configúralo de nuevo</string>
+    <string name="hud_shortcut_missing">Acceso directo no configurado en este teléfono</string>
+</resources>

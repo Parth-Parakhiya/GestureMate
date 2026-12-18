@@ -228,7 +228,7 @@
     <string name="brightness_speed_slow">Plus précis</string>
     <string name="brightness_speed_fast">Plus rapide</string>
     <string name="disclosure_gestures">Si vous activez des gestes supplémentaires, Gestura lit aussi les capteurs de mouvement et de proximité pour les reconnaître, surveille les boutons de volume tant que « Appuyer deux fois sur un bouton de volume » ou « Volume dans l\'île » est activé, et affiche ses poignées, son bouton flottant et son panneau au-dessus des autres apps. Les mesures des capteurs sont utilisées sur le moment et ne sont jamais enregistrées ni envoyées.</string>
-    <string name="disclosure_recents">Si vous activez « Afficher les applis récentes » dans le panneau de raccourcis, Gestura garde aussi la liste des dernières applis ouvertes, uniquement sur ce téléphone, pour les y afficher. La désactiver efface la liste.</string>
+    <string name="disclosure_recents">Si vous activez « Afficher les applis récentes » dans le panneau de raccourcis, ou tant que « Appli précédente » est attribuée à un geste, Gestura garde aussi la liste des dernières applis ouvertes, uniquement sur ce téléphone, pour les y afficher. La désactiver efface la liste.</string>
     <!-- More panel toggles -->
     <string name="action_keep_awake">Garder l\'écran allumé</string>
     <string name="tile_keep_awake">Écran actif</string>

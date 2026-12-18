@@ -34,9 +34,11 @@ import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.PowerSettingsNew
 import androidx.compose.material.icons.rounded.ScreenRotation
 import androidx.compose.material.icons.rounded.Screenshot
+import androidx.compose.material.icons.rounded.Shortcut
 import androidx.compose.material.icons.rounded.Security
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.SkipPrevious
+import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material.icons.rounded.SwipeLeft
 import androidx.compose.material.icons.rounded.TouchApp
 import androidx.compose.material.icons.rounded.Tune
@@ -62,10 +64,12 @@ val TapAction.icon: ImageVector
         TapAction.SPLIT_SCREEN -> Icons.Rounded.VerticalSplit
         TapAction.POWER_MENU -> Icons.Rounded.PowerSettingsNew
         TapAction.SHORTCUTS_PANEL -> Icons.Rounded.Dashboard
+        TapAction.PREVIOUS_APP -> Icons.Rounded.SwapHoriz
         TapAction.FLASHLIGHT -> Icons.Rounded.FlashlightOn
         TapAction.CAMERA -> Icons.Rounded.PhotoCamera
         TapAction.ASSISTANT -> Icons.Rounded.Mic
         TapAction.OPEN_APP -> Icons.Rounded.Apps
+        TapAction.APP_SHORTCUT -> Icons.Rounded.Shortcut
         TapAction.PLAY_PAUSE -> Icons.Rounded.PlayArrow
         TapAction.NEXT_TRACK -> Icons.Rounded.SkipNext
         TapAction.PREVIOUS_TRACK -> Icons.Rounded.SkipPrevious

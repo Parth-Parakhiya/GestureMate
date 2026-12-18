@@ -45,6 +45,7 @@ import com.gestura.app.island.LiveDetail
  *   --es island_reply_peek "text"       a notification peek with a real Reply action; what arrives is logged (length only)
  *   --es island_peek "title|text"       a notification peek built the way a posted one's is
  *   --es island_widget pkg/cls          add that widget to the island (up to 4; run `appwidget grantbind --package com.gestura.app` first)
+ *   --es debug_shortcut "intent:#Intent;...;end" --es slot bubble_double_action   store an app shortcut for that slot
  *   --ez dnd_off true                   end Do Not Disturb, including Gestura's own rule
  *   --es open_settings DOUBLE_TAP|…     open that gesture's page the way the panel's Edit button does
  */
@@ -87,6 +88,13 @@ class DebugPrefsReceiver : BroadcastReceiver() {
             val nm = context.getSystemService(NotificationManager::class.java)
             if (nm.isNotificationPolicyAccessGranted) nm.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_ALL)
             Log.d("Gestura", "debug dnd off")
+            return
+        }
+        intent.getStringExtra("debug_shortcut")?.let { uri ->
+            // Stores an app shortcut's intent for a slot, as the picker would: --es slot bubble_double_action
+            val slot = intent.getStringExtra("slot") ?: return
+            AppShortcuts.store(context, slot, AppShortcuts.Stored("Debug shortcut", uri, null))
+            Log.d("Gestura", "debug shortcut stored for $slot")
             return
         }
         if (island(intent)) return

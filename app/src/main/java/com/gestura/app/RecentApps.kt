@@ -26,10 +26,18 @@ object RecentApps {
     var current: String? = null
         private set
 
+    /** The app before this one, tracked only while Previous app is assigned. */
+    val previousApp = PreviousApp()
+
     /** A window of [pkg] came to the front. */
     fun onForeground(context: Context, pkg: String) {
         if (pkg == context.packageName || pkg == SYSTEM_UI) return // our overlays, the shade
         current = pkg
+        if (GesturePrefs.anyAssigned(context, TapAction.PREVIOUS_APP)) {
+            previousApp.onForeground(pkg, pkg !in notApps(context) && isLaunchable(context, pkg))
+        } else {
+            previousApp.reset()
+        }
         if (!enabled(context) || pkg in notApps(context) || !isLaunchable(context, pkg)) return
         val list = get(context)
         if (list.firstOrNull() == pkg) return

@@ -74,7 +74,7 @@ object Prefs {
     )
     private const val KEY_DEVICE_MIGRATED = "migrated_device_v1"
 
-    fun isDeviceKey(key: String): Boolean = key in DEVICE_KEYS
+    fun isDeviceKey(key: String): Boolean = key in DEVICE_KEYS || key.startsWith(AppShortcuts.PREFIX)
 
     /**
      * What the one-time move writes into the device file: the device keys found in

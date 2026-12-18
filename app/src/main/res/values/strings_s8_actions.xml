@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="action_previous_app">Previous app</string>
+    <string name="hud_no_previous_app">No previous app</string>
+    <string name="action_app_shortcut">App shortcut</string>
+    <string name="s8_shortcut_pick">Choose a shortcut</string>
+    <string name="s8_shortcut_home_only">This app\'s shortcuts only work on the home screen.</string>
+    <string name="s8_shortcut_missing">App shortcut — set up again</string>
+    <string name="hud_shortcut_missing">Shortcut not set up on this phone</string>
+</resources>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="action_previous_app">App anterior</string>
+    <string name="hud_no_previous_app">Nenhum app anterior</string>
+    <string name="action_app_shortcut">Atalho de app</string>
+    <string name="s8_shortcut_pick">Escolha um atalho</string>
+    <string name="s8_shortcut_home_only">Os atalhos deste app só funcionam na tela inicial.</string>
+    <string name="s8_shortcut_missing">Atalho de app — configure de novo</string>
+    <string name="hud_shortcut_missing">Atalho não configurado neste celular</string>
+</resources>

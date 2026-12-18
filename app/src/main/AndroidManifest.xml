@@ -65,6 +65,10 @@
         <intent>
             <action android:name="android.intent.action.VOICE_COMMAND" />
         </intent>
+        <!-- Apps that offer an app shortcut to set up (AppShortcuts.kt). -->
+        <intent>
+            <action android:name="android.intent.action.CREATE_SHORTCUT" />
+        </intent>
     </queries>
 
     <application

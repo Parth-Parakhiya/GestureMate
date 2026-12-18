@@ -226,7 +226,7 @@
     <string name="brightness_speed_slow">細かく調整</string>
     <string name="brightness_speed_fast">すばやく調整</string>
     <string name="disclosure_gestures">追加のジェスチャーをオンにすると、Gestura はそれを認識するためにモーション センサーと近接センサーも読み取り、「音量ボタンを2回押す」または「アイランドで音量を表示」がオンの間は音量ボタンを監視し、ハンドル、フローティング ボタン、パネルを他のアプリの上に表示します。センサーの値はその場でのみ使われ、保存や送信されることはありません。</string>
-    <string name="disclosure_recents">ショートカット パネルで「最近使ったアプリを表示」をオンにすると、そこに表示するために、最近開いたアプリの一覧もこのスマートフォン内にのみ保存します。オフにすると一覧は削除されます。</string>
+    <string name="disclosure_recents">ショートカット パネルで「最近使ったアプリを表示」をオンにするか、「前のアプリ」をジェスチャーに割り当てている間は、最近開いたアプリの一覧もこのスマートフォン内にのみ保存します。オフにすると一覧は削除されます。</string>
     <!-- More panel toggles -->
     <string name="action_keep_awake">画面をオンのままにする</string>
     <string name="tile_keep_awake">画面オン維持</string>
