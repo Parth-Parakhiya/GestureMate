@@ -15,8 +15,11 @@ import android.view.View
 import android.view.ViewConfiguration
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityNodeInfo
+import android.view.accessibility.AccessibilityManager
+import android.view.animation.DecelerateInterpolator
 import android.view.animation.OvershootInterpolator
 import kotlin.math.hypot
+import kotlin.math.roundToInt
 
 /**
  * A movable button over other apps (Apple's AssistiveTouch, Xiaomi's Quick
@@ -32,7 +35,14 @@ class FloatingButton(
     interface Listener {
         fun onBubble(press: Press, side: Side)
         fun hasAction(press: Press): Boolean
-        fun onBubbleMoved(side: Side, yFraction: Float)
+        /** The button came to rest on [side], at [yFraction] of the screen height, tucked into the edge or not. */
+        fun onBubbleMoved(side: Side, yFraction: Float, tucked: Boolean)
+
+        /** TalkBack's "Hide for 1 hour". */
+        fun onBubbleHideHour()
+
+        /** TalkBack's "Open menu". */
+        fun onBubbleOpenMenu()
     }
 
     /** [leftInsetDp]/[rightInsetDp]: room to leave for an edge handle so the button never covers it. */
@@ -43,6 +53,10 @@ class FloatingButton(
         val yFraction: Float,
         val leftInsetDp: Int = 0,
         val rightInsetDp: Int = 0,
+        /** Tucked into its edge, with only part of it showing. */
+        val tucked: Boolean = false,
+        /** Top of the keyboard when the button should stay above it, else null. */
+        val imeTop: Int? = null,
     )
 
     private val windowManager = service.getSystemService(WindowManager::class.java)
@@ -52,6 +66,8 @@ class FloatingButton(
     val attachedView: android.view.View? get() = view.takeIf { it.isAttachedToWindow }
     private var config: Config? = null
     private var shown = false
+    private var tucked = false
+    private val accessibility = service.getSystemService(AccessibilityManager::class.java)
 
     @SuppressLint("RtlHardcoded") // x is measured from the physical left edge
     private val params = WindowManager.LayoutParams(
@@ -71,12 +87,20 @@ class FloatingButton(
         val sizeChanged = config.sizeDp != this.config?.sizeDp
         val old = this.config
         val moved = config.side != old?.side || config.yFraction != old.yFraction ||
-            config.leftInsetDp != old.leftInsetDp || config.rightInsetDp != old.rightInsetDp
+            config.leftInsetDp != old.leftInsetDp || config.rightInsetDp != old.rightInsetDp ||
+            config.tucked != old.tucked
+        val keyboardMoved = old != null && config.imeTop != old.imeTop
         this.config = config
         val px = (config.sizeDp * view.density).toInt()
         params.width = px
         params.height = px
-        if (!shown || sizeChanged || moved) place(config.side, config.yFraction)
+        if (!shown || sizeChanged || moved) {
+            tucked = config.tucked
+            place(config.side, config.yFraction)
+        } else if (keyboardMoved) {
+            // The keyboard came or went: slide out of its way, or back.
+            view.glide(params.x, y(config.yFraction), overshoot = false)
+        }
         if (shown) {
             runCatching { windowManager.updateViewLayout(view, params) }
             view.idle()
@@ -111,10 +135,38 @@ class FloatingButton(
     /** Middle of the button, in screen pixels from the top (the panel opens beside it). */
     val centerY: Float get() = params.y + params.height / 2f
 
-    private fun place(side: Side, yFraction: Float) {
+    /** Where the button is now, in screen pixels (the menu opens beside it). */
+    val frame: android.graphics.Rect get() = android.graphics.Rect(params.x, params.y, params.x + params.width, params.y + params.height)
+
+    /** Springs to the other screen side (the menu's "Move to other side"). */
+    fun moveToOtherSide() = view.moveToOtherSide()
+
+    /** Left of the button when resting against [side]'s edge, tucked in or not. */
+    private fun restX(side: Side, tucked: Boolean): Int {
         val b = bounds()
-        params.x = if (side == Side.LEFT) margin(side) else b.width() - params.width - margin(side)
-        params.y = (yFraction * b.height()).toInt().coerceIn(0, b.height() - params.height)
+        return when {
+            tucked -> BubbleTuck.tuckedLeft(side == Side.RIGHT, params.width, b.width())
+            side == Side.LEFT -> margin(side)
+            else -> b.width() - params.width - margin(side)
+        }
+    }
+
+    /** Top of the button for [yFraction], moved above the keyboard when the choice says so. */
+    private fun y(yFraction: Float): Int {
+        val b = bounds()
+        val base = (yFraction * b.height()).toInt().coerceIn(0, b.height() - params.height)
+        val above = BubbleKeyboard.y(base, params.height, config?.imeTop, (KEYBOARD_GAP_DP * view.density).toInt())
+        if (above != base) log("bubble above keyboard y=$above")
+        return above
+    }
+
+    private fun place(side: Side, yFraction: Float) {
+        params.x = restX(side, tucked)
+        params.y = y(yFraction)
+    }
+
+    private fun log(message: String) {
+        if (BuildConfig.DEBUG) android.util.Log.d("Gestura", message)
     }
 
     @SuppressLint("ViewConstructor")
@@ -134,7 +186,7 @@ class FloatingButton(
         private var snap: ValueAnimator? = null
 
         private val longPress = Runnable {
-            if (!dragging && listener.hasAction(Press.LONG)) {
+            if (!dragging && !tucked && listener.hasAction(Press.LONG)) {
                 longFired = true
                 performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
                 listener.onBubble(Press.LONG, currentSide())
@@ -145,7 +197,7 @@ class FloatingButton(
             listener.onBubble(Press.TAP, currentSide())
         }
         private val fade = Runnable {
-            animate().alpha(config?.idleAlpha ?: 0.5f).scaleX(1f).scaleY(1f).setDuration(400).start()
+            animate().alpha(idleAlpha()).scaleX(1f).scaleY(1f).setDuration(BubbleFade.FADE_MS).start()
         }
 
         init {
@@ -153,13 +205,17 @@ class FloatingButton(
             importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_YES
         }
 
+        /** The resting look, as a fraction: the chosen one, kept clear of invisible, and full with TalkBack. */
+        private fun idleAlpha(): Float =
+            BubbleFade.alpha(((config?.idleAlpha ?: 0.5f) * 100).roundToInt(), accessibility.isTouchExplorationEnabled) / 100f
+
         fun currentSide(): Side = if (params.x + params.width / 2 < bounds().width() / 2) Side.LEFT else Side.RIGHT
 
         fun idle() {
             handler.removeCallbacks(fade)
             animate().cancel()
             alpha = 1f
-            handler.postDelayed(fade, IDLE_MS)
+            handler.postDelayed(fade, BubbleFade.IDLE_MS)
         }
 
         fun cancel() {
@@ -203,16 +259,17 @@ class FloatingButton(
                     handler.removeCallbacks(longPress)
                     animate().scaleX(1f).scaleY(1f).setDuration(150).start()
                     when {
-                        dragging -> snapToEdge()
+                        dragging -> settle()
+                        tucked -> untuck()
                         longFired -> Unit
                         else -> onTap()
                     }
-                    handler.postDelayed(fade, IDLE_MS)
+                    handler.postDelayed(fade, BubbleFade.IDLE_MS)
                 }
                 MotionEvent.ACTION_CANCEL -> {
                     handler.removeCallbacks(longPress)
-                    if (dragging) snapToEdge()
-                    handler.postDelayed(fade, IDLE_MS)
+                    if (dragging) settle()
+                    handler.postDelayed(fade, BubbleFade.IDLE_MS)
                 }
             }
             return true
@@ -233,25 +290,56 @@ class FloatingButton(
             }
         }
 
-        private fun snapToEdge() {
-            val b = bounds()
-            val side = currentSide()
-            val targetX = if (side == Side.LEFT) margin(side) else b.width() - params.width - margin(side)
-            params.y = params.y.coerceIn(0, b.height() - params.height)
-            snap = ValueAnimator.ofInt(params.x, targetX).apply {
+        /** Slides to [toX], [toY] (the spring only for the move to an edge); [onEnd] runs once it has landed. */
+        fun glide(toX: Int, toY: Int, overshoot: Boolean, onEnd: () -> Unit = {}) {
+            snap?.cancel()
+            val fromX = params.x
+            val fromY = params.y
+            snap = ValueAnimator.ofFloat(0f, 1f).apply {
                 duration = 320
-                interpolator = OvershootInterpolator(1.2f)
+                interpolator = if (overshoot) OvershootInterpolator(1.2f) else DecelerateInterpolator()
                 addUpdateListener {
-                    params.x = it.animatedValue as Int
+                    val t = it.animatedValue as Float
+                    params.x = (fromX + (toX - fromX) * t).toInt()
+                    params.y = (fromY + (toY - fromY) * t).toInt()
                     runCatching { windowManager.updateViewLayout(this@Bubble, params) }
                 }
                 // Save once it has landed, so saving doesn't move it mid-animation.
                 addListener(object : android.animation.AnimatorListenerAdapter() {
-                    override fun onAnimationEnd(animation: android.animation.Animator) =
-                        listener.onBubbleMoved(side, params.y.toFloat() / b.height())
+                    private var cancelled = false
+                    override fun onAnimationCancel(animation: android.animation.Animator) { cancelled = true }
+                    override fun onAnimationEnd(animation: android.animation.Animator) { if (!cancelled) onEnd() }
                 })
                 start()
             }
+        }
+
+        /** After a drag: tuck into the edge when mostly past it, else spring to the nearest side. */
+        private fun settle() {
+            val b = bounds()
+            val side = currentSide()
+            val y = params.y.coerceIn(0, b.height() - params.height)
+            tucked = BubbleTuck.shouldTuck(params.x.toFloat(), params.width, b.width())
+            val tuckedNow = tucked
+            if (tuckedNow) log("bubble tuck")
+            glide(restX(side, tuckedNow), y, overshoot = !tuckedNow) {
+                listener.onBubbleMoved(side, y.toFloat() / b.height(), tuckedNow)
+            }
+        }
+
+        /** A tap on the tucked button brings it out to its normal place at the edge. */
+        private fun untuck() = restAt(currentSide(), "bubble untuck")
+
+        /** TalkBack's alternative to dragging. */
+        fun moveToOtherSide() = restAt(if (currentSide() == Side.LEFT) Side.RIGHT else Side.LEFT, "bubble move side")
+
+        private fun restAt(side: Side, logged: String) {
+            log(logged)
+            tucked = false
+            val b = bounds()
+            // Keep the saved height, not the one the keyboard pushed the button to.
+            val saved = config?.yFraction ?: (params.y.toFloat() / b.height())
+            glide(restX(side, false), params.y, overshoot = true) { listener.onBubbleMoved(side, saved, false) }
         }
 
         override fun onDraw(canvas: Canvas) {
@@ -276,7 +364,7 @@ class FloatingButton(
         // TalkBack: tap and long-press as accessibility actions.
         override fun performClick(): Boolean {
             super.performClick()
-            listener.onBubble(Press.TAP, currentSide())
+            if (tucked) untuck() else listener.onBubble(Press.TAP, currentSide())
             return true
         }
 
@@ -294,6 +382,15 @@ class FloatingButton(
             )
             info.isClickable = true
             info.isLongClickable = listener.hasAction(Press.LONG)
+            info.addAction(
+                AccessibilityNodeInfo.AccessibilityAction(R.id.bubble_open_menu_action, context.getString(R.string.s8_bubble_open_menu)),
+            )
+            info.addAction(
+                AccessibilityNodeInfo.AccessibilityAction(R.id.bubble_move_side_action, context.getString(R.string.s8_bubble_move_side)),
+            )
+            info.addAction(
+                AccessibilityNodeInfo.AccessibilityAction(R.id.bubble_hide_hour_action, context.getString(R.string.s8_bubble_hide_hour)),
+            )
             if (listener.hasAction(Press.DOUBLE)) {
                 info.addAction(
                     AccessibilityNodeInfo.AccessibilityAction(
@@ -311,6 +408,18 @@ class FloatingButton(
                 listener.onBubble(Press.DOUBLE, currentSide())
                 return true
             }
+            if (action == R.id.bubble_open_menu_action) {
+                listener.onBubbleOpenMenu()
+                return true
+            }
+            if (action == R.id.bubble_move_side_action) {
+                moveToOtherSide()
+                return true
+            }
+            if (action == R.id.bubble_hide_hour_action) {
+                listener.onBubbleHideHour()
+                return true
+            }
             return super.performAccessibilityAction(action, arguments)
         }
 
@@ -323,6 +432,6 @@ class FloatingButton(
     }
 
     companion object {
-        const val IDLE_MS = 2500L
+        private const val KEYBOARD_GAP_DP = 8
     }
 }

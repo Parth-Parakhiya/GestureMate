@@ -18,6 +18,8 @@ enum class TapAction(
     val needs: Needs = Needs.NOTHING,
     /** Shorter name for a shortcuts-panel tile, like a Quick Settings tile; 0 = same as [label]. */
     @StringRes private val tile: Int = 0,
+    /** Only the floating button's slots offer it: it is the button's own menu. */
+    val bubbleOnly: Boolean = false,
 ) {
     NONE(R.string.action_none, Group.NONE, worksScreenOff = true),
 
@@ -54,7 +56,9 @@ enum class TapAction(
     WIFI(R.string.action_wifi, Group.CONNECTIONS, opensControls = true),
     BLUETOOTH(R.string.action_bluetooth, Group.CONNECTIONS, opensControls = true),
     INTERNET(R.string.action_internet, Group.CONNECTIONS, opensControls = true, tile = R.string.tile_internet),
-    LOCATION(R.string.action_location, Group.CONNECTIONS, opensControls = true);
+    LOCATION(R.string.action_location, Group.CONNECTIONS, opensControls = true),
+
+    BUTTON_MENU(R.string.action_button_menu, Group.TOOLS, bubbleOnly = true);
 
     /** Shown as a state pill in the shortcuts panel (with the toggles), not as an icon tile. */
     val isPill: Boolean get() = isToggle || opensControls

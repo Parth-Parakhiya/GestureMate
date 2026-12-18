@@ -84,6 +84,8 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
         val isHome: Boolean,
         val statusBarHeight: Int,
         val keyboard: Boolean,
+        /** Top of the keyboard window in screen pixels, null without a keyboard. */
+        val imeTop: Int? = null,
     )
 
     private val handler = Handler(Looper.getMainLooper())
@@ -105,6 +107,10 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
     /** What the edge handles look like right now (null while hidden), so the floating button can keep clear. */
     private var edgesShown: EdgeHandles.Config? = null
     private var bubble: FloatingButton? = null
+    private var bubbleMenu: BubbleMenu? = null
+
+    /** What was in front when the button was last placed: the menu's "Hide in this app" acts on it. */
+    private var bubbleFront: Front? = null
     private var keepAwake: KeepAwake? = null
     private var runner: ActionRunner? = null
     private var motion: MotionHub? = null
@@ -208,6 +214,7 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
         edges = EdgeHandles(this, this)
         edgeBubble = EdgeBubble(this)
         bubble = FloatingButton(this, this)
+        bubbleMenu = BubbleMenu(this)
         motion = MotionHub(this, ::onMotion)
         volume = VolumeKeys(
             this,
@@ -652,11 +659,56 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
         runGesture(GesturePrefs.action(this, bubbleSlot(press)), PanelAnchor(side, bubble?.centerY), from = Feature.BUBBLE)
     }
 
-    override fun onBubbleMoved(side: Side, yFraction: Float) {
+    override fun onBubbleMoved(side: Side, yFraction: Float, tucked: Boolean) {
         Prefs.device(this).edit()
             .putString(GesturePrefs.BUBBLE_SIDE, side.name)
             .putInt(GesturePrefs.BUBBLE_Y, (yFraction * 1000).toInt())
+            .putBoolean(GesturePrefs.BUBBLE_TUCKED, tucked)
             .apply()
+    }
+
+    override fun onBubbleHideHour() {
+        Prefs.device(this).edit()
+            .putLong(GesturePrefs.BUBBLE_HIDDEN_UNTIL, System.currentTimeMillis() + BubbleHide.HOUR_MS)
+            .apply()
+        refresh()
+    }
+
+    override fun onBubbleOpenMenu() {
+        openBubbleMenu()
+    }
+
+    /** The floating button's own menu (its long-press by default). False if there is no button to open it by. */
+    fun openBubbleMenu(): Boolean {
+        val b = bubble ?: return false
+        val menu = bubbleMenu ?: return false
+        val f = bubbleFront
+        // Hiding the launcher's button would hide it on the home screen: not offered there.
+        // The app is fixed now: what is in front when a row is picked may be another one.
+        val target = f?.let { BubbleHide.hideAppTarget(it.pkg, it.isHome, it.locked, packageName) }
+        val items = BubbleMenu.Item.entries.filter { target != null || it != BubbleMenu.Item.HIDE_APP }
+        return menu.open(b.frame, items) { onBubbleMenuPick(it, target) }
+    }
+
+    private fun onBubbleMenuPick(item: BubbleMenu.Item, hideAppPkg: String?) {
+        log { "bubble menu ${item.logName}" }
+        when (item) {
+            BubbleMenu.Item.HIDE_HOUR -> onBubbleHideHour()
+            BubbleMenu.Item.HIDE_APP -> hideAppPkg?.let {
+                GesturePrefs.setBubbleHiddenApps(this, GesturePrefs.bubbleHiddenApps(this) + it)
+                refresh()
+            }
+            BubbleMenu.Item.MOVE_SIDE -> bubble?.moveToOtherSide()
+            BubbleMenu.Item.SETTINGS -> openSettings(Feature.BUBBLE)
+        }
+    }
+
+    /** When "Hide for 1 hour" ends nothing else would place the button again: do it then. */
+    private val bubbleReturn = Runnable { refresh() }
+
+    private fun scheduleBubbleReturn(untilMs: Long) {
+        handler.removeCallbacks(bubbleReturn)
+        BubbleHide.returnDelayMs(untilMs, System.currentTimeMillis())?.let { handler.postDelayed(bubbleReturn, it + 50) }
     }
 
     // ---- shortcuts panel ---------------------------------------------------------------
@@ -998,9 +1050,12 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
         updateIsland(f)
     }
 
+    /** A fullscreen app (no status bar) in front while [hideFullscreen] is on. */
+    private fun hiddenFullscreen(f: Front, hideFullscreen: String): Boolean =
+        GesturePrefs.on(this, hideFullscreen) && !f.isHome && !f.locked && f.statusBarHeight == 0
+
     private fun hiddenFor(f: Front, hideFullscreen: String, hideKeyboard: String): Boolean =
-        (GesturePrefs.on(this, hideFullscreen) && !f.isHome && !f.locked && f.statusBarHeight == 0) ||
-            (GesturePrefs.on(this, hideKeyboard) && f.keyboard)
+        hiddenFullscreen(f, hideFullscreen) || (GesturePrefs.on(this, hideKeyboard) && f.keyboard)
 
     private fun updateEdges(f: Front?) {
         val e = edges ?: return
@@ -1063,15 +1118,22 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
 
     private fun updateBubble(f: Front?) {
         val b = bubble ?: return
+        bubbleFront = f
+        val hiddenUntil = Prefs.device(this).getLong(GesturePrefs.BUBBLE_HIDDEN_UNTIL, 0L)
+        scheduleBubbleReturn(hiddenUntil)
         val allowedHere = when {
             f == null -> false
             f.locked -> GesturePrefs.on(this, GesturePrefs.BUBBLE_LOCK_SCREEN) && !f.appOverLock
             else -> f.pkg != null && (f.isHome || !isExcluded(f.pkg))
         }
+        val keyboardChoice = GesturePrefs.bubbleKeyboard(this)
         val show = allowedHere && !Prefs.paused(this) && GesturePrefs.on(this, GesturePrefs.BUBBLE_ON) && panel?.isOpen != true &&
             !EdgeAdjust.active.value &&
-            !hiddenFor(f!!, GesturePrefs.BUBBLE_HIDE_FULLSCREEN, GesturePrefs.BUBBLE_HIDE_KEYBOARD)
+            !BubbleHide.hiddenNow(hiddenUntil, System.currentTimeMillis(), f?.pkg, GesturePrefs.bubbleHiddenApps(this)) &&
+            !hiddenFullscreen(f!!, GesturePrefs.BUBBLE_HIDE_FULLSCREEN) &&
+            !(keyboardChoice == BubbleKeyboard.HIDE && f.keyboard)
         if (!show) {
+            bubbleMenu?.close()
             b.hide()
             return
         }
@@ -1084,6 +1146,8 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
                 yFraction = prefs.getInt(GesturePrefs.BUBBLE_Y, DEFAULT_BUBBLE_Y) / 1000f,
                 leftInsetDp = edgesShown?.takeIf { it.left != null }?.widthDp ?: 0,
                 rightInsetDp = edgesShown?.takeIf { it.right != null }?.widthDp ?: 0,
+                tucked = prefs.getBoolean(GesturePrefs.BUBBLE_TUCKED, false),
+                imeTop = if (keyboardChoice == BubbleKeyboard.ABOVE) f!!.imeTop else null,
             ),
         )
     }
@@ -1094,24 +1158,28 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
         val focused = all.firstOrNull { it.isActive }
         // Gestura's own reply box takes focus while typing (with a moment of no focus on the way);
         // the app under it is still in front.
-        val replying = island?.replyOpen == true
+        val replying = island?.replyOpen == true || bubbleMenu?.isOpen == true
         val active = if (replying && (focused == null || focused.type == AccessibilityWindowInfo.TYPE_ACCESSIBILITY_OVERLAY)) {
             all.firstOrNull { it.type == AccessibilityWindowInfo.TYPE_APPLICATION } ?: focused
         } else {
             focused
         }
-        val keyboard = all.any { it.type == AccessibilityWindowInfo.TYPE_INPUT_METHOD }
+        val imeBounds = Rect()
+        val ime = all.firstOrNull { it.type == AccessibilityWindowInfo.TYPE_INPUT_METHOD }
+        ime?.getBoundsInScreen(imeBounds)
+        val imeTop = if (ime != null) imeBounds.top else null
+        val keyboard = ime != null
 
         if (keyguard.isKeyguardLocked) {
             return Front(
                 locked = true,
                 appOverLock = active?.type == AccessibilityWindowInfo.TYPE_APPLICATION,
-                pkg = null, isHome = false, statusBarHeight = 0, keyboard = keyboard,
+                pkg = null, isHome = false, statusBarHeight = 0, keyboard = keyboard, imeTop = imeTop,
             )
         }
         val pkg = active?.takeIf { it.type == AccessibilityWindowInfo.TYPE_APPLICATION }
             ?.root?.packageName?.toString()
-            ?: return Front(false, false, null, false, 0, keyboard)
+            ?: return Front(false, false, null, false, 0, keyboard, imeTop)
         if (pkg != lastForeground) {
             lastForeground = pkg
             notHomeMemo = null // a new app in front: re-check it once
@@ -1123,6 +1191,7 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
             isHome = isHomeApp(pkg),
             statusBarHeight = visibleStatusBarHeight(all),
             keyboard = keyboard,
+            imeTop = imeTop,
         )
     }
 
@@ -1330,6 +1399,7 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
         panel?.release()
         edges?.hide()
         edgeBubble?.hide()
+        bubbleMenu?.close()
         bubble?.hide()
         motion?.release()
         volume?.cancel()
@@ -1343,6 +1413,7 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
         panel = null
         edges = null
         bubble = null
+        bubbleMenu = null
         motion = null
         volume = null
         runner = null

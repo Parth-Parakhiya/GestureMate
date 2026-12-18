@@ -130,7 +130,7 @@ val SETTINGS_INDEX: List<SearchEntry> = buildList<SearchEntry> {
             Feature.BUBBLE,
             R.string.bubble_tap.only, R.string.bubble_double.only, R.string.bubble_long.only,
             R.string.bubble_size.only, R.string.bubble_idle.only,
-            R.string.edge_hide_fullscreen.only, R.string.edge_hide_keyboard.only, R.string.bubble_lock_screen.only,
+            R.string.edge_hide_fullscreen.only, R.string.s8_kb_title.only, R.string.bubble_lock_screen.only,
         ),
     )
     addAll(

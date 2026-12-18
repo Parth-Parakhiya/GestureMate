@@ -23,6 +23,7 @@ import androidx.compose.material.icons.rounded.Flip
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.NetworkCell
 import androidx.compose.material.icons.rounded.Notifications
@@ -81,6 +82,7 @@ val TapAction.icon: ImageVector
         TapAction.BLUETOOTH -> Icons.Rounded.Bluetooth
         TapAction.INTERNET -> Icons.Rounded.NetworkCell
         TapAction.LOCATION -> Icons.Rounded.LocationOn
+        TapAction.BUTTON_MENU -> Icons.Rounded.Menu
     }
 
 val Feature.icon: ImageVector

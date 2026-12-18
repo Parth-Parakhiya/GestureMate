@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="s8_kb_title">Cuando el teclado está abierto</string>
+    <string name="s8_kb_hide">Ocultar</string>
+    <string name="s8_kb_above">Mover encima</string>
+    <string name="s8_kb_stay">Se queda donde está</string>
+    <string name="s8_bubble_open_menu">Abrir menú</string>
+    <string name="s8_bubble_move_side">Mover al otro lado</string>
+    <string name="s8_bubble_hide_hour">Ocultar durante 1 hora</string>
+    <string name="action_button_menu">Menú del botón</string>
+    <string name="s8_menu_hide_app">Ocultar en esta app</string>
+    <string name="s8_menu_settings">Ajustes del botón</string>
+    <string name="s8_hidden_until">Oculto hasta las %1$s</string>
+    <string name="s8_show_now">Mostrar ahora</string>
+    <string name="s8_hidden_apps">Oculto en estas apps</string>
+</resources>
