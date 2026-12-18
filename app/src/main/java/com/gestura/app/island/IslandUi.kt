@@ -1,6 +1,7 @@
 package com.gestura.app.island
 
 import android.appwidget.AppWidgetHostView
+import android.appwidget.AppWidgetProviderInfo
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
@@ -468,8 +469,8 @@ internal fun IslandUi(view: IslandState.View, geo: IslandGeometry, input: Island
                     when (m) {
                         Mode.Idle -> Unit
                         // Its own target id: a stack card for the same widget can be fading out meanwhile.
-                        Mode.Widget -> input.widgets.firstOrNull()?.let { (_, v) ->
-                            WidgetCard(v, "widget", with(density) { h.toDp() }, input)
+                        Mode.Widget -> input.widgets.firstOrNull()?.let { (ref, _) ->
+                            WidgetCard(ref.id, "widget", with(density) { h.toDp() }, input)
                         }
                         is Mode.Stack -> StackContent(m.cards, h, input)
                         is Mode.Compact -> CompositionLocalProvider(LocalDensity provides pillDensity) {
@@ -818,7 +819,8 @@ private fun StackLiveCard(a: IslandActivity, height: Dp, top: Dp, place: Int, co
             .clip(RoundedCornerShape(32.dp))
             .background(cardColor(c, MaterialTheme.colorScheme.surfaceContainer))
             .clickable(remember { MutableInteractionSource() }, indication = null) { input.openCard(a.key) }
-            .semantics { contentDescription = label },
+            .semantics { contentDescription = label }
+            .logStackCard(a.priority.name),
     ) {
         // "stack:", not "activity:": the same activity's lone card can be fading in meanwhile.
         ExpandedContent(c, "stack:" + a.key, top, input)
@@ -828,9 +830,9 @@ private fun StackLiveCard(a: IslandActivity, height: Dp, top: Dp, place: Int, co
 /** A widget's card in the stack; its touches go to the widget. */
 @Composable
 private fun StackWidgetCard(id: Int, height: Dp, top: Dp, place: Int, count: Int, input: IslandInput) {
-    val (ref, host) = input.widgets.firstOrNull { it.first.id == id } ?: return
+    val info = input.widgets.firstOrNull { it.first.id == id }?.second ?: return
     val context = LocalContext.current
-    val name = remember(host) { runCatching { host.appWidgetInfo?.loadLabel(context.packageManager) }.getOrNull().orEmpty() }
+    val name = remember(info) { runCatching { info.loadLabel(context.packageManager) }.getOrNull().orEmpty() }
     val label = stringResource(R.string.s8_card_of, stringResource(R.string.s8_card_widget, name), place, count)
     Box(
         Modifier
@@ -838,9 +840,27 @@ private fun StackWidgetCard(id: Int, height: Dp, top: Dp, place: Int, count: Int
             .height(height)
             .clip(RoundedCornerShape(32.dp))
             .background(MaterialTheme.colorScheme.surfaceContainer)
-            .semantics { contentDescription = label },
+            .semantics { contentDescription = label }
+            .logStackCard("WIDGET"),
     ) {
-        WidgetCard(host, "widget:${ref.id}", top, input)
+        WidgetCard(id, "widget:$id", top, input)
+    }
+}
+
+/**
+ * Debug builds: logs where a stack card's top is on screen (its kind only, no text) whenever it
+ * moves, so the on-device check can test the stack's layout (uiautomator can't see overlays).
+ */
+@Composable
+private fun Modifier.logStackCard(kind: String): Modifier {
+    if (!com.gestura.app.BuildConfig.DEBUG) return this
+    val last = remember { IntArray(1) { Int.MIN_VALUE } }
+    return onGloballyPositioned {
+        val y = it.boundsInWindow().top.roundToInt()
+        if (y != last[0]) {
+            last[0] = y
+            android.util.Log.d("Gestura", "stack card $kind top=$y")
+        }
     }
 }
 
@@ -873,40 +893,42 @@ private class StackCloser(private val threshold: Float, private val close: () ->
 }
 
 /** How tall a widget's card body is in the stack, in dp, from its provider's info. */
-internal fun widgetDpOf(host: AppWidgetHostView, density: Float): Int {
-    val info = host.appWidgetInfo
-    return widgetCardDp((info?.minHeight ?: 0) / density, info?.targetCellHeight ?: 0)
-}
+internal fun widgetDpOf(info: AppWidgetProviderInfo, density: Float): Int = widgetCardDp(info.minHeight / density, info.targetCellHeight)
 
 /**
  * One stack card's height in px: the camera [band] (px) above the [first] card or a small top
  * margin above the others, then its body. Null for a widget that isn't loaded (it isn't shown).
  */
-internal fun stackCardPx(c: StackCard, first: Boolean, band: Int, density: Float, widgets: List<Pair<WidgetRef, AppWidgetHostView>>): Int? {
+internal fun stackCardPx(c: StackCard, first: Boolean, band: Int, density: Float, widgets: List<Pair<WidgetRef, AppWidgetProviderInfo>>): Int? {
     fun px(dp: Int) = (dp * density).roundToInt()
     val top = if (first) band else px(STACK_CARD_TOP_DP)
     val body = when (c) {
         is StackCard.Live -> px(cardBodyDp(c.activity.content))
         is StackCard.Widget -> {
-            val host = widgets.firstOrNull { it.first.id == c.id }?.second ?: return null
-            px(widgetDpOf(host, density)) + px(WIDGET_BOTTOM_DP)
+            val info = widgets.firstOrNull { it.first.id == c.id }?.second ?: return null
+            px(widgetDpOf(info, density)) + px(WIDGET_BOTTOM_DP)
         }
     }
     return top + body
 }
 
 /** The whole stack's height in px: every shown card and the gaps between them. */
-internal fun stackContentPx(cards: List<StackCard>, band: Int, density: Float, widgets: List<Pair<WidgetRef, AppWidgetHostView>>): Int {
+internal fun stackContentPx(cards: List<StackCard>, band: Int, density: Float, widgets: List<Pair<WidgetRef, AppWidgetProviderInfo>>): Int {
     val heights = cards.mapIndexedNotNull { i, c -> stackCardPx(c, i == 0, band, density, widgets) }
     return heights.sum() + (STACK_GAP_DP * density).roundToInt() * max(0, heights.size - 1)
 }
 
 // ---- cards ----------------------------------------------------------------------------
 
-/** An app widget under [band]; touches on it are passed to its view [v], as target [id] (in the stack "widget:<id>"). */
+/**
+ * App widget [widgetId] under [band]; touches on it are passed to its view, as target [id] (in the
+ * stack "widget:<id>"). Its view is made when the card comes on screen and let go when it leaves.
+ */
 @Composable
-private fun WidgetCard(v: View, id: String, band: Dp, input: IslandInput) {
+private fun WidgetCard(widgetId: Int, id: String, band: Dp, input: IslandInput) {
     DisposableEffect(id) { onDispose { input.targets.remove(id) } }
+    val v = remember(widgetId) { input.openWidget(widgetId) } ?: return
+    DisposableEffect(v) { onDispose { input.closeWidget(v) } }
     val density = LocalDensity.current
     // The widget is told its size only when it changes, not on every scroll step of the stack.
     var told by remember(v) { mutableStateOf(androidx.compose.ui.unit.IntSize.Zero) }
@@ -921,9 +943,7 @@ private fun WidgetCard(v: View, id: String, band: Dp, input: IslandInput) {
                     told = coords.size
                     val wDp = with(density) { coords.size.width.toDp().value }
                     val hDp = with(density) { coords.size.height.toDp().value }
-                    (v as? AppWidgetHostView)?.let { host ->
-                        runCatching { host.updateAppWidgetSize(Bundle(), listOf(SizeF(wDp, hDp))) }
-                    }
+                    runCatching { v.updateAppWidgetSize(Bundle(), listOf(SizeF(wDp, hDp))) }
                 }
             },
     ) {

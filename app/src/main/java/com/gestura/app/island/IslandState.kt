@@ -243,8 +243,8 @@ class IslandState(var expandTimeoutMs: Long = 6000) {
         visible().sortedWith(compareBy<IslandActivity> { it.priority }.thenByDescending { it.startedAt })
 
     private fun stackCards(): List<StackCard> {
-        // Charging joins the stack even behind other activities, unless the user keeps it out of the island.
-        val charging = if (keepCharging) activities.values.firstOrNull { it.priority == IslandPriority.CHARGING } else null
+        // Charging joins the stack whenever the phone charges: [keepCharging] is about the idle pill only.
+        val charging = activities.values.firstOrNull { it.priority == IslandPriority.CHARGING }
         return stackCards(ranked(), charging, widgets, lockScreen)
     }
 
@@ -252,9 +252,10 @@ class IslandState(var expandTimeoutMs: Long = 6000) {
     private fun settleStack(cards: List<StackCard>) {
         if (!stackOpen || cards.size >= 2) return
         stackOpen = false
-        when (cards.singleOrNull()) {
+        when (val only = cards.singleOrNull()) {
             is StackCard.Widget -> widgetOpen = true
-            is StackCard.Live -> Unit // the main activity's own card
+            // The main activity's own card; charging the pill hides (Keep charging off) has none.
+            is StackCard.Live -> if (visible().none { it.key == only.key }) expanded = false
             null -> expanded = false
         }
     }

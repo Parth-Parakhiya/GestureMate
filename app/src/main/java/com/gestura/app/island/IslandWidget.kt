@@ -3,10 +3,12 @@ package com.gestura.app.island
 import android.appwidget.AppWidgetHost
 import android.appwidget.AppWidgetHostView
 import android.appwidget.AppWidgetManager
+import android.appwidget.AppWidgetProviderInfo
 import android.content.Context
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.view.ContextThemeWrapper
+import android.widget.RemoteViews
 import com.gestura.app.GesturePrefs
 import com.gestura.app.Prefs
 
@@ -19,43 +21,34 @@ fun widgetGone(infoMissing: Boolean, providerInstalled: Boolean?): Boolean = inf
 
 /**
  * The app widgets the user put in the island, in order. The settings screen picks and binds them
- * (see IslandWidgetSetup); this keeps their views alive and updated while the island is on and
- * the screen is on.
+ * (see IslandWidgetSetup); this checks they still exist and makes a widget's view only while its
+ * card is on screen ([open] / [close]), so widgets out of view hold no views or pictures. It
+ * listens for updates while the island is on and the screen is on.
  */
 class IslandWidget(private val context: Context) {
 
-    private val host = AppWidgetHost(context, HOST_ID)
+    private val host = Host(context)
     private val manager = AppWidgetManager.getInstance(context)
     private var listening = false
     /** False while the screen is off: nobody sees the widgets, so they take no updates. */
     private var awake = true
-    private val hostViews = LinkedHashMap<Int, AppWidgetHostView>()
-    private var shown: List<WidgetRef> = emptyList()
+    private var shown: List<Pair<WidgetRef, AppWidgetProviderInfo>> = emptyList()
 
-    /** The loaded widgets' views, in list order. */
-    fun views(): List<Pair<WidgetRef, AppWidgetHostView>> = shown.mapNotNull { r -> hostViews[r.id]?.let { r to it } }
+    /** The loaded widgets and their providers' info, in list order. */
+    fun widgets(): List<Pair<WidgetRef, AppWidgetProviderInfo>> = shown
 
     /** Loads the chosen widgets; returns whether there is at least one to show. */
     fun sync(on: Boolean): Boolean {
         val refs = if (on) list(context) else emptyList()
-        val loaded = ArrayList<WidgetRef>()
+        val loaded = ArrayList<Pair<WidgetRef, AppWidgetProviderInfo>>()
         for (ref in refs) {
             val info = runCatching { manager.getAppWidgetInfo(ref.id) }.getOrNull()
             if (info == null) {
                 if (widgetGone(infoMissing = true, providerInstalled = providerInstalled(ref.pkg))) forget(ref.id)
                 continue
             }
-            if (hostViews[ref.id] == null) {
-                // The island is always dark, so widgets draw their night look.
-                val night = Configuration(context.resources.configuration).apply {
-                    uiMode = (uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or Configuration.UI_MODE_NIGHT_YES
-                }
-                val themed = ContextThemeWrapper(context.createConfigurationContext(night), android.R.style.Theme_DeviceDefault)
-                runCatching { host.createView(themed, ref.id, info) }.getOrNull()?.let { hostViews[ref.id] = it }
-            }
-            if (hostViews[ref.id] != null) loaded += ref
+            loaded += ref to info
         }
-        hostViews.keys.retainAll(loaded.map { it.id }.toSet())
         shown = loaded
         if (loaded.isEmpty()) {
             stop()
@@ -65,10 +58,30 @@ class IslandWidget(private val context: Context) {
         return true
     }
 
+    /** A view for widget [id], for a card coming on screen; null if it can't be made. */
+    fun open(id: Int): AppWidgetHostView? {
+        val info = shown.firstOrNull { it.first.id == id }?.second ?: return null
+        // The island is always dark, so widgets draw their night look.
+        val night = Configuration(context.resources.configuration).apply {
+            uiMode = (uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or Configuration.UI_MODE_NIGHT_YES
+        }
+        val themed = ContextThemeWrapper(context.createConfigurationContext(night), android.R.style.Theme_DeviceDefault)
+        return runCatching { host.createView(themed, id, info) }.getOrNull()
+    }
+
+    /**
+     * A card went off screen: its view drops what it drew and ignores further updates. (Android
+     * keeps the last view made for an id until another replaces it; this one holds nothing now.)
+     */
+    fun close(view: AppWidgetHostView) {
+        (view as? IslandHostView)?.released = true
+        runCatching { view.removeAllViews() }
+    }
+
     /** Takes updates only while the screen is on. */
     fun listen(on: Boolean) {
         awake = on
-        if (on && hostViews.isNotEmpty() && !listening) listening = runCatching { host.startListening() }.isSuccess
+        if (on && shown.isNotEmpty() && !listening) listening = runCatching { host.startListening() }.isSuccess
         if (!on && listening) {
             runCatching { host.stopListening() }
             listening = false
@@ -78,8 +91,21 @@ class IslandWidget(private val context: Context) {
     fun stop() {
         if (listening) runCatching { host.stopListening() }
         listening = false
-        hostViews.clear()
         shown = emptyList()
+    }
+
+    private class Host(context: Context) : AppWidgetHost(context, HOST_ID) {
+        override fun onCreateView(context: Context, appWidgetId: Int, appWidget: AppWidgetProviderInfo?): AppWidgetHostView =
+            IslandHostView(context)
+    }
+
+    /** A widget's view that stops drawing updates once its card has gone ([released]). */
+    private class IslandHostView(context: Context) : AppWidgetHostView(context) {
+        var released = false
+
+        override fun updateAppWidget(remoteViews: RemoteViews?) {
+            if (!released) super.updateAppWidget(remoteViews)
+        }
     }
 
     private fun providerInstalled(pkg: String): Boolean? {

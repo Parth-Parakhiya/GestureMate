@@ -413,8 +413,8 @@ class IslandController(private val service: GesturaService) {
     private fun syncWidget() {
         widgetBound = widget.sync(on())
         state.widget = widgetOffered(widgetBound, locked)
-        overlay.setWidgets(widget.views())
-        state.widgets = widget.views().map { it.first.id }
+        overlay.setWidgets(widget.widgets(), widget::open, widget::close)
+        state.widgets = widget.widgets().map { it.first.id }
     }
 
     /** Listens for app updates while the island is on (screen on or off: they are rare). */
