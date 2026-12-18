@@ -31,6 +31,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
@@ -82,6 +85,8 @@ import com.gestura.app.island.alertStrings
 import com.gestura.app.island.IslandFitPreview
 import com.gestura.app.island.IslandListener
 import com.gestura.app.island.IslandSize
+import com.gestura.app.island.IslandWidget
+import com.gestura.app.island.WidgetList
 import com.gestura.app.island.PillPreview
 import com.gestura.app.island.onCount
 import kotlinx.coroutines.Dispatchers
@@ -158,8 +163,8 @@ internal fun IslandOptions(status: AppStatus, onOpenAlerts: (AlertGroup) -> Unit
             ) { onOpenAlerts(group) }
         }
     }
-    Section(stringResource(R.string.island_widget_title)) {
-        IslandWidgetRow()
+    Section(stringResource(R.string.s8_widgets)) {
+        IslandWidgetsList()
     }
     Section(stringResource(R.string.island_behavior)) {
         PrefSwitch(stringResource(R.string.bubble_lock_screen), null, GesturePrefs.ISLAND_LOCK_SCREEN)
@@ -229,13 +234,12 @@ private fun BluetoothSwitch(granted: Boolean) {
     )
 }
 
-/** The app widget in the island: pick one (Android may ask to allow it), or take it out. */
+/** The widgets in the island, in order: each can move or go; "Add widget" picks another (up to the limit). */
 @Composable
-private fun IslandWidgetRow() {
+private fun IslandWidgetsList() {
     val context = LocalContext.current
     val activity = context as? Activity
-    val id = prefInt(GesturePrefs.ISLAND_WIDGET_ID)
-    val label = remember(id) { IslandWidgetSetup.label(context) }
+    val widgets = rememberPref(GesturePrefs.ISLAND_WIDGETS) { IslandWidget.list(it) }
     var picking by remember { mutableStateOf(false) }
     var binding by remember { mutableIntStateOf(-1) }
     val bind = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
@@ -244,18 +248,40 @@ private fun IslandWidgetRow() {
         if (pending < 0) return@rememberLauncherForActivityResult
         if (r.resultCode == Activity.RESULT_OK && activity != null) IslandWidgetSetup.bound(activity, pending) else IslandWidgetSetup.cancel(context, pending)
     }
-    // One segment: the row and, under it, its Remove button.
-    Column {
-        PickerRow(
-            title = stringResource(R.string.island_widget),
-            value = label ?: stringResource(R.string.island_none),
-            hint = stringResource(R.string.island_widget_sub),
-        ) { picking = true }
-        if (label != null) {
-            TextButton(onClick = { IslandWidgetSetup.remove(context) }, modifier = Modifier.padding(start = 8.dp, bottom = 4.dp)) {
-                Text(stringResource(R.string.island_widget_remove))
+    widgets.forEachIndexed { i, ref ->
+        val (name, app) = remember(ref) {
+            val pm = context.packageManager
+            val label = IslandWidgetSetup.label(context, ref.id) ?: ref.pkg
+            val appLabel = runCatching { pm.getApplicationLabel(pm.getApplicationInfo(ref.pkg, 0)).toString() }.getOrNull()
+            label to appLabel
+        }
+        Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(name, style = MaterialTheme.typography.bodyLarge, maxLines = 1)
+                if (app != null && app != name) {
+                    Text(app, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                }
+            }
+            IconButton(onClick = { IslandWidgetSetup.move(context, ref.id, -1) }, enabled = i > 0) {
+                Icon(Icons.Rounded.KeyboardArrowUp, contentDescription = stringResource(R.string.s8_widget_up))
+            }
+            IconButton(onClick = { IslandWidgetSetup.move(context, ref.id, 1) }, enabled = i < widgets.size - 1) {
+                Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = stringResource(R.string.s8_widget_down))
+            }
+            IconButton(onClick = { IslandWidgetSetup.remove(context, ref.id) }) {
+                Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.s8_widget_remove))
             }
         }
+    }
+    val full = widgets.size >= WidgetList.MAX
+    Column(Modifier.fillMaxWidth().padding(start = 8.dp, top = 4.dp, bottom = 4.dp)) {
+        TextButton(onClick = { picking = true }, enabled = !full) { Text(stringResource(R.string.s8_widget_add)) }
+        Text(
+            stringResource(if (full) R.string.s8_widget_max else R.string.island_widget_sub),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(start = 8.dp, end = 16.dp),
+        )
     }
     if (picking) {
         WidgetPickerDialog(onDismiss = { picking = false }) { info ->

@@ -44,7 +44,7 @@ import com.gestura.app.island.LiveDetail
  *       add --ez island_media_remote true for one that plays remotely with its own volume (like Cast)
  *   --es island_reply_peek "text"       a notification peek with a real Reply action; what arrives is logged (length only)
  *   --es island_peek "title|text"       a notification peek built the way a posted one's is
- *   --es island_widget pkg/cls          put that widget in the island (run `appwidget grantbind --package com.gestura.app` first)
+ *   --es island_widget pkg/cls          add that widget to the island (up to 4; run `appwidget grantbind --package com.gestura.app` first)
  *   --ez dnd_off true                   end Do Not Disturb, including Gestura's own rule
  *   --es open_settings DOUBLE_TAP|…     open that gesture's page the way the panel's Edit button does
  */
@@ -92,6 +92,13 @@ class DebugPrefsReceiver : BroadcastReceiver() {
         if (island(intent)) return
         // debug_awake_ok: awake mode's consent, as if the user had agreed in its dialog.
         val key = intent.getStringExtra("key")?.let { if (it == DEBUG_AWAKE_OK) Prefs.KEY_MOTION_AWAKE_OK else it } ?: return
+        if (key == "debug_widget_remove") {
+            // --es key debug_widget_remove --ei value <id>: takes that widget out of the island.
+            val id = intent.getIntExtra("value", -1)
+            IslandWidgetSetup.remove(context, id)
+            Log.d("Gestura", "debug island widget removed")
+            return
+        }
         val file = if (Prefs.isStateKey(key)) Prefs.state(context) else Prefs.forKey(context, key)
         val edit = file.edit()
         // The test sends --es / --ez / --ei, so the type isn't known up front;

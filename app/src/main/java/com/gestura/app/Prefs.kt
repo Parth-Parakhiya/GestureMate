@@ -70,7 +70,7 @@ object Prefs {
     /** Keys that hold places on this phone's screen, or this phone's widget id: kept in [device]. */
     private val DEVICE_KEYS = setOf(
         "edge_left_position", "edge_right_position", "bubble_side", "bubble_y", "bubble_tucked", "bubble_hidden_until",
-        "island_widget_id", "island_widget_pkg", KEY_PAUSED, KEY_MOTION_AWAKE_OK,
+        "island_widgets", "island_widget_id", "island_widget_pkg", KEY_PAUSED, KEY_MOTION_AWAKE_OK,
     )
     private const val KEY_DEVICE_MIGRATED = "migrated_device_v1"
 

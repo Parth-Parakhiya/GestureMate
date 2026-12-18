@@ -68,11 +68,15 @@ class IslandController(private val service: GesturaService) {
 
     private val handler = Handler(Looper.getMainLooper())
     private val state = IslandState(collapseMs())
-    private val overlay = IslandOverlay(service, ::gesture, ::outside)
+    private val overlay = IslandOverlay(service, ::gesture, ::outside, ::openCard, ::closeStack, ::stackTouched)
     private val tick = Runnable {
+        closeReason = "idle"
         state.tick(SystemClock.uptimeMillis())
         changed()
     }
+    /** Whether the stack was open at the last render, and why it closes next (for the debug log). */
+    private var stackWasOpen = false
+    private var closeReason = "other"
 
     private var allowed = false
     private var screenOn = service.getSystemService(PowerManager::class.java).isInteractive
@@ -134,8 +138,9 @@ class IslandController(private val service: GesturaService) {
         frontPkg = pkg
         if (this.locked == locked) return
         this.locked = locked
-        // The widget card opens apps, so the lock screen doesn't offer it.
+        // The widget card opens apps, so the lock screen doesn't offer it, nor the stack its widgets.
         state.widget = widgetOffered(widgetBound, locked)
+        state.lockScreen = locked
         changed()
     }
 
@@ -220,6 +225,9 @@ class IslandController(private val service: GesturaService) {
 
     /** True while the reply box is open (it holds focus, so the service looks past it). */
     val replyOpen: Boolean get() = reply.isShown
+
+    /** True while the stack is open: it holds focus for Back, so the service looks past it too. */
+    val stackOpen: Boolean get() = state.view.stackOpen
 
     /**
      * Opens a text box under the open notification card [alertKey]. False when that card is no
@@ -405,7 +413,8 @@ class IslandController(private val service: GesturaService) {
     private fun syncWidget() {
         widgetBound = widget.sync(on())
         state.widget = widgetOffered(widgetBound, locked)
-        overlay.setWidget(widget.view)
+        overlay.setWidgets(widget.widgets(), widget::open, widget::close)
+        state.widgets = widget.widgets().map { it.first.id }
     }
 
     /** Listens for app updates while the island is on (screen on or off: they are rare). */
@@ -464,12 +473,26 @@ class IslandController(private val service: GesturaService) {
     private fun collapseMs() = GesturePrefs.int(service, GesturePrefs.ISLAND_COLLAPSE_S).coerceIn(2, 60) * 1000L
 
     private fun changed() {
-        handler.removeCallbacks(tick)
-        state.nextDeadline()?.let { handler.postAtTime(tick, it) }
+        reschedule()
         render()
     }
 
+    private fun reschedule() {
+        handler.removeCallbacks(tick)
+        state.nextDeadline()?.let { handler.postAtTime(tick, it) }
+    }
+
     private fun render() {
+        val open = state.view.stackOpen
+        if (open != stackWasOpen) {
+            stackWasOpen = open
+            if (BuildConfig.DEBUG) {
+                Log.d("Gestura", if (open) "stack open n=${state.view.stack.size}" else "stack close $closeReason")
+                // Kinds only, top to bottom (keys can carry an app's own tags).
+                if (open) Log.d("Gestura", "stack order " + state.view.stack.joinToString(",") { if (it is StackCard.Live) it.activity.priority.name else "WIDGET" })
+            }
+        }
+        closeReason = "other"
         // The box goes with its card: closed, replaced or hidden.
         val key = replyKey
         if (key != null && (state.view.alert?.key != key || !state.view.expanded || !screenOn || !allowed)) reply.hide()
@@ -486,8 +509,10 @@ class IslandController(private val service: GesturaService) {
         if (v.expanded) state.touch(now)
         val move = islandMove(g, v)
         if (BuildConfig.DEBUG) Log.d("Gestura", "island $g -> $move")
+        closeReason = "band"
         when (move) {
-            IslandMove.EXPAND -> state.expand(now)
+            // The user's own expand: the stack opens when there is more than one card.
+            IslandMove.EXPAND -> state.expand(now, stack = true)
             IslandMove.COLLAPSE -> state.collapse(now)
             IslandMove.OPEN_MAIN -> {
                 v.main?.let { a -> gated { open(a) } }
@@ -519,8 +544,33 @@ class IslandController(private val service: GesturaService) {
     private fun outside() {
         // Touches in the reply box land outside the card; the box closes itself on real outside taps.
         if (!state.view.expanded || reply.isShown) return
+        closeReason = "outside"
         state.collapse(SystemClock.uptimeMillis())
         changed()
+    }
+
+    /** A tap on one of the open stack's live cards: its app opens, and the stack closes. */
+    private fun openCard(key: String) {
+        val a = state.view.stack.firstNotNullOfOrNull { (it as? StackCard.Live)?.activity?.takeIf { a -> a.key == key } } ?: return
+        gated { open(a) }
+        closeReason = "open"
+        state.collapse(SystemClock.uptimeMillis())
+        changed()
+    }
+
+    /** The open stack closes: dragged up, Back, TalkBack's Close, or a touch beyond it ([reason]). */
+    private fun closeStack(reason: String) {
+        if (!state.view.stackOpen) return
+        closeReason = reason
+        state.collapse(SystemClock.uptimeMillis())
+        changed()
+    }
+
+    /** Any touch or scroll in the open stack restarts its timer. */
+    private fun stackTouched() {
+        if (!state.view.stackOpen) return
+        state.touch(SystemClock.uptimeMillis())
+        reschedule()
     }
 
     /** [action] now, or once the user unlocks if the lock screen is showing. */
