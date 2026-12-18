@@ -44,13 +44,15 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** Label for a choice, with the app's name for "Open an app". */
+/** Label for a choice, with the app's name for "Open an app" and the shortcut's for "App shortcut". */
 @Composable
 fun actionLabel(choice: ActionChoice): String {
     val context = LocalContext.current
     return if (choice.action == TapAction.OPEN_APP && choice.app != null) {
         val name = remember(choice.app) { ShortcutsPanel.appLabel(context, choice.app) }
         stringResource(R.string.action_open_app_named, name)
+    } else if (choice.action == TapAction.APP_SHORTCUT && choice.app != null) {
+        remember(choice.app) { AppShortcuts.label(context, choice.app) }
     } else {
         stringResource(choice.action.label)
     }
@@ -61,6 +63,7 @@ fun actionLabel(choice: ActionChoice): String {
  * @param screenOff the gesture can run with the screen off: mark which actions still work then
  * @param exclude actions that make no sense here (e.g. the panel inside the panel)
  * @param forBubble a floating-button slot, which also lists the bubble-only actions
+ * @param slotKey the preference key of the slot being set; without one, App shortcut isn't offered
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -74,8 +77,18 @@ fun ActionPickerSheet(
     exclude: Set<TapAction> = emptySet(),
     /** The floating button's slots: the only ones that offer the button's own menu. */
     forBubble: Boolean = false,
+    slotKey: String? = null,
 ) {
     var choosingApp by remember { mutableStateOf(false) }
+    var choosingShortcut by remember { mutableStateOf(false) }
+    if (choosingShortcut && slotKey != null) {
+        ShortcutPickerSheet(
+            slotKey = slotKey,
+            onStored = { onPick(ActionChoice(TapAction.APP_SHORTCUT, slotKey)) },
+            onDismiss = { choosingShortcut = false },
+        )
+        return
+    }
     if (choosingApp) {
         AppPickerSheet(
             onPick = { pkg -> onPick(ActionChoice(TapAction.OPEN_APP, pkg)) },
@@ -106,7 +119,7 @@ fun ActionPickerSheet(
             }
             TapAction.Group.entries.forEach { group ->
                 val actions = TapAction.entries.filter {
-                    it.group == group && it !in exclude && (forBubble || !it.bubbleOnly) && (allowNone || it != TapAction.NONE)
+                    it.group == group && it !in exclude && (forBubble || !it.bubbleOnly) && (slotKey != null || !it.noPanel) && (allowNone || it != TapAction.NONE)
                 }
                 if (actions.isEmpty()) return@forEach
                 if (group != TapAction.Group.NONE) {
@@ -132,7 +145,7 @@ fun ActionPickerSheet(
                         leadingContent = { Icon(action.icon, contentDescription = null) },
                         content = {
                             Text(
-                                if (action == TapAction.OPEN_APP && isSelected) actionLabel(selected)
+                                if ((action == TapAction.OPEN_APP || action == TapAction.APP_SHORTCUT) && isSelected) actionLabel(selected)
                                 else stringResource(action.label),
                             )
                         },
@@ -157,7 +170,11 @@ fun ActionPickerSheet(
                         ),
                         // Selectable, so TalkBack says which action is chosen ("selected").
                         modifier = Modifier.selectable(selected = isSelected, role = Role.RadioButton) {
-                            if (action == TapAction.OPEN_APP) choosingApp = true else onPick(ActionChoice(action))
+                            when (action) {
+                                TapAction.OPEN_APP -> choosingApp = true
+                                TapAction.APP_SHORTCUT -> choosingShortcut = true
+                                else -> onPick(ActionChoice(action))
+                            }
                         },
                     )
                 }

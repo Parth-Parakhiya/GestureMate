@@ -114,6 +114,7 @@ class ActionRunner(
         TapAction.CAMERA -> launch(LaunchActivity.WHAT_CAMERA)
         TapAction.ASSISTANT -> launch(LaunchActivity.WHAT_ASSISTANT)
         TapAction.OPEN_APP -> launch(LaunchActivity.WHAT_APP, choice.app)
+        TapAction.APP_SHORTCUT -> appShortcut(choice.app)
         TapAction.PLAY_PAUSE -> {
             val before = playingBefore()
             mediaKey(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)
@@ -224,6 +225,18 @@ class ActionRunner(
     private fun launch(what: String, packageName: String? = null): Ran {
         if (what == LaunchActivity.WHAT_APP && packageName == null) return Ran(Outcome.NOTHING)
         return done(runCatching { service.startActivity(LaunchActivity.intent(service, what, packageName)) }.isSuccess)
+    }
+
+    /** Runs the shortcut stored for [slotKey], cleaned up first; not set up on this phone says so. */
+    private fun appShortcut(slotKey: String?): Ran {
+        val missing = Ran(Outcome.NOTHING, msg(TapAction.APP_SHORTCUT, R.string.hud_shortcut_missing))
+        val stored = slotKey?.let { AppShortcuts.load(service, it) } ?: return missing
+        val safe = ShortcutIntent.sanitize(service, stored.uri) ?: return missing
+        return done(
+            runCatching {
+                service.startActivity(LaunchActivity.intent(service, LaunchActivity.WHAT_INTENT, uri = safe.toUri(Intent.URI_INTENT_SCHEME)))
+            }.isSuccess,
+        )
     }
 
     private fun mediaKey(code: Int) {

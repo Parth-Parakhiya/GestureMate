@@ -20,6 +20,8 @@ enum class TapAction(
     @StringRes private val tile: Int = 0,
     /** Only the floating button's slots offer it: it is the button's own menu. */
     val bubbleOnly: Boolean = false,
+    /** Needs a slot of its own to keep its setup (App shortcut): not for the panel or the tiles. */
+    val noPanel: Boolean = false,
 ) {
     NONE(R.string.action_none, Group.NONE, worksScreenOff = true),
 
@@ -39,6 +41,7 @@ enum class TapAction(
     CAMERA(R.string.action_camera, Group.TOOLS, worksScreenOff = true, tile = R.string.tile_camera),
     ASSISTANT(R.string.action_assistant, Group.TOOLS),
     OPEN_APP(R.string.action_open_app, Group.TOOLS),
+    APP_SHORTCUT(R.string.action_app_shortcut, Group.TOOLS, noPanel = true),
 
     PLAY_PAUSE(R.string.action_play_pause, Group.MEDIA, worksScreenOff = true, tile = R.string.tile_play_pause),
     MUTE_MEDIA(R.string.action_mute_media, Group.MEDIA, worksScreenOff = true, isToggle = true, tile = R.string.tile_mute_media),
@@ -86,12 +89,17 @@ enum class TapAction(
     }
 }
 
-/** An action plus, for [TapAction.OPEN_APP], which app. Stored as "NAME" or "OPEN_APP:package". */
+/**
+ * An action plus, for [TapAction.OPEN_APP], which app, and for [TapAction.APP_SHORTCUT], the key of the
+ * slot that holds its setup. Stored as "NAME", "OPEN_APP:package" or "APP_SHORTCUT:slotKey".
+ */
 data class ActionChoice(val action: TapAction, val app: String? = null) {
 
-    val isNone: Boolean get() = action == TapAction.NONE || (action == TapAction.OPEN_APP && app == null)
+    private val takesArg: Boolean get() = action == TapAction.OPEN_APP || action == TapAction.APP_SHORTCUT
 
-    fun encode(): String = if (action == TapAction.OPEN_APP && app != null) "${action.name}:$app" else action.name
+    val isNone: Boolean get() = action == TapAction.NONE || (takesArg && app == null)
+
+    fun encode(): String = if (takesArg && app != null) "${action.name}:$app" else action.name
 
     companion object {
         val NONE = ActionChoice(TapAction.NONE)
@@ -103,7 +111,7 @@ data class ActionChoice(val action: TapAction, val app: String? = null) {
             val name = value.substringBefore(':')
             val action = TapAction.entries.firstOrNull { it.name == name } ?: return default
             val app = value.substringAfter(':', "").takeIf { it.isNotEmpty() }
-            return if (action == TapAction.OPEN_APP) {
+            return if (action == TapAction.OPEN_APP || action == TapAction.APP_SHORTCUT) {
                 if (app == null) default else ActionChoice(action, app)
             } else {
                 ActionChoice(action)

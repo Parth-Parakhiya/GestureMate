@@ -433,6 +433,7 @@ internal fun DoubleTapOptions(onOpenExclusions: () -> Unit) {
                 else R.string.setting_triple_action
             ),
             allowNone = slot == ActionSlot.TRIPLE,
+            slotKey = if (slot == ActionSlot.DOUBLE) Prefs.DOUBLE_TAP.key else Prefs.TRIPLE_TAP.key,
             selected = if (slot == ActionSlot.DOUBLE) doubleAction else tripleAction,
             onPick = { choice ->
                 if (slot == ActionSlot.DOUBLE) {

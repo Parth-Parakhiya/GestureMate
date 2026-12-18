@@ -2,4 +2,9 @@
 <resources>
     <string name="action_previous_app">Appli précédente</string>
     <string name="hud_no_previous_app">Aucune appli précédente</string>
+    <string name="action_app_shortcut">Raccourci d\'appli</string>
+    <string name="s8_shortcut_pick">Choisir un raccourci</string>
+    <string name="s8_shortcut_home_only">Les raccourcis de cette appli ne fonctionnent que sur l\'écran d\'accueil.</string>
+    <string name="s8_shortcut_missing">Raccourci d\'appli – à reconfigurer</string>
+    <string name="hud_shortcut_missing">Raccourci non configuré sur ce téléphone</string>
 </resources>

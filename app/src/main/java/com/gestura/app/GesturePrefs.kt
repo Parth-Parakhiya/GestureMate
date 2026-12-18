@@ -298,6 +298,8 @@ object GesturePrefs {
         ActionChoice.decode(p(context).getString(slot.key, null), slot.default)
 
     fun setAction(context: Context, slot: Slot, choice: ActionChoice) {
+        // An app shortcut's setup stays only while the slot still uses it.
+        if (choice.action != TapAction.APP_SHORTCUT) AppShortcuts.clear(context, slot.key)
         p(context).edit().putString(slot.key, choice.encode()).apply()
     }
 
@@ -385,7 +387,7 @@ sealed interface PanelItem {
         fun decode(value: String): PanelItem? = when {
             value.startsWith("a:") ->
                 TapAction.entries.firstOrNull { it.name == value.drop(2) }
-                    ?.takeIf { it != TapAction.NONE && it != TapAction.OPEN_APP && it != TapAction.SHORTCUTS_PANEL && !it.bubbleOnly }
+                    ?.takeIf { it != TapAction.NONE && it != TapAction.OPEN_APP && it != TapAction.SHORTCUTS_PANEL && !it.bubbleOnly && !it.noPanel }
                     ?.let { Action(it) }
             value.startsWith("p:") && value.length > 2 -> App(value.drop(2))
             else -> null

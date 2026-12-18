@@ -2,4 +2,9 @@
 <resources>
     <string name="action_previous_app">पिछला ऐप</string>
     <string name="hud_no_previous_app">कोई पिछला ऐप नहीं</string>
+    <string name="action_app_shortcut">ऐप शॉर्टकट</string>
+    <string name="s8_shortcut_pick">शॉर्टकट चुनें</string>
+    <string name="s8_shortcut_home_only">इस ऐप के शॉर्टकट सिर्फ़ होम स्क्रीन पर काम करते हैं।</string>
+    <string name="s8_shortcut_missing">ऐप शॉर्टकट — दोबारा सेट करें</string>
+    <string name="hud_shortcut_missing">इस फ़ोन पर शॉर्टकट सेट नहीं है</string>
 </resources>

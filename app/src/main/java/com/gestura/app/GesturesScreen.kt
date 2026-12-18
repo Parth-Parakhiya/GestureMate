@@ -562,6 +562,7 @@ private fun SlotRow(title: String, slot: Slot, screenOff: Boolean = false, exclu
             screenOff = screenOff,
             exclude = exclude,
             forBubble = forBubble,
+            slotKey = slot.key,
             onPick = {
                 GesturePrefs.setAction(context, slot, it)
                 picking = false
