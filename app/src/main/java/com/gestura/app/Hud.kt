@@ -104,7 +104,12 @@ class Hud(
         if (routeHud(router(), alert)) return
         message = Message(icon, text, progress, onTap)
         if (view == null && !attach()) return
-        view?.let { logFirstFrame(it, "hud", start) }
+        // A ready window was placed when it was built; place it for how the screen is now.
+        placeBelowStatusBar()
+        view?.let { v ->
+            runCatching { windowManager.updateViewLayout(v, params) }
+            logFirstFrame(v, "hud", start)
+        }
         setTouchable(onTap != null)
         visible.targetState = true
         handler.removeCallbacksAndMessages(null)
@@ -138,11 +143,16 @@ class Hud(
         view?.let { v -> runCatching { windowManager.updateViewLayout(v, params) } }
     }
 
-    private fun attach(): Boolean {
+    /** Where the pill goes now: the status bar's height changes with rotation and full-screen apps. */
+    private fun placeBelowStatusBar() {
         val density = service.resources.displayMetrics.density
         val top = windowManager.currentWindowMetrics.windowInsets
             .getInsets(android.view.WindowInsets.Type.statusBars()).top
         params.y = top + (4 * density).toInt()
+    }
+
+    private fun attach(): Boolean {
+        placeBelowStatusBar()
         visible = MutableTransitionState(false)
         val lifecycle = OverlayLifecycle()
         val compose = ComposeView(service).apply {

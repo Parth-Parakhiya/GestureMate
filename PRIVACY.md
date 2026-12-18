@@ -85,7 +85,7 @@ The "Report a problem" button lets you either email the developer (parthparakhiy
 | Permission | Why |
 |---|---|
 | Accessibility Service | Detect home-screen and lock-screen taps, and lock the screen |
-| Vibrate | Feedback vibrations when a gesture runs or is blocked (Settings → Feedback can turn them off) |
+| Vibrate | Feedback vibrations when a gesture runs or is blocked (Home → Feedback can turn them off) |
 | Notifications | Optional alert if Android turns Gestura's service off |
 | See launchable apps | List your apps in the optional exclusion pickers (status bar, island notifications) |
 | Run at startup | Keeps that alert's periodic check scheduled after a reboot |

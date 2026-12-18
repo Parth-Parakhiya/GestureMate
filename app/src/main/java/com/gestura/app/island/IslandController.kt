@@ -64,11 +64,15 @@ fun islandAllowed(
  * Owns the island: the state, the overlay and the one timer. Everything runs on the main
  * thread. Nothing ticks unless an alert or an expanded card is waiting to time out.
  */
-class IslandController(private val service: GesturaService) {
+class IslandController(
+    private val service: GesturaService,
+    /** An island window was added: Gestura's open panel goes back on top of it. */
+    onWindowAdded: () -> Unit = {},
+) {
 
     private val handler = Handler(Looper.getMainLooper())
     private val state = IslandState(collapseMs())
-    private val overlay = IslandOverlay(service, ::gesture, ::outside, ::openCard, ::closeStack, ::stackTouched)
+    private val overlay = IslandOverlay(service, ::gesture, ::outside, ::openCard, ::closeStack, ::stackTouched, onWindowAdded)
     private val tick = Runnable {
         closeReason = "idle"
         state.tick(SystemClock.uptimeMillis())

@@ -32,6 +32,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
@@ -120,6 +122,7 @@ private fun Checks(
         }
         shown.forEach { check ->
             val problem = check in problems
+            val state = stringResource(if (problem) R.string.s8_status_attention else R.string.s8_status_ok)
             ListItem(
                 leadingContent = {
                     if (problem) {
@@ -149,6 +152,7 @@ private fun Checks(
                     null
                 },
                 colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                modifier = Modifier.semantics(mergeDescendants = true) { stateDescription = state },
             )
         }
     }
@@ -165,6 +169,8 @@ private fun Recent(context: Context) {
         onDispose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
     }
     val time = remember { DateFormat.getTimeFormat(context) }
+    val date = remember { java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.SHORT) }
+    val yesterday = stringResource(R.string.s8_yesterday)
     Section(stringResource(R.string.section_recent)) {
         if (events.isEmpty()) {
             ListItem(
@@ -181,7 +187,15 @@ private fun Recent(context: Context) {
                         color = if (e.block != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 },
-                trailingContent = { Text(time.format(Date(e.at)), style = MaterialTheme.typography.labelMedium) },
+                trailingContent = {
+                    val clock = time.format(Date(e.at))
+                    val text = when (dayLabel(e.at, System.currentTimeMillis())) {
+                        DayLabel.TODAY -> clock
+                        DayLabel.YESTERDAY -> "$yesterday $clock"
+                        DayLabel.OLDER -> "${date.format(java.time.Instant.ofEpochMilli(e.at).atZone(java.time.ZoneId.systemDefault()))} $clock"
+                    }
+                    Text(text, style = MaterialTheme.typography.labelMedium)
+                },
                 colors = ListItemDefaults.colors(containerColor = Color.Transparent),
             )
         }

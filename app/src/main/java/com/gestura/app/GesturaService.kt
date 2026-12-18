@@ -211,7 +211,7 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
         watcher = TouchWatcher(this) { onScreenTouchDown() }
         fade = FadeOverlay(this)
         torch = runCatching { Torch(this) }.getOrNull()
-        island = IslandController(this)
+        island = IslandController(this) { panel?.raise() }
         hud = Hud(this) { island?.hudSink() }
         adjustCard = EdgeAdjustCard(this) { finishEdgeAdjust() }
         brightness = BrightnessSlide(this) { hud }
@@ -307,7 +307,7 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
     private fun updateWarm() {
         if (tornDown) return
         val warm = warmWindows(
-            panelReachable = StatusChecks.slotChoices(this).any { it.action == TapAction.SHORTCUTS_PANEL },
+            panelReachable = panelReachable(StatusChecks.slotChoices(this)),
             islandOn = GesturePrefs.on(this, GesturePrefs.ISLAND_ON),
             paused = Prefs.paused(this),
             trimmed = trimmed,
@@ -329,28 +329,26 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
         GesturePrefs.invalidateAssigned()
         // Previous app unassigned: forget the remembered app now, not at the next window event.
         if (!GesturePrefs.anyAssigned(this, TapAction.PREVIOUS_APP)) RecentApps.previousApp.reset()
+        val effects = prefEffects(key)
+        if (effects.isNotEmpty()) {
+            // In this order: it matters (the key filter and motion read what the pause set).
+            PrefEffect.entries.filter { it in effects }.forEach {
+                when (it) {
+                    PrefEffect.ISLAND_SETTINGS -> island?.refreshSettings(key)
+                    PrefEffect.PAUSE -> {
+                        log { "paused ${Prefs.paused(this)}" }
+                        cancelPending()
+                    }
+                    PrefEffect.KEY_FILTER -> updateKeyFilter()
+                    PrefEffect.MOTION -> motion?.update(power.isInteractive)
+                    PrefEffect.REFRESH -> refresh()
+                    PrefEffect.PAUSE_TILE -> PauseTile.refresh(this)
+                    PrefEffect.WARM -> updateWarm()
+                }
+            }
+            return
+        }
         when {
-            key == Prefs.KEY_HOME || key == Prefs.KEY_LOCK_SCREEN || key == Prefs.KEY_STATUS_BAR ||
-                key == Prefs.KEY_IGNORE_GAMES || key == Prefs.KEY_EXCLUDED_APPS -> refresh()
-            // Paused: no gesture listens (sensors and volume keys off), handles and button hidden.
-            key == Prefs.KEY_PAUSED -> {
-                log { "paused ${Prefs.paused(this)}" }
-                cancelPending()
-                updateKeyFilter()
-                motion?.update(power.isInteractive)
-                refresh()
-                PauseTile.refresh(this)
-                updateWarm()
-            }
-            // Awake mode agreed to (or, in debug builds, set by a test): screen-off motion may change.
-            key == Prefs.KEY_MOTION_AWAKE_OK -> motion?.update(power.isInteractive)
-            GesturePrefs.isGestureKey(key) -> {
-                if (key!!.startsWith("island_")) island?.refreshSettings(key)
-                updateKeyFilter()
-                motion?.update(power.isInteractive)
-                refresh()
-                updateWarm()
-            }
             // Debug builds: on-device tests act as if a motion gesture was just detected,
             // to check everything after detection (actions, pocket protection, lock screen).
             BuildConfig.DEBUG && key == DEBUG_FIRE -> {

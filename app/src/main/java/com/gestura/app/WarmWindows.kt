@@ -27,6 +27,9 @@ fun warmWindows(
     }
 }
 
+/** Does any chosen action open the panel? Recomputed from the settings whenever one of them changes. */
+fun panelReachable(slots: List<ActionChoice>): Boolean = slots.any { it.action == TapAction.SHORTCUTS_PANEL }
+
 /** Debug builds: logs how long [what] took from [startUptime] to its first frame on screen. */
 fun logFirstFrame(view: View, what: String, startUptime: Long) {
     if (!BuildConfig.DEBUG) return

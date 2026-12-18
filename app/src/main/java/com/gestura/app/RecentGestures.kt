@@ -1,9 +1,24 @@
 package com.gestura.app
 
 import android.content.Context
+import java.time.Instant
+import java.time.ZoneId
 
 /** Why a detected gesture didn't run its action. */
 enum class Block { POCKET, TOO_SOON, CALL, LOCK_SCREEN, NEEDS_ACCESS }
+
+/** Which calendar day a gesture was on, compared with now. */
+enum class DayLabel { TODAY, YESTERDAY, OLDER }
+
+fun dayLabel(at: Long, now: Long, zone: ZoneId = ZoneId.systemDefault()): DayLabel {
+    val days = Instant.ofEpochMilli(now).atZone(zone).toLocalDate().toEpochDay() -
+        Instant.ofEpochMilli(at).atZone(zone).toLocalDate().toEpochDay()
+    return when {
+        days <= 0 -> DayLabel.TODAY
+        days == 1L -> DayLabel.YESTERDAY
+        else -> DayLabel.OLDER
+    }
+}
 
 /**
  * One detected gesture: when, which, what it was set to run, and what stopped it (null: it ran).

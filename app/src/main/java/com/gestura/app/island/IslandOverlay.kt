@@ -127,6 +127,8 @@ class IslandOverlay(
     private val onOpenCard: (String) -> Unit,
     private val onStackClose: (String) -> Unit,
     private val onStackTouch: () -> Unit,
+    /** One of the island's windows was just added: anything that must stay on top goes back over it. */
+    private val onWindowAdded: () -> Unit = {},
 ) {
     private val windowManager = service.getSystemService(WindowManager::class.java)
     // Not "handler": inside TouchView that name would mean View.getHandler(), which is null while detached.
@@ -319,6 +321,7 @@ class IslandOverlay(
         if (runCatching { windowManager.addView(root, drawParams) }.isSuccess) {
             drawView = root
             owner = lifecycle
+            mainHandler.post(onWindowAdded)
         } else {
             lifecycle.destroy()
         }
@@ -436,6 +439,7 @@ class IslandOverlay(
             runCatching { windowManager.updateViewLayout(touch, touchParams) }
         } else {
             touchShown = runCatching { windowManager.addView(touch, touchParams) }.isSuccess
+            if (touchShown) mainHandler.post(onWindowAdded)
         }
     }
 

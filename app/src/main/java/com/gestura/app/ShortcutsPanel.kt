@@ -297,6 +297,26 @@ class ShortcutsPanel(
         handler.postDelayed({ remove() }, 220)
     }
 
+    /**
+     * Puts the open panel's window back on top, e.g. after an island window (the card, or the open
+     * stack's own) was added over it. Re-adds the same view, so what it shows stays as it is.
+     */
+    fun raise() {
+        if (!open) return
+        val r = root ?: return
+        val p = params ?: return
+        runCatching { windowManager.removeViewImmediate(r) }
+        if (runCatching { windowManager.addView(r, p) }.isSuccess) {
+            r.requestFocus()
+        } else {
+            detach()
+            prepared = false
+            open = false
+            spec = null
+            onClosed()
+        }
+    }
+
     /** Closes at once: a ready window goes back to hidden, any other is removed. */
     fun remove() {
         handler.removeCallbacksAndMessages(null)
