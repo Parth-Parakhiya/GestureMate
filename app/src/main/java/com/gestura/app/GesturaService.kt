@@ -306,6 +306,8 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
 
     override fun onSharedPreferenceChanged(prefs: SharedPreferences?, key: String?) {
         GesturePrefs.invalidateAssigned()
+        // Previous app unassigned: forget the remembered app now, not at the next window event.
+        if (!GesturePrefs.anyAssigned(this, TapAction.PREVIOUS_APP)) RecentApps.previousApp.reset()
         when {
             key == Prefs.KEY_HOME || key == Prefs.KEY_LOCK_SCREEN || key == Prefs.KEY_STATUS_BAR ||
                 key == Prefs.KEY_IGNORE_GAMES || key == Prefs.KEY_EXCLUDED_APPS -> refresh()
@@ -382,11 +384,6 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
         super.onDestroy()
     }
 
-    /**
-     * Locks like the power button, with the optional fade. Returns whether the
-     * lock was started; [onLocked] receives Android's actual result, which with
-     * the fade on arrives a moment later.
-     */
     private var launcherWindowWaiter: ((Boolean) -> Unit)? = null
 
     /** Is the home app a launcher whose Recents is known to open the previous task on a second press? */
@@ -411,6 +408,11 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
         handler.postDelayed(timeout, timeoutMs)
     }
 
+    /**
+     * Locks like the power button, with the optional fade. Returns whether the
+     * lock was started; [onLocked] receives Android's actual result, which with
+     * the fade on arrives a moment later.
+     */
     fun lock(onLocked: (Boolean) -> Unit = {}): Boolean {
         // No click: the screen going off is the feedback (and put-away may be in a pocket).
         val doLock = { onLocked(performGlobalAction(GLOBAL_ACTION_LOCK_SCREEN)) }
@@ -1408,7 +1410,8 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
     private fun tearDown() {
         if (tornDown) return
         tornDown = true
-        handler.removeCallbacksAndMessages(null)
+        handler.removeCallbacksAndMessages(null) // includes the launcher-wait timeout
+        launcherWindowWaiter = null
         UnlockGate.shared = null
         scope.cancel()
         Prefs.of(this).unregisterOnSharedPreferenceChangeListener(this)

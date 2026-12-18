@@ -22,6 +22,6 @@ s8_actions() {
   fi
 
   # Restore.
-  pref bubble_double_action; pref bubble_keyboard
+  pref bubble_double_action; pref bubble_keyboard; pref bubble_on
   home; sleep 1
 }
