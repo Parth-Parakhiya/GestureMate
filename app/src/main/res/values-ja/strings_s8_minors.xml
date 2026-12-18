@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stage 8: Stage 7 leftovers. -->
+<resources>
+    <!-- Spoken state of a Status page check that passes. -->
+    <string name="s8_status_ok">問題なし</string>
+    <!-- Spoken state of a Status page check that needs the user to act. -->
+    <string name="s8_status_attention">要確認</string>
+    <!-- Day prefix on a recent gesture's time when it happened yesterday. -->
+    <string name="s8_yesterday">昨日</string>
+</resources>

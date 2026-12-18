@@ -3,6 +3,8 @@ package com.gestura.app
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.ZoneId
+import java.time.ZonedDateTime
 
 /** The recent-gestures list: what it keeps, for how long, and that a line holds nothing else. */
 class RecentGesturesTest {
@@ -57,4 +59,13 @@ class RecentGesturesTest {
 
     @Test
     fun clearedListDecodesEmpty() = assertTrue(RecentGestures.decode(RecentGestures.encode(emptyList())).isEmpty())
+
+    @Test
+    fun labelShowsDayWhenNotToday() {
+        val utc = ZoneId.of("UTC")
+        val now = ZonedDateTime.of(2026, 12, 16, 10, 0, 0, 0, utc).toInstant().toEpochMilli()
+        assertEquals(DayLabel.TODAY, dayLabel(now - hour, now, utc))
+        assertEquals(DayLabel.YESTERDAY, dayLabel(now - 12 * hour, now, utc))
+        assertEquals(DayLabel.OLDER, dayLabel(now - 50 * hour, now, utc))
+    }
 }

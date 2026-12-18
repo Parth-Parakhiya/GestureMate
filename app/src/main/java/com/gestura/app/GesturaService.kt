@@ -211,7 +211,7 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
         watcher = TouchWatcher(this) { onScreenTouchDown() }
         fade = FadeOverlay(this)
         torch = runCatching { Torch(this) }.getOrNull()
-        island = IslandController(this)
+        island = IslandController(this) { panel?.raise() }
         hud = Hud(this) { island?.hudSink() }
         adjustCard = EdgeAdjustCard(this) { finishEdgeAdjust() }
         brightness = BrightnessSlide(this) { hud }
@@ -307,7 +307,7 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
     private fun updateWarm() {
         if (tornDown) return
         val warm = warmWindows(
-            panelReachable = StatusChecks.slotChoices(this).any { it.action == TapAction.SHORTCUTS_PANEL },
+            panelReachable = panelReachable(StatusChecks.slotChoices(this)),
             islandOn = GesturePrefs.on(this, GesturePrefs.ISLAND_ON),
             paused = Prefs.paused(this),
             trimmed = trimmed,
@@ -328,7 +328,12 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
     override fun onSharedPreferenceChanged(prefs: SharedPreferences?, key: String?) {
         when {
             key == Prefs.KEY_HOME || key == Prefs.KEY_LOCK_SCREEN || key == Prefs.KEY_STATUS_BAR ||
-                key == Prefs.KEY_IGNORE_GAMES || key == Prefs.KEY_EXCLUDED_APPS -> refresh()
+                key == Prefs.KEY_IGNORE_GAMES || key == Prefs.KEY_EXCLUDED_APPS -> {
+                refresh()
+                if (changesWarm(key)) updateWarm() // double tap on or off: the panel may be reachable or not
+            }
+            // Double or triple tap action changed (these keys are outside GesturePrefs' own).
+            changesWarm(key) -> updateWarm()
             // Paused: no gesture listens (sensors and volume keys off), handles and button hidden.
             key == Prefs.KEY_PAUSED -> {
                 log { "paused ${Prefs.paused(this)}" }
