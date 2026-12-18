@@ -709,6 +709,11 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
     }
 
     /** The floating button's own menu (its long-press by default). False if there is no button to open it by. */
+    /** An app shortcut couldn't start after it was accepted (see [ActionRunner.shortcutFailed]). */
+    fun shortcutFailed() {
+        runner?.shortcutFailed()
+    }
+
     fun openBubbleMenu(): Boolean {
         val b = bubble ?: return false
         val menu = bubbleMenu ?: return false

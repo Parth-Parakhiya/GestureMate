@@ -35,6 +35,17 @@ fun shortcutVerdict(f: ShortcutFacts, ownPackage: String): ShortcutVerdict {
     )
 }
 
+/** The only launch flags a shortcut keeps: a normal launch, nothing that grants access or changes tasks oddly. */
+private const val KEPT_FLAGS = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+
+fun allowedLaunchFlags(flags: Int): Int = flags and KEPT_FLAGS
+
+/**
+ * Whether a target activity may be started on the shortcut's say-so. One that isn't exported, or that
+ * demands a permission, would run under Gestura's identity and access instead of the creating app's.
+ */
+fun targetAllowed(exported: Boolean, permission: String?): Boolean = exported && permission == null
+
 object ShortcutIntent {
     /**
      * The stored [uri] as an intent that is safe to start, or null to refuse it. Never logs the intent:
@@ -42,14 +53,21 @@ object ShortcutIntent {
      */
     fun sanitize(context: Context, uri: String): Intent? {
         val intent = runCatching { Intent.parseUri(uri, Intent.URI_INTENT_SCHEME) }.getOrNull() ?: return null
-        // An explicit target needs no lookup (other apps are mostly hidden from us); otherwise ask Android.
-        val target = intent.component?.packageName
-            ?: intent.resolveActivity(context.packageManager)?.packageName
-        val facts = ShortcutFacts(intent.action, target, intent.selector != null, intent.flags)
-        val verdict = shortcutVerdict(facts, context.packageName) as? ShortcutVerdict.Launch ?: return null
-        intent.action = verdict.action
-        intent.flags = intent.flags and verdict.clearFlags.inv()
-        if (verdict.clearSelector) intent.selector = null
-        return intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        // Clean first, then judge the intent that will really run (a selector or a call must not hide anything).
+        val before = ShortcutFacts(intent.action, null, intent.selector != null, intent.flags)
+        val clean = shortcutVerdict(before.copy(targetPkg = "-"), context.packageName) as ShortcutVerdict.Launch
+        if (clean.clearSelector) intent.selector = null
+        if (clean.action != intent.action) {
+            intent.action = clean.action
+            intent.component = null // the dialer, not whatever the call was aimed at
+        }
+        intent.flags = allowedLaunchFlags(intent.flags and clean.clearFlags.inv()) or Intent.FLAG_ACTIVITY_NEW_TASK
+        val pm = context.packageManager
+        val info = runCatching {
+            intent.component?.let { pm.getActivityInfo(it, 0) } ?: pm.resolveActivity(intent, 0)?.activityInfo
+        }.getOrNull() ?: return null // gone, disabled or never there
+        if (!targetAllowed(info.exported, info.permission)) return null
+        val facts = ShortcutFacts(intent.action, info.packageName, intent.selector != null, intent.flags)
+        return if (shortcutVerdict(facts, context.packageName) is ShortcutVerdict.Launch) intent else null
     }
 }

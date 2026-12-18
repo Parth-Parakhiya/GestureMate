@@ -40,14 +40,22 @@ class LaunchActivity : Activity() {
                 finish()
             }
             WHAT_APP, WHAT_ASSISTANT, WHAT_INTENT -> {
-                val target = target() ?: return finish()
+                val what = intent.getStringExtra(EXTRA_WHAT)
+                val target = target() ?: run {
+                    if (what == WHAT_INTENT) GesturaService.instance?.shortcutFailed()
+                    return finish()
+                }
+                // A shortcut that can't start says so; the others stay quiet as before.
+                val opened = {
+                    if (!open(target) && what == WHAT_INTENT) GesturaService.instance?.shortcutFailed()
+                }
                 if (!locked) {
-                    open(target)
+                    opened()
                     finish()
                     return
                 }
                 askUnlock { ok ->
-                    if (ok) open(target)
+                    if (ok) opened()
                     finish()
                 }
             }
@@ -76,15 +84,15 @@ class LaunchActivity : Activity() {
         // Already cleaned by ShortcutIntent.sanitize before it got here.
         WHAT_INTENT -> intent.getStringExtra(EXTRA_INTENT_URI)
             ?.let { runCatching { Intent.parseUri(it, Intent.URI_INTENT_SCHEME) }.getOrNull() }
+            ?.also { it.flags = allowedLaunchFlags(it.flags) }
         WHAT_ASSISTANT -> listOf(Intent.ACTION_ASSIST, Intent.ACTION_VOICE_COMMAND)
             .map { Intent(it) }
             .firstOrNull { it.resolveActivity(packageManager) != null }
         else -> null
     }
 
-    private fun open(target: Intent) {
-        runCatching { startActivity(target.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-    }
+    private fun open(target: Intent): Boolean =
+        runCatching { startActivity(target.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess
 
     private var pendingUnlock: (() -> Unit)? = null
 

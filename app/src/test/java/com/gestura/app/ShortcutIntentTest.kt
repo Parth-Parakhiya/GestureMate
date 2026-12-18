@@ -29,6 +29,18 @@ class ShortcutIntentTest {
         assertTrue(v.clearSelector)
     }
 
+    @Test fun launchFlagsAreAnAllowList() {
+        val noisy = grants or 0x10000000 or 0x04000000 or 0x00008000 or 0x00001000 or 0x00001000 or 0x00400000
+        assertEquals(0x10000000 or 0x04000000, allowedLaunchFlags(noisy))
+        assertEquals(0, allowedLaunchFlags(grants))
+    }
+
+    @Test fun unexportedOrProtectedTargetRefused() {
+        assertTrue(targetAllowed(exported = true, permission = null))
+        assertEquals(false, targetAllowed(exported = false, permission = null))
+        assertEquals(false, targetAllowed(exported = true, permission = "android.permission.BLUETOOTH_CONNECT"))
+    }
+
     @Test fun cleanIntentClearsNothing() {
         val v = shortcutVerdict(ShortcutFacts("android.intent.action.VIEW", "com.maps", false, 0x10000000), "com.gestura.app") as ShortcutVerdict.Launch
         assertEquals(0, v.clearFlags)

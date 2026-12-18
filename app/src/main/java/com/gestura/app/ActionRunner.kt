@@ -229,15 +229,19 @@ class ActionRunner(
 
     /** Runs the shortcut stored for [slotKey], cleaned up first; not set up on this phone says so. */
     private fun appShortcut(slotKey: String?): Ran {
-        val missing = Ran(Outcome.NOTHING, msg(TapAction.APP_SHORTCUT, R.string.hud_shortcut_missing))
+        // BLOCKED buzzes the failure haptic and shows the message (NOTHING is silent).
+        val missing = Ran(Outcome.BLOCKED, msg(TapAction.APP_SHORTCUT, R.string.hud_shortcut_missing))
         val stored = slotKey?.let { AppShortcuts.load(service, it) } ?: return missing
         val safe = ShortcutIntent.sanitize(service, stored.uri) ?: return missing
-        return done(
-            runCatching {
-                service.startActivity(LaunchActivity.intent(service, LaunchActivity.WHAT_INTENT, uri = safe.toUri(Intent.URI_INTENT_SCHEME)))
-            }.isSuccess,
-        )
+        val started = runCatching {
+            service.startActivity(LaunchActivity.intent(service, LaunchActivity.WHAT_INTENT, uri = safe.toUri(Intent.URI_INTENT_SCHEME)))
+        }.isSuccess
+        // The app opening is the feedback (no click); if it later fails to start, [shortcutFailed] says so.
+        return if (started) Ran(Outcome.DONE) else missing
     }
+
+    /** The launch trampoline couldn't start the shortcut: the failure haptic and message. */
+    fun shortcutFailed() = feedback(Outcome.BLOCKED, msg(TapAction.APP_SHORTCUT, R.string.hud_shortcut_missing))
 
     private fun mediaKey(code: Int) {
         val now = SystemClock.uptimeMillis()
@@ -347,7 +351,7 @@ class ActionRunner(
         private const val LAUNCHER_WAIT_MS = 600L
 
         /** Their own feedback is enough: the screen going off, Android's screenshot flash. */
-        private val SILENT_DONE = setOf(TapAction.LOCK, TapAction.SCREENSHOT)
+        private val SILENT_DONE = setOf(TapAction.LOCK, TapAction.SCREENSHOT, TapAction.APP_SHORTCUT)
 
         /** Intent for the screen where the user grants an action's special access. */
         fun accessSettings(service: android.content.Context, needs: TapAction.Needs): Intent? = when (needs) {

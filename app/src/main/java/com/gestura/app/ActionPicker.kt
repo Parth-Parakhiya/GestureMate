@@ -29,6 +29,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -52,7 +53,8 @@ fun actionLabel(choice: ActionChoice): String {
         val name = remember(choice.app) { ShortcutsPanel.appLabel(context, choice.app) }
         stringResource(R.string.action_open_app_named, name)
     } else if (choice.action == TapAction.APP_SHORTCUT && choice.app != null) {
-        remember(choice.app) { AppShortcuts.label(context, choice.app) }
+        // Keyed on the stored shortcut too, so replacing it updates the name.
+        remember(choice.app, AppShortcuts.load(context, choice.app)) { AppShortcuts.label(context, choice.app) }
     } else {
         stringResource(choice.action.label)
     }
@@ -80,7 +82,7 @@ fun ActionPickerSheet(
     slotKey: String? = null,
 ) {
     var choosingApp by remember { mutableStateOf(false) }
-    var choosingShortcut by remember { mutableStateOf(false) }
+    var choosingShortcut by rememberSaveable { mutableStateOf(false) }
     if (choosingShortcut && slotKey != null) {
         ShortcutPickerSheet(
             slotKey = slotKey,
