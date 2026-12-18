@@ -80,8 +80,8 @@ class BubbleMenu(private val service: AccessibilityService) {
             width,
             WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
-            // Focusable, so Back reaches it; a touch outside is seen but still goes to what is under it.
-            WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
+            // Focusable, so Back reaches it (and not the keyboard's, so an open keyboard stays); a touch outside is seen but still goes to what is under it.
+            WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM or WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
                 WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
             PixelFormat.TRANSLUCENT,
         ).apply {
@@ -105,6 +105,8 @@ class BubbleMenu(private val service: AccessibilityService) {
             }
         }
         frame.addView(compose)
+        // TalkBack announces the menu when it opens.
+        frame.accessibilityPaneTitle = service.getString(R.string.action_button_menu)
         owner.attachTo(frame)
         owner.attachTo(compose)
         // Once it has been measured, centre it on the button for real and keep it on screen.

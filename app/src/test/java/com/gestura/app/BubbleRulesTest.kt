@@ -53,7 +53,19 @@ class BubbleRulesTest {
     @Test fun buttonMenuIsBubbleOnlyAndDefaultForLongPress() {
         assertTrue(TapAction.BUTTON_MENU.bubbleOnly)
         assertEquals(TapAction.BUTTON_MENU, GesturePrefs.BUBBLE_LONG.default.action)
-        assertTrue(TapAction.entries.filter { it.bubbleOnly } == listOf(TapAction.BUTTON_MENU))
+        assertEquals(listOf(TapAction.BUTTON_MENU), TapAction.entries.filter { it.bubbleOnly })
+    }
+
+    @Test fun explicitNoneLongPressSurvivesTheNewDefault() {
+        assertEquals(ActionChoice.NONE, ActionChoice.decode("NONE", GesturePrefs.BUBBLE_LONG.default))
+    }
+
+    @Test fun hideInThisAppOnlyInARealOtherApp() {
+        assertEquals("com.x", BubbleHide.hideAppTarget("com.x", isHome = false, locked = false, ownPkg = "com.me"))
+        assertEquals(null, BubbleHide.hideAppTarget("com.launcher", isHome = true, locked = false, ownPkg = "com.me"))
+        assertEquals(null, BubbleHide.hideAppTarget("com.x", isHome = false, locked = true, ownPkg = "com.me"))
+        assertEquals(null, BubbleHide.hideAppTarget(null, isHome = false, locked = false, ownPkg = "com.me"))
+        assertEquals(null, BubbleHide.hideAppTarget("com.me", isHome = false, locked = false, ownPkg = "com.me"))
     }
 
     @Test fun buttonMenuCannotBeAPanelTile() {

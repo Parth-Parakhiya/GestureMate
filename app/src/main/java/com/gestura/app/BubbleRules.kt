@@ -57,6 +57,13 @@ object BubbleHide {
     fun hiddenNow(untilMs: Long, nowMs: Long, pkg: String?, hiddenApps: Set<String>): Boolean =
         nowMs < untilMs || (pkg != null && pkg in hiddenApps)
 
+    /**
+     * The app "Hide in this app" would hide the button in, or null when it isn't offered: on the lock
+     * screen, on the launcher, with no app in front, or in Gestura itself.
+     */
+    fun hideAppTarget(pkg: String?, isHome: Boolean, locked: Boolean, ownPkg: String): String? =
+        pkg?.takeIf { !locked && !isHome && it != ownPkg }
+
     /** How long to wait before the button comes back, or null if no timed hide is running. */
     fun returnDelayMs(untilMs: Long, nowMs: Long): Long? = (untilMs - nowMs).takeIf { it > 0 }
 }

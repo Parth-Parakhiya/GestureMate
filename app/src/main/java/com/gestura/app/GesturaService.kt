@@ -683,16 +683,17 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
         val menu = bubbleMenu ?: return false
         val f = bubbleFront
         // Hiding the launcher's button would hide it on the home screen: not offered there.
-        val canHideApp = f != null && !f.locked && !f.isHome && f.pkg != null
-        val items = BubbleMenu.Item.entries.filter { canHideApp || it != BubbleMenu.Item.HIDE_APP }
-        return menu.open(b.frame, items, ::onBubbleMenuPick)
+        // The app is fixed now: what is in front when a row is picked may be another one.
+        val target = f?.let { BubbleHide.hideAppTarget(it.pkg, it.isHome, it.locked, packageName) }
+        val items = BubbleMenu.Item.entries.filter { target != null || it != BubbleMenu.Item.HIDE_APP }
+        return menu.open(b.frame, items) { onBubbleMenuPick(it, target) }
     }
 
-    private fun onBubbleMenuPick(item: BubbleMenu.Item) {
+    private fun onBubbleMenuPick(item: BubbleMenu.Item, hideAppPkg: String?) {
         log { "bubble menu ${item.logName}" }
         when (item) {
             BubbleMenu.Item.HIDE_HOUR -> onBubbleHideHour()
-            BubbleMenu.Item.HIDE_APP -> bubbleFront?.pkg?.let {
+            BubbleMenu.Item.HIDE_APP -> hideAppPkg?.let {
                 GesturePrefs.setBubbleHiddenApps(this, GesturePrefs.bubbleHiddenApps(this) + it)
                 refresh()
             }

@@ -42,8 +42,9 @@ s8_bubble() {
   sleep 1.5
   read -r BL BT BR BB < <(bubble | head -1)
   size=$((BR - BL)); BX=$(((BL + BR) / 2)); BY=$(((BT + BB) / 2))
-  # The menu is the touchable window more than twice the button's width (uiautomator can't see overlays).
-  menu_frame() { bubble | awk -v s=$size '$3 - $1 > s * 2'; }
+  # The menu is the touchable window more than twice the button's width, under 0.9 of the screen (uiautomator can't see overlays).
+  # Not through bubble(), which keeps only windows narrower than a third of the screen; the full-screen panel is left out.
+  menu_frame() { frames | awk -v s=$size -v w=$W '$3 - $1 > s * 2 && $3 - $1 < w * 0.9'; }
   # Row $1 (from 0) of the open menu: 8 dp around the card, 8 dp inside it, rows of 48 dp.
   menu_tap() {
     local ML MT MR MB
