@@ -3,30 +3,30 @@ Pixel-Handys lassen sich nicht per Doppeltippen sperren. Gestura rüstet es nach
 <b>Doppeltippen</b>
 • Tippe zweimal auf eine leere Stelle des Startbildschirms, um zu sperren. Kein Widget nötig.
 • Tippe zweimal auf den Sperrbildschirm, um das Display wieder auszuschalten.
-• Fingerabdruck- und Gesichtsentsperrung funktionieren weiter, wie nach der Ein/Aus-Taste.
+• Fingerabdruck- und Gesichtsentsperrung funktionieren weiter, wie nach dem Drücken der Ein/Aus-Taste.
 • Schlau bei Fehlern: Tippen in der App-Liste, in den letzten Apps, auf Symbolen oder nach Wischen wird ignoriert.
 • Wähle die Aktion: sperren, Screenshot, Taschenlampe, Benachrichtigungen, Schnelleinstellungen, zuletzt verwendete Apps oder Ein/Aus-Menü.
 • Optional: dreimal Tippen für eine zweite Aktion.
 • Optional: zweimal auf die Statusleiste tippen, um in jeder App zu sperren. Spiele und von dir gewählte Apps sind ausgenommen.
-• Funktioniert mit Pixel Launcher, Nova, Niagara und anderen Launchern.
-• Schnelleinstellungen-Kacheln, einstellbares Tipptempo und ein Übungsfeld.
+• Funktioniert mit Pixel Launcher, Nova, Niagara und mehr.
+• Schnelleinstellungen-Kacheln, einstellbares Tempo, Übungsfeld.
 • Spürbares Feedback: eigene Vibration für erledigt, an, aus und blockiert, mit Meldung, nur Vibration oder nichts.
 • Eine Statusseite zeigt, ob alles erlaubt ist, was Gestura braucht, mit Reparieren-Button, und deine letzten Gesten samt Blockiergrund.
 • Alle Gesten über eine Schnelleinstellungen-Kachel pausieren und mit einem Tippen fortsetzen.
 • Ausprobieren: Übe eine Geste und sieh, dass sie erkannt wurde, ohne dass die Aktion läuft.
-• Sagt dir Bescheid, falls Android Gestura jemals abschaltet.
-• Die Suche findet jede Einstellung und öffnet sie hervorgehoben.
+• Warnt dich, falls Android Gestura abschaltet.
+• Die Suche findet jede Einstellung und hebt sie hervor.
 
 <b>Weitere Gesten (jeweils aus, bis du sie einschaltest)</b>
-• Zweimal hacken für die Taschenlampe, drehen für die Kamera, auf die Rückseite tippen, schütteln oder mit dem Display nach unten hinlegen für „Bitte nicht stören“.
-• Handy wegstecken, um es zu sperren, mit Taschenschutz, damit nichts versehentlich auslöst.
+• Doppelte Hackbewegung für die Taschenlampe, zweimal drehen für die Kamera, Rückseite tippen, Schütteln oder Display nach unten ablegen für „Bitte nicht stören“.
+• Handy wegstecken, um es zu sperren, mit Taschenschutz gegen versehentliches Auslösen.
 • Randgriffe: nach innen, oben, unten wischen oder halten. Halte einen Griff gedrückt, um ihn an beiden Rändern zu verschieben.
-• Eine schwebende Taste, ein Schnellzugriff-Panel, eine Handwelle über dem Display und ein Wischen über die Statusleiste für die Helligkeit.
+• Eine schwebende Taste, eine Verknüpfungsleiste, eine Handwelle über dem Display und ein Wischen über die Statusleiste für die Helligkeit.
 • Die schwebende Taste wird im Leerlauf transparent, schmiegt sich an den Rand, weicht der Tastatur aus, öffnet bei langem Drücken ein Menü und lässt sich für eine Stunde oder in gewählten Apps ausblenden.
-• Hacken und Drehen können auch bei ausgeschaltetem Display arbeiten. Ohne Low-Power-Sensoren braucht das spürbar mehr Akku; Gestura fragt vorher nach.
+• Hackbewegung und Drehen können auch bei ausgeschaltetem Display arbeiten. Ohne Low-Power-Sensoren braucht das spürbar mehr Akku; Gestura fragt vorher nach.
 • Neue Aktionen: zurück zur vorherigen App und App-Verknüpfungen, etwa zu einem Kontakt oder einer Route.
-• Das Panel schaltet Taschenlampe, „Bitte nicht stören“, Vibration, Lautlos, Medien-Stummschaltung, automatische Helligkeit und „Aktiv lassen“ direkt um und zeigt, ob WLAN, Bluetooth, Standort und Energiesparmodus an sind (zum Umschalten öffnet es Androids eigene Steuerung). Es erscheint als Karte neben dem Daumen oder als schmaler Streifen am Rand; langes Drücken auf einen Schalter öffnet dessen Android-Einstellungen.
+• Die Leiste schaltet Taschenlampe, „Bitte nicht stören“, Vibration, Lautlos, Medien-Stummschaltung, automatische Helligkeit und „Bildschirm anlassen“ direkt um und zeigt, ob WLAN, Bluetooth, Standort und Energiesparmodus an sind (zum Umschalten öffnet sie Androids eigene Steuerung). Sie erscheint als Karte neben dem Daumen oder als schmaler Streifen am Rand.
 • Lautstärketaste zweimal drücken für eine Aktion deiner Wahl.
 • Eine Insel rund um die Kamera: Musik mit Albumcover, Suchleiste und Lautstärkeregler; Anrufe mit Foto des Anrufers; Timer, Stoppuhr und Rekorder in großen Ziffern; Navigation; Taschenlampe mit Helligkeitsregler; Lautstärkekarte für Medien, Klingelton und Wecker; Live-Updates wie Lieferungen und Spielstände; neue Benachrichtigungen mit ihren Tasten; Ladekarte mit Leistung und Temperatur; Systemmomente wie Kopfhörer und „Bitte nicht stören“. Tippen, halten oder wischen; bei zwei Aktivitäten seitlich wischen oder alle als Kartenstapel öffnen. Dazu Widgets. Hinweise gruppiert: Akku, Verbindungen, Ton und Display.
 
-Privat von Haus aus: kein Internetzugriff, keine Werbung, keine Datenerhebung. Gestura nutzt den Bedienungshilfendienst nur, um Tipps und Gesten zu erkennen, die aktivierten Griffe und Tasten anzuzeigen und die gewählten Aktionen auszuführen. Es liest nie, was auf deinem Bildschirm steht.
+Privat von Haus aus: kein Internetzugriff, keine Werbung, keine Datenerhebung. Gestura nutzt den Bedienungshilfendienst nur, um Tipps und Gesten zu erkennen, aktivierte Griffe und Tasten anzuzeigen und gewählte Aktionen auszuführen. Es liest nie, was auf deinem Bildschirm steht.

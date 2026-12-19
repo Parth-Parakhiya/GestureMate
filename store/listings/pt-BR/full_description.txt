@@ -18,14 +18,14 @@ Celulares Pixel não bloqueiam com toque duplo. O Gestura adiciona isso, além d
 • A busca encontra qualquer configuração e abre destacada.
 
 <b>Mais gestos (cada um desligado até você ativar)</b>
-• Dois golpes de caratê para a lanterna, giro do pulso para a câmera, toque na parte de trás do celular, sacudir ou virar para baixo para Não perturbe.
+• Golpe duplo para a lanterna, girar duas vezes para a câmera, toque na traseira, chacoalhar ou virar para baixo para Não perturbe.
 • Guarde o celular para bloquear, com proteção de bolso para que nada dispare por acidente.
 • Alças de borda: deslize para dentro, para cima, para baixo ou segure. Segure uma alça para movê-la ao longo das duas bordas, em qualquer tela.
 • Um botão flutuante, um painel de atalhos, um aceno de mão sobre a tela e um deslize na barra de status para o brilho.
 • O botão flutuante some quando parado, encosta na borda, sai da frente do teclado, abre um menu com toque longo e pode se esconder por uma hora ou nos apps que você escolher.
-• Golpe e giro podem funcionar com a tela apagada. Em celulares sem os sensores de baixo consumo necessários, isso gasta bem mais bateria, e o Gestura pergunta antes.
+• Golpe duplo e girar podem funcionar com a tela apagada. Em celulares sem os sensores de baixo consumo necessários, isso gasta bem mais bateria, e o Gestura pergunta antes.
 • Novas ações: voltar ao app anterior e atalhos de apps, como um contato ou uma rota.
-• O painel liga e desliga na hora lanterna, Não perturbe, vibrar, silencioso, mudo de mídia, brilho automático e "manter ativa", e mostra se Wi-Fi, Bluetooth, localização e economia de bateria estão ligados (para mudá-los, abre os controles do Android). Abre como cartão junto ao polegar ou como faixa estreita na borda; toque longo em um botão abre sua página nas configurações do Android.
+• O painel liga e desliga na hora lanterna, Não perturbe, vibrar, silencioso, mudo de mídia, brilho automático e "manter a tela ligada", e mostra se Wi-Fi, Bluetooth, localização e economia de bateria estão ligados (para mudá-los, abre os controles do Android). Abre como cartão junto ao polegar ou como faixa estreita na borda.
 • Aperte duas vezes uma tecla de volume para uma ação à sua escolha.
 • Uma ilha em volta da câmera: música com capa do álbum, barra de busca e volume; chamadas com a foto de quem liga; timers, cronômetro e gravador em números grandes; navegação passo a passo; lanterna com brilho; cartão de volume para mídia, toque e alarme; atualizações ao vivo como entregas e placares; novas notificações com seus botões; cartão de carregamento com potência e temperatura; e momentos do sistema como fones e Não perturbe. Toque, segure ou deslize; com duas atividades, deslize para os lados para alternar ou abra como pilha de cartões. Adicione widgets da tela inicial. Os alertas são agrupados como no Android: bateria, conexões, e som e tela.
 

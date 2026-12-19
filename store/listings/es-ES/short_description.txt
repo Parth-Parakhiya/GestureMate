@@ -1,1 +1,1 @@
-Doble toque para bloquear o activar. Más gestos: golpe, giro, bordes y otros.
+Doble toque para bloquear o activar. Más: golpe doble, girar, bordes y otros.
