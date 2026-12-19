@@ -211,7 +211,12 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
         watcher = TouchWatcher(this) { onScreenTouchDown() }
         fade = FadeOverlay(this)
         torch = runCatching { Torch(this) }.getOrNull()
-        island = IslandController(this) { panel?.raise() }
+        // An island window was added: the open panel goes back on top, and the button's menu
+        // (drawn under it now) closes.
+        island = IslandController(this) {
+            panel?.raise()
+            bubbleMenu?.close()
+        }
         hud = Hud(this) { island?.hudSink() }
         adjustCard = EdgeAdjustCard(this) { finishEdgeAdjust() }
         brightness = BrightnessSlide(this) { hud }
@@ -729,12 +734,17 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
         openBubbleMenu()
     }
 
-    /** The floating button's own menu (its long-press by default). False if there is no button to open it by. */
     /** An app shortcut couldn't start after it was accepted (see [ActionRunner.shortcutFailed]). */
     fun shortcutFailed() {
         runner?.shortcutFailed()
     }
 
+    /** An app shortcut opened (see [ActionRunner.shortcutOpened]). */
+    fun shortcutOpened() {
+        runner?.shortcutOpened()
+    }
+
+    /** The floating button's own menu (its long-press by default). False if there is no button to open it by. */
     fun openBubbleMenu(): Boolean {
         val b = bubble ?: return false
         val menu = bubbleMenu ?: return false
@@ -755,7 +765,8 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
                 refresh()
             }
             BubbleMenu.Item.MOVE_SIDE -> bubble?.moveToOtherSide()
-            BubbleMenu.Item.SETTINGS -> openSettings(Feature.BUBBLE)
+            // On the lock screen the page would open behind the keyguard: unlock first.
+            BubbleMenu.Item.SETTINGS -> UnlockGate.shared?.run { openSettings(Feature.BUBBLE) } ?: openSettings(Feature.BUBBLE)
         }
     }
 
@@ -949,10 +960,9 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
     }
 
     private fun afterGesture(choice: ActionChoice, from: Feature, outcome: Outcome, motion: MotionHub.Gesture?) {
-        if (outcome.ok) Prefs.recordSuccess(this)
-        if (outcome != Outcome.NOTHING) {
-            val block = if (outcome == Outcome.NEEDS_ACCESS) Block.NEEDS_ACCESS else null
-            RecentGestures.record(this, RecentEvent(System.currentTimeMillis(), from, choice, block))
+        if (countsAsSuccess(choice.action, outcome)) Prefs.recordSuccess(this)
+        if (recordsRecent(choice.action, outcome)) {
+            RecentGestures.record(this, RecentEvent(System.currentTimeMillis(), from, choice, recentBlock(outcome)))
         }
         if (motion != null) this.motion?.releaseWake()
     }
@@ -1465,6 +1475,8 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
         handler.removeCallbacksAndMessages(null) // includes the launcher-wait timeout
         launcherWindowWaiter = null
         UnlockGate.shared = null
+        // PRIVACY.md: the previous app is forgotten when Gestura stops (the process may live on).
+        RecentApps.previousApp.reset()
         scope.cancel()
         Prefs.of(this).unregisterOnSharedPreferenceChangeListener(this)
         Prefs.device(this).unregisterOnSharedPreferenceChangeListener(this)

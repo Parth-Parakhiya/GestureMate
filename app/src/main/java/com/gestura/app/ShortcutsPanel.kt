@@ -65,6 +65,7 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
@@ -248,6 +249,9 @@ class ShortcutsPanel(
         val lifecycle = OverlayLifecycle()
         val frame = Root(service)
         val compose = ComposeView(service).apply {
+            // Kept across raise()'s remove and re-add (the strip's scroll and any panel state);
+            // disposed only when the window really goes (detach()).
+            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnLifecycleDestroyed(lifecycle))
             setContent {
                 val s = spec ?: return@setContent
                 GesturaTheme {

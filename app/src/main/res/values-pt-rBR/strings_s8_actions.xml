@@ -7,4 +7,6 @@
     <string name="s8_shortcut_home_only">Os atalhos deste app só funcionam na tela inicial.</string>
     <string name="s8_shortcut_missing">Atalho de app — configure de novo</string>
     <string name="hud_shortcut_missing">Atalho não configurado neste celular</string>
+    <string name="recent_unavailable">Não foi possível executar</string>
+    <string name="disclosure_previous_app">Enquanto “App anterior” estiver atribuído a um gesto, o Gestura lembra o app que você usou antes deste, só na memória.</string>
 </resources>

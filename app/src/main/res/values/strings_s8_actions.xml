@@ -7,4 +7,6 @@
     <string name="s8_shortcut_home_only">This app\'s shortcuts only work on the home screen.</string>
     <string name="s8_shortcut_missing">App shortcut — set up again</string>
     <string name="hud_shortcut_missing">Shortcut not set up on this phone</string>
+    <string name="recent_unavailable">Couldn\'t run</string>
+    <string name="disclosure_previous_app">While Previous app is assigned to a gesture, Gestura remembers the app you used before this one, in memory only.</string>
 </resources>

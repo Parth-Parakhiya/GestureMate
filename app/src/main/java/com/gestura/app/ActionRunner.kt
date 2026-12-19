@@ -66,7 +66,7 @@ class ActionRunner(
         if (choice.isNone) return onResult(Outcome.NOTHING)
         val done: (Ran) -> Unit = { ran ->
             if (BuildConfig.DEBUG) Log.d("Gestura", "action ${choice.encode()} -> ${ran.outcome.ok} ${ran.outcome}")
-            feedback(ran.outcome, ran.message, silentDone = action in SILENT_DONE)
+            feedback(ran.outcome, ran.message, silentDone = silentDone(action))
             onResult(ran.outcome)
         }
         if (!power.isInteractive && !action.worksScreenOff) return done(Ran(Outcome.NOTHING))
@@ -174,7 +174,7 @@ class ActionRunner(
                     if (arrived) {
                         done(global(AccessibilityService.GLOBAL_ACTION_RECENTS))
                     } else {
-                        if (previous != null) service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME)
+                        service.performGlobalAction(overviewExit(hasPrevious = previous != null))
                         done(viaLaunch())
                     }
                 }
@@ -236,12 +236,16 @@ class ActionRunner(
         val started = runCatching {
             service.startActivity(LaunchActivity.intent(service, LaunchActivity.WHAT_INTENT, uri = safe.toUri(Intent.URI_INTENT_SCHEME)))
         }.isSuccess
-        // The app opening is the feedback (no click); if it later fails to start, [shortcutFailed] says so.
+        // Checked before it starts, so this clicks like Open app. If it then fails to start,
+        // [shortcutFailed] says so; it counts as a success only once it has opened ([shortcutOpened]).
         return if (started) Ran(Outcome.DONE) else missing
     }
 
     /** The launch trampoline couldn't start the shortcut: the failure haptic and message. */
     fun shortcutFailed() = feedback(Outcome.BLOCKED, msg(TapAction.APP_SHORTCUT, R.string.hud_shortcut_missing))
+
+    /** The launch trampoline started the shortcut: now it counts as a success (see [countsAsSuccess]). */
+    fun shortcutOpened() = Prefs.recordSuccess(service)
 
     private fun mediaKey(code: Int) {
         val now = SystemClock.uptimeMillis()
@@ -349,9 +353,6 @@ class ActionRunner(
     companion object {
         /** How long to wait for the launcher's Overview before falling back to a plain launch. */
         private const val LAUNCHER_WAIT_MS = 600L
-
-        /** Their own feedback is enough: the screen going off, Android's screenshot flash. */
-        private val SILENT_DONE = setOf(TapAction.LOCK, TapAction.SCREENSHOT, TapAction.APP_SHORTCUT)
 
         /** Intent for the screen where the user grants an action's special access. */
         fun accessSettings(service: android.content.Context, needs: TapAction.Needs): Intent? = when (needs) {

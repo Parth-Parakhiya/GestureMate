@@ -47,7 +47,8 @@ class LaunchActivity : Activity() {
                 }
                 // A shortcut that can't start says so; the others stay quiet as before.
                 val opened = {
-                    if (!open(target) && what == WHAT_INTENT) GesturaService.instance?.shortcutFailed()
+                    val ok = open(target)
+                    if (what == WHAT_INTENT) GesturaService.instance?.let { if (ok) it.shortcutOpened() else it.shortcutFailed() }
                 }
                 if (!locked) {
                     opened()

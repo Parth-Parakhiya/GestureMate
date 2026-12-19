@@ -17,4 +17,10 @@ class PreviousAppTest {
         assertEquals(PrevPlan.NOTHING, prevAppPlan(false, null))
         assertEquals(PrevPlan.DOUBLE_RECENTS, prevAppPlan(true, null)) // Launcher3 knows tasks we never saw
     }
+
+    /** Launcher3 never showed its Overview in time: leave it, Home to launch the remembered app, Back when there's none. */
+    @Test fun overviewTimeoutExit() {
+        assertEquals(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_HOME, overviewExit(hasPrevious = true))
+        assertEquals(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK, overviewExit(hasPrevious = false))
+    }
 }

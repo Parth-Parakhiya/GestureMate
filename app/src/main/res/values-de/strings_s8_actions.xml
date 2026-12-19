@@ -7,4 +7,6 @@
     <string name="s8_shortcut_home_only">Die Verknüpfungen dieser App funktionieren nur auf dem Startbildschirm.</string>
     <string name="s8_shortcut_missing">App-Verknüpfung – neu einrichten</string>
     <string name="hud_shortcut_missing">Verknüpfung auf diesem Handy nicht eingerichtet</string>
+    <string name="recent_unavailable">Konnte nicht ausgeführt werden</string>
+    <string name="disclosure_previous_app">Solange „Vorherige App“ einer Geste zugewiesen ist, merkt sich Gestura die App, die du vor dieser benutzt hast, nur im Arbeitsspeicher.</string>
 </resources>

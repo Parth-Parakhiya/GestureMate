@@ -35,13 +35,21 @@ enum class Outcome {
 val Outcome.ok: Boolean
     get() = this == Outcome.DONE || this == Outcome.DONE_HIDDEN || this == Outcome.TURNED_ON || this == Outcome.TURNED_OFF
 
+/**
+ * Actions whose own effect is the feedback, so a success doesn't click: lock (the screen going off),
+ * screenshot (Android's flash) and the button's menu (it appears; the long press already buzzed).
+ * An app shortcut is checked before it starts, so a launch clicks like Open app.
+ */
+fun silentDone(action: TapAction): Boolean =
+    action == TapAction.LOCK || action == TapAction.SCREENSHOT || action == TapAction.BUTTON_MENU
+
 enum class Haptic { NONE, CLICK, TOGGLE_ON, TOGGLE_OFF, REJECT }
 
 data class Response(val haptic: Haptic, val showMessage: Boolean)
 
 /**
  * @param panelToggle a toggle in the open shortcuts panel, which plays its own toggle haptic
- * @param silentDone lock and screenshot: the screen going off, or Android's screenshot flash, is the feedback
+ * @param silentDone the action's own effect is the feedback (see [silentDone])
  */
 fun respond(
     outcome: Outcome,

@@ -232,4 +232,5 @@ private val Block.label: Int
         Block.CALL -> R.string.recent_blocked_call
         Block.LOCK_SCREEN -> R.string.recent_blocked_lock
         Block.NEEDS_ACCESS -> R.string.recent_needs_access
+        Block.UNAVAILABLE -> R.string.recent_unavailable
     }
