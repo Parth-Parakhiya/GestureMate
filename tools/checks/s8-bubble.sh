@@ -33,14 +33,15 @@ s8_bubble() {
   # With "above": a focused text field raises the keyboard and the button stays above it. The button
   # is put low first (85% down), where the keyboard would cover it; at its default height it's clear.
   pref bubble_keyboard --es value above; pref bubble_y --ei value 850; sleep 1
-  local KT0 KT1
+  local KT0 KT1 KS=no
   read -r _ KT0 _ _ < <(bubble | head -1)
   clear_log
-  A shell am start -n com.gestura.app/.MainActivity >/dev/null; sleep 2
-  ui_tap "Search settings"; sleep 2
+  # A fresh Gestura (clear task): earlier checks leave it on other pages (the Status page has no search).
+  A shell am start --activity-clear-task -n com.gestura.app/.MainActivity >/dev/null; sleep 3
+  ui_tap "Search settings" && KS=yes; sleep 2
   read -r _ KT1 _ _ < <(bubble | head -1)
   [[ "$(glog | grep -c 'bubble above keyboard')" -ge 1 && -n "${KT0:-}" && -n "${KT1:-}" && "$KT1" -lt "$KT0" ]] && r=ok || r=no
-  result "s8 button moves above the keyboard" $r "top ${KT0:-?} -> ${KT1:-?} | $(glog | grep 'bubble above keyboard' | tail -1)"
+  result "s8 button moves above the keyboard" $r "search tapped $KS, top ${KT0:-?} -> ${KT1:-?} | $(glog | grep 'bubble above keyboard' | tail -1)"
 
   # Restore the keyboard test, then try the button's menu (long-press is its default action).
   A shell input keyevent KEYCODE_BACK; home
