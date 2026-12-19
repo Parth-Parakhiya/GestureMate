@@ -10,6 +10,7 @@ import android.hardware.TriggerEvent
 import android.hardware.TriggerEventListener
 import android.media.AudioManager
 import android.media.AudioPlaybackConfiguration
+import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.Looper
@@ -199,6 +200,8 @@ class MotionHub(
     @Volatile private var nearRaw = 0f
     private var mediaStoppedAt = 0L
     private var recorder: BufferedWriter? = null
+    /** The tester's labelled recording (all builds), see [GestureLab.recording]. */
+    @Volatile private var session: BufferedWriter? = null
 
     private val playback = object : AudioManager.AudioPlaybackCallback() {
         override fun onPlaybackConfigChanged(configs: MutableList<AudioPlaybackConfiguration>?) {
@@ -237,9 +240,11 @@ class MotionHub(
     fun update(screenOn: Boolean) {
         lastScreenOn = screenOn
         val testing = GestureLab.testing.value
+        val recording = GestureLab.recording.value != null
         // Paused: every sensor off, except for a gesture page's Try it card.
         val paused = Prefs.paused(context)
-        fun on(f: Feature) = (!paused && GesturePrefs.on(context, f.onKey)) || testing == f
+        fun on(f: Feature) = (!paused && GesturePrefs.on(context, f.onKey)) || testing == f ||
+            (recording && f in RECORDED)
         val chopOn = on(Feature.CHOP)
         val twistOn = on(Feature.TWIST) && gyro != null
         // Per gesture: agreeing for chop mustn't start twist's restored "Screen off too".
@@ -366,15 +371,30 @@ class MotionHub(
         return false
     }
 
+    /** The sensors to run: the normal ones, but accelerometer and gyroscope at full rate while recording. */
     private fun wanted(a: Active): Set<Registration> {
+        if (GestureLab.recording.value == null) {
+            stopSession()
+            return wantedBase(a)
+        }
+        startSession()
+        val out = wantedBase(a).filterTo(mutableSetOf()) {
+            it.sensor.isWakeUpSensor || (it.sensor.type != Sensor.TYPE_ACCELEROMETER && it.sensor.type != Sensor.TYPE_GYROSCOPE)
+        }
+        accel?.let { out += Registration(it, SensorManager.SENSOR_DELAY_FASTEST, 0) }
+        gyro?.let { out += Registration(it, SensorManager.SENSOR_DELAY_FASTEST, 0) }
+        return out
+    }
+
+    private fun wantedBase(a: Active): Set<Registration> {
         val out = mutableSetOf<Registration>()
         if (BuildConfig.DEBUG && Prefs.of(context).getBoolean(DEBUG_RECORD, false)) {
             accel?.let { out += Registration(it, SensorManager.SENSOR_DELAY_FASTEST, 0) }
             gyro?.let { out += Registration(it, SensorManager.SENSOR_DELAY_FASTEST, 0) }
-            startRecording()
+            startDebugRecording()
             return out
         }
-        stopRecording()
+        stopDebugRecording()
         val testingMotion = a.testing != null && a.screenOn
         if (a.screenOn) {
             val accelRate = when {
@@ -523,6 +543,16 @@ class MotionHub(
         val t = event.timestamp / 1_000_000
         val v = event.values
         recorder?.let { runCatching { it.write("${event.sensor.type},$t,${v[0]},${v[1]},${v.getOrElse(2) { 0f }}\n") } }
+        session?.let { w ->
+            val segment = GestureLab.recording.value
+            val type = event.sensor.type
+            if (segment != null && (type == Sensor.TYPE_ACCELEROMETER || type == Sensor.TYPE_GYROSCOPE)) {
+                runCatching {
+                    w.write(recordingRow(segment, type, event.timestamp, v[0], v[1], v.getOrElse(2) { 0f }))
+                    w.write("\n")
+                }
+            }
+        }
         when (event.sensor.type) {
             Sensor.TYPE_ACCELEROMETER -> onAccel(t, v[0], v[1], v[2])
             Sensor.TYPE_GYROSCOPE -> onGyro(t, v[0], v[1], v[2])
@@ -609,6 +639,11 @@ class MotionHub(
         // Screen off: stay awake until the action has run (GesturaService releases it).
         if (!power.isInteractive) wakeFor(ACTION_WAKE_MS)
         main.post {
+            // Recording: only report what was noticed, never run an action.
+            if (GestureLab.recording.value != null) {
+                if (g != Gesture.FLIP_UP) GestureLab.report(g.feature, hit = true, strength = 1f)
+                return@post
+            }
             val testing = GestureLab.testing.value
             if (testing == g.feature) {
                 if (g != Gesture.FLIP_UP) GestureLab.report(g.feature, hit = true, strength = 1f)
@@ -619,16 +654,44 @@ class MotionHub(
         }
     }
 
+    // ---- tester recording (all builds) ----------------------------------------------
+
+    /** Opens the file on the first call of a recording; a segment change keeps writing to it. */
+    private fun startSession() {
+        if (session != null) return
+        val dir = File(context.filesDir, "recordings")
+        runCatching {
+            dir.mkdirs()
+            dir.listFiles()?.forEach { it.delete() }
+            val file = File(dir, recordingFileName(java.time.LocalDateTime.now()))
+            val w = file.bufferedWriter()
+            w.write(
+                recordingHeader(
+                    Build.MANUFACTURER, Build.MODEL, Build.VERSION.RELEASE, Build.VERSION.SDK_INT,
+                    BuildConfig.VERSION_NAME, wakeAccel = accelWake != null, wakeGyro = gyroWake != null,
+                ),
+            )
+            session = w
+            log { "recording to $file" }
+        }
+    }
+
+    private fun stopSession() {
+        val w = session ?: return
+        session = null
+        sensorHandler.post { runCatching { w.flush(); w.close() } }
+    }
+
     // ---- debug recording (debug builds only) ----------------------------------------
 
-    private fun startRecording() {
+    private fun startDebugRecording() {
         if (recorder != null) return
         val file = File(context.filesDir, "sensors.csv")
         recorder = runCatching { file.bufferedWriter() }.getOrNull()
         log { "recording sensors to $file" }
     }
 
-    private fun stopRecording() {
+    private fun stopDebugRecording() {
         val r = recorder ?: return
         recorder = null
         sensorHandler.post { runCatching { r.close() } }
@@ -643,7 +706,8 @@ class MotionHub(
         if (playbackRegistered) audio.unregisterAudioPlaybackCallback(playback)
         playbackRegistered = false
         main.removeCallbacksAndMessages(null)
-        stopRecording()
+        stopDebugRecording()
+        stopSession()
         releaseWake()
         thread.quitSafely()
     }
@@ -654,6 +718,7 @@ class MotionHub(
 
     companion object {
         const val DEBUG_RECORD = "debug_record_sensors"
+        private val RECORDED = setOf(Feature.CHOP, Feature.TWIST, Feature.BACK_TAP, Feature.SHAKE)
         private const val BACK_TAP_RATE_US = 2_500        // 400 Hz: knocks are only a few ms long
         private const val MOTION_RATE_US = 10_000         // 100 Hz
         private const val SLOW_RATE_US = 50_000           // 20 Hz

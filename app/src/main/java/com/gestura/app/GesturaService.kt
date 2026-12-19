@@ -281,6 +281,13 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
             }
         }
 
+        // The recording page started, relabelled or stopped a recording.
+        scope.launch {
+            GestureLab.recording.collect {
+                motion?.update(power.isInteractive)
+            }
+        }
+
         // A gesture page in the app is open: run its detector for the live tester.
         scope.launch {
             GestureLab.testing.collect {
