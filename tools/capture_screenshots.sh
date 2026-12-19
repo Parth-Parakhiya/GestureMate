@@ -23,6 +23,11 @@ case "$LOCALE" in
   en-US) TAG=en-US ;; de-DE) TAG=de ;; es-ES) TAG=es ;; fr-FR) TAG=fr ;; hi-IN) TAG=hi ;; ja-JP) TAG=ja ;; pt-BR) TAG=pt-BR ;;
   *) echo "unknown locale $LOCALE"; exit 1 ;;
 esac
+# The home page's "Motion" section heading in each language (res/values-xx/strings_gestures.xml).
+case "$LOCALE" in
+  en-US) MOTION=Motion ;; de-DE) MOTION=Bewegung ;; es-ES) MOTION=Movimiento ;; fr-FR) MOTION=Mouvement ;;
+  hi-IN) MOTION=हलचल ;; ja-JP) MOTION=モーション ;; pt-BR) MOTION=Movimento ;;
+esac
 OUT=${3:-$(dirname "$0")/../build/screenshots-raw/$LOCALE}
 mkdir -p "$OUT"
 A() { "$ADB" -s "$SERIAL" "$@"; }
@@ -36,6 +41,20 @@ shot() { A exec-out screencap -p > "$OUT/$1.png"; echo "  $1"; }
 home() { A shell input keyevent KEYCODE_HOME; sleep 1.5; }
 fresh_app() { A shell am start --activity-clear-task -n $APP/.MainActivity >/dev/null; sleep 3.5; }
 demo() { A shell am broadcast -a com.android.systemui.demo "$@" >/dev/null; }
+# Scrolls the home page until the heading "$1" sits at about y=380 (just under the top bar), so the
+# section starts at the same place in every language. Slow drags, so there is no fling to overshoot.
+scroll_to() {
+  local y d _
+  for _ in 1 2 3 4 5 6; do
+    A shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+    y=$(A exec-out cat /sdcard/ui.xml | grep -oE "text=\"$1\"[^>]*bounds=\"\[[0-9]+,[0-9]+\]" | grep -oE ',[0-9]+\]$' | tr -dc 0-9 | head -c 5)
+    [ -z "$y" ] && { A shell input swipe 540 1800 540 1000 1200; sleep 1; continue; }
+    d=$((y - 380))
+    [ ${d#-} -lt 25 ] && return 0
+    [ $d -gt 1500 ] && d=1500; [ $d -lt -1500 ] && d=-1500
+    A shell input swipe 540 1700 540 $((1700 - d)) 1200; sleep 1
+  done
+}
 swipe_up() { A shell input swipe 540 $1 540 $2 400; sleep 0.8; }
 
 # Restores what this run changed (the UI mode, status bar, island, handles, button).
@@ -43,11 +62,12 @@ cleanup() {
   demo -e command exit
   A shell settings put global sysui_demo_allowed 0
   ibr --ez island_media false; pref island_widgets
-  for k in island_on edge_on edge_left_on edge_right_on bubble_on; do pref $k; done
+  for k in island_on edge_on edge_left_on edge_right_on bubble_on chop_on twist_on; do pref $k; done
   pref onboarded --ez value true
   A shell dumpsys battery reset >/dev/null
 }
-trap cleanup EXIT INT TERM
+trap cleanup EXIT
+trap "exit 130" INT TERM
 
 echo "== $LOCALE ($TAG) on $SERIAL"
 A shell cmd uimode night no >/dev/null
@@ -81,13 +101,15 @@ A shell settings put secure enabled_accessibility_services $SVC
 # 2 home, 3 motion section, 8 privacy note (bottom).
 pref onboarded --ez value true
 fresh_app; shot home
-swipe_up 1800 600; swipe_up 1800 1150; sleep 1.5; shot motion
+on chop_on; on twist_on   # two gestures on, so the section isn't all "Off"
+fresh_app; scroll_to "$MOTION"; sleep 1; shot motion
+pref chop_on; pref twist_on
 for _ in 1 2 3 4 5 6 7 8; do swipe_up 1900 500; done; sleep 1; shot privacy
 
 # 4 the island stack: a song and a widget, opened by tapping the pill.
 home
 on island_on; sleep 2
-ibr --ez island_media true
+ibr --ez island_media true --es island_media_title "'Lantern Season'" --es island_media_artist "'Pale Harbor'"
 ibr --es island_widget com.google.android.deskclock/com.android.alarmclock.DigitalAppWidgetProvider
 sleep 1.5
 A shell input tap 540 64; sleep 2.5
