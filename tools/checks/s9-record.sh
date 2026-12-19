@@ -1,6 +1,6 @@
 #!/bin/bash
-# Stage 9, tester recordings: the hidden "Record your gestures" page, reached by a long press on
-# Settings > "Report a problem". Sourced by tools/gesture-checks.sh after its helpers (A, pref, on,
+# Stage 9, tester recordings: the hidden "Record your gestures" page, reached by a long press on the
+# "Report a problem" row in the More section at the bottom of the main (Home) page. Sourced by tools/gesture-checks.sh after its helpers (A, pref, on,
 # result, glog, clear_log, ui, ui_has, ui_tap, home, torch_on, torch_off, far, CX, H), then s9_record
 # is called.
 
@@ -20,9 +20,29 @@ s9_center() {
 # Recordings kept by the app, read through run-as (the debug build is debuggable).
 s9_files() { A shell run-as com.gestura.app ls files/recordings 2>/dev/null | tr -d '\r' | grep '^gestura-.*\.csv$'; }
 s9_rows() { A shell run-as com.gestura.app cat "files/recordings/$1" 2>/dev/null | tr -d '\r' | grep -vcE '^(#|segment,|$)'; }
+# Deletes every recording; true when none is left. The command goes to the device as one string, so
+# its own shell keeps '*.csv' for find (a glob on this side, or in "sh -c", was never expanded in the
+# app's folder: old files survived). Then each listed file once more, in case find lacks -delete.
+s9_clean() {
+  local f
+  A shell "run-as com.gestura.app find files/recordings -name '*.csv' -delete" >/dev/null 2>&1
+  for f in $(s9_files); do A shell run-as com.gestura.app rm -f "files/recordings/$f" >/dev/null 2>&1; done
+  [ -z "$(s9_files)" ]
+}
+# Polls the page for the running recording ("Recording… N seconds") for up to $1 seconds.
+s9_wait_recording() {
+  local end=$((SECONDS + $1))
+  while :; do
+    ui | grep -qF 'text="Recording…' && return 0
+    [ $SECONDS -ge $end ] && return 1
+    sleep 0.5
+  done
+}
 
 s9_record() {
-  A shell run-as com.gestura.app sh -c 'rm -f files/recordings/*' 2>/dev/null
+  local CLEAN=no
+  s9_clean && CLEAN=yes
+  result "s9 old recordings are deleted before the check" "$([ $CLEAN = yes ] && echo ok)" "still there: $(s9_files | tr '\n' ' ')"
   # A chop would turn the flashlight on if it ran its action: while recording it must not.
   on chop_on; pref chop_action --es value FLASHLIGHT
   far; torch_off
@@ -40,6 +60,11 @@ s9_record() {
   result "s9 holding Report a problem opens the recording page" "$([ $T = yes ] && echo ok)" "page: $(ui | tr '>' '\n' | grep -oE 'text="[^"]+"' | head -3 | tr '\n' ' ')"
   [ $T = yes ] || { home; pref chop_on; pref chop_action; return; }
 
+  # A recording left from before opens the page ready to send, with no Start: delete it first.
+  if ui_has "A recording is ready to send."; then
+    ui_tap "Delete"; sleep 1
+  fi
+
   # A plain tap on the button still opens the report choice (separate check, back to Home after).
   # (Covered by the existing Report a problem checks; not repeated here.)
 
@@ -50,14 +75,19 @@ s9_record() {
 
   # Start CHOP, make the service see a chop mid-recording (debug_fire takes the recording guard's real
   # path while a recording runs), record a few seconds, then leave the page.
+  # The chop is fired only once the page shows the recording running: fired earlier, it would reach
+  # the action before Start was handled, and the checks below would prove nothing.
   local S=no REC=no; clear_log
   ui_tap "Start" && S=yes
-  ui | grep -qF 'text="Recording…' && REC=yes
-  result "s9 Start begins the first segment" "$([ $S = yes ] && [ $REC = yes ] && echo ok)" "start tapped: $S, recording shown: $REC"
-  pref debug_fire --es value CHOP; sleep 1.5
-  local N=no
-  ui_has "Noticed: Chop chop" && N=yes
-  result "s9 the page shows the chop it noticed" "$([ $N = yes ] && echo ok)" "noticed line: $N | $(glog | grep -E "debug fire|motion" | tail -2 | tr "\n" " ")"
+  [ $S = yes ] && s9_wait_recording 5 && REC=yes
+  result "s9 Start begins the first segment" "$([ $S = yes ] && [ $REC = yes ] && echo ok)" "start tapped: $S, recording shown within 5 s: $REC"
+  local N=no WHY_NOT="recording never showed after Start (start tapped: $S), so no chop was fired"
+  if [ $REC = yes ]; then
+    pref debug_fire --es value CHOP; sleep 1.5
+    ui_has "Noticed: Chop chop" && N=yes
+    WHY_NOT="noticed line: $N | $(glog | grep -E "debug fire|motion" | tail -2 | tr "\n" " ")"
+  fi
+  result "s9 the page shows the chop it noticed" "$([ $N = yes ] && echo ok)" "$WHY_NOT"
   sleep 3
   A shell input keyevent KEYCODE_BACK; sleep 2.5   # leaving the page stops the recording
 
@@ -66,7 +96,7 @@ s9_record() {
   ROWS=$(s9_rows "$F")
   result "s9 a recording file exists with more than 100 rows" "$([ -n "$F" ] && [ "${ROWS:-0}" -gt 100 ] && echo ok)" "file=${F:-none} rows=${ROWS:-0}"
   local HDR
-  HDR=$(A shell run-as com.gestura.app head -n 6 "files/recordings/$F" 2>/dev/null | tr -d '\r')
+  HDR=$(A shell run-as com.gestura.app head -n 10 "files/recordings/$F" 2>/dev/null | tr -d '\r')
   result "s9 the file has its header and CHOP rows" "$(grep -q '^# device:' <<<"$HDR" && grep -q '^segment,type,t_ns,x,y,z' <<<"$HDR" && A shell run-as com.gestura.app grep -c '^CHOP,' "files/recordings/$F" | grep -qv '^0' && echo ok)" "header: $(tr '\n' '|' <<<"$HDR" | cut -c1-120)"
 
   # Leaving the page stopped it: no more rows arrive.
@@ -74,12 +104,18 @@ s9_record() {
   R1=$(s9_rows "$F"); sleep 3; R2=$(s9_rows "$F")
   result "s9 recording stops when the page is left" "$([ "$R1" = "$R2" ] && echo ok)" "rows $R1 then $R2"
 
-  # No action ran: the flashlight is off, and the log has no action line for the chop.
-  local TORCH=off
+  # No action ran: the flashlight is off, and the log has no action line for the chop. Only meaningful
+  # if the chop was fired while recording (REC=yes) and noticed.
+  local TORCH=off ACTS
   torch_on && TORCH=on
-  result "s9 no action ran while recording (a chop was noticed, flashlight stayed off)" "$([ $TORCH = off ] && [ "$(glog | grep -c "action .* -> true")" = 0 ] && echo ok)" "torch $TORCH | $(glog | grep -E "action" | tail -1)"
+  ACTS=$(glog | grep -c "action .* -> true")
+  if [ $REC = yes ] && [ $N = yes ]; then
+    result "s9 no action ran while recording (a chop was noticed, flashlight stayed off)" "$([ $TORCH = off ] && [ "$ACTS" = 0 ] && echo ok)" "torch $TORCH | $(glog | grep -E "action" | tail -1)"
+  else
+    result "s9 no action ran while recording (a chop was noticed, flashlight stayed off)" "" "not shown: recording shown $REC, chop noticed $N (torch $TORCH, action lines $ACTS)"
+  fi
 
   # Put back.
-  A shell run-as com.gestura.app sh -c 'rm -f files/recordings/*' 2>/dev/null
+  s9_clean
   torch_off; pref chop_action; pref chop_on; home
 }

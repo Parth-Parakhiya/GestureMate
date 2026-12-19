@@ -161,8 +161,12 @@ SAVED=1
 A logcat -G 16M >/dev/null 2>&1
 A logcat -c
 
-# Prove the APK is a minified release build before trusting a pass.
-if unzip -p "$APK" 'classes*.dex' 2>/dev/null | grep -a -q "StillnessTracker\|TooSoonGuard\|TapSequenceDetector"; then
+# Prove the APK is a minified release build before trusting a pass. No dex read (unzip missing or
+# failing) proves nothing, so it fails instead of passing on an empty scan.
+DEX_COUNT=$(unzip -l "$APK" 'classes*.dex' 2>/dev/null | tr -d '\r' | grep -c '\.dex$')
+if [ "${DEX_COUNT:-0}" -eq 0 ]; then
+  fail "no classes*.dex could be read from $APK (is unzip installed?): the R8 check can't run"
+elif unzip -p "$APK" 'classes*.dex' 2>/dev/null | grep -a -q "StillnessTracker\|TooSoonGuard\|TapSequenceDetector"; then
   fail "APK still has original class names (StillnessTracker/TooSoonGuard/TapSequenceDetector): R8 did not rename it"
 else
   pass "APK is R8-processed (internal class names are gone)"
