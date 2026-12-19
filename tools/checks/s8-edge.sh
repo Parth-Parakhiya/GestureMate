@@ -29,4 +29,7 @@ s8_edge() {
   edge_swipe 0; L=$(glog)
   [[ "$L" != *"edge lift"* && "$L" == *"edge RIGHT"* ]] && r=ok || r=no
   result "edge: quick swipe still runs" $r "$(echo "$L" | grep "edge " | tail -1)"
+
+  # Restore: a handle left on is a narrow touchable window that later checks could take for the button.
+  pref edge_lock; pref edge_on; pref edge_right_on; pref edge_right_position
 }

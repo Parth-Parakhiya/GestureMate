@@ -49,8 +49,9 @@ awake()  {
 }
 home()   { awake; A shell input keyevent KEYCODE_HOME; sleep 1.5; }
 collapse() { A shell cmd statusbar collapse; sleep 1; }
-# Frames ("l t r b") of Gestura's touchable overlay windows.
-frames() { A shell dumpsys input | grep "com.gestura.app, id" | grep -v "NOT_TOUCHABLE" | grep -oE "frame=\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]" | tr -c '0-9\n' ' '; }
+# Frames ("l t r b") of Gestura's touchable overlay windows. A window can reach past the screen's
+# edge (the floating button tucked into it), so its left or top can be negative.
+frames() { A shell dumpsys input | grep "com.gestura.app, id" | grep -v "NOT_TOUCHABLE" | grep -oE "frame=\[-?[0-9]+,-?[0-9]+\]\[-?[0-9]+,-?[0-9]+\]" | tr -c -- '-0-9\n' ' '; }
 # The shortcuts panel is Gestura's only full-screen touchable window.
 fullscreen() { frames | awk -v w=$W -v h=$H '$1 == 0 && $2 == 0 && $3 == w && $4 == h' | wc -l | tr -d ' '; }
 # The camera service lists flashlight changes newest first.
@@ -216,8 +217,9 @@ off edge_on
 
 
 ran() { glog | grep -c "action $1 -> true"; }
-# The floating button: Gestura's touchable window that isn't a 1-px strip, a handle or the panel.
-bubble() { frames | awk -v w=$W -v h=$H '$3 - $1 > 2 && $3 - $1 < w / 3 && $4 - $2 < h / 3'; }
+# The floating button: Gestura's touchable window that isn't a 1-px strip, a handle or the panel. It
+# is square; an edge handle is many times taller than it is wide.
+bubble() { frames | awk -v w=$W -v h=$H '$3 - $1 > 2 && $3 - $1 < w / 3 && $4 - $2 < h / 3 && $4 - $2 < 2 * ($3 - $1)'; }
 
 # ---- floating button ---------------------------------------------------------------
 on bubble_on; home; sleep 1
