@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="record_title">Record your gestures</string>
-    <string name="record_intro">Help improve Gestura. Follow the steps below and Gestura records your phone\'s motion sensors, labelled by step, along with your phone model and Android version. The recording stays on this phone unless you tap Send recording at the end. No gesture runs its action while you record.</string>
+    <string name="record_intro">Help improve Gestura. Follow the steps below and Gestura records your phone\'s motion sensors, labelled by step, along with your phone\'s make and model, Android version, Gestura version and which low-power motion sensors it has. The recording stays on this phone unless you tap Send recording at the end. No gesture runs its action while you record.</string>
     <string name="record_need_service">Gestura is off. Turn it on in accessibility settings to record.</string>
     <string name="record_normal_title">Normal use</string>
     <string name="record_step_chop">Chop twice, 5 times, with a pause between</string>

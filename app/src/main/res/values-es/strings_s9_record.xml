@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="record_title">Graba tus gestos</string>
-    <string name="record_intro">Ayuda a mejorar Gestura. Sigue los pasos de abajo y Gestura grabará los sensores de movimiento del teléfono, etiquetados por paso, junto con el modelo del teléfono y la versión de Android. La grabación se queda en este teléfono salvo que toques Enviar grabación al final. Ningún gesto ejecuta su acción mientras grabas.</string>
+    <string name="record_intro">Ayuda a mejorar Gestura. Sigue los pasos de abajo y Gestura grabará los sensores de movimiento del teléfono, etiquetados por paso, junto con la marca y el modelo del teléfono, la versión de Android, la versión de Gestura y qué sensores de movimiento de bajo consumo tiene. La grabación se queda en este teléfono salvo que toques Enviar grabación al final. Ningún gesto ejecuta su acción mientras grabas.</string>
     <string name="record_need_service">Gestura está desactivado. Actívalo en los ajustes de accesibilidad para grabar.</string>
     <string name="record_normal_title">Uso normal</string>
     <string name="record_step_chop">Haz el gesto de corte dos veces, 5 veces, con una pausa entre ellas</string>
