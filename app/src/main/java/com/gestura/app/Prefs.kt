@@ -61,14 +61,43 @@ object Prefs {
     /** Every gesture paused (the Gestura tile, the Status page): about this phone, now, so in [device]. */
     const val KEY_PAUSED = "paused"
 
+    /**
+     * The gestures (a string set of [Feature] names) the user agreed, on this phone, may keep it
+     * partly awake with the screen off (awake mode). Kept in [device]: a restored backup's
+     * "Screen off too" mustn't drain a new phone unasked. See [awakeConsent].
+     */
+    const val KEY_MOTION_AWAKE_OK = "motion_awake_ok"
+
+    /** The gestures agreed to for awake mode. Turns an older version's one-for-both true into a set. */
+    fun awakeConsent(context: Context): Set<String> {
+        val device = device(context)
+        val stored = device.all[KEY_MOTION_AWAKE_OK]
+        val screenOffOn = buildSet {
+            if (GesturePrefs.on(context, GesturePrefs.CHOP_SCREEN_OFF)) add(Feature.CHOP.name)
+            if (GesturePrefs.on(context, GesturePrefs.TWIST_SCREEN_OFF)) add(Feature.TWIST.name)
+        }
+        val consent = com.gestura.app.awakeConsent(stored, screenOffOn)
+        if (stored is Boolean) setAwakeConsent(context, consent)
+        return consent
+    }
+
+    /** The user agreed in [feature]'s dialog: awake mode for that gesture only. */
+    fun agreeAwake(context: Context, feature: Feature) = setAwakeConsent(context, awakeConsent(context) + feature.name)
+
+    fun setAwakeConsent(context: Context, consent: Set<String>) {
+        val edit = device(context).edit().remove(KEY_MOTION_AWAKE_OK)
+        if (consent.isNotEmpty()) edit.putStringSet(KEY_MOTION_AWAKE_OK, consent)
+        edit.apply()
+    }
+
     /** Keys that hold places on this phone's screen, or this phone's widget id: kept in [device]. */
     private val DEVICE_KEYS = setOf(
-        "edge_left_position", "edge_right_position", "bubble_side", "bubble_y",
-        "island_widget_id", "island_widget_pkg", KEY_PAUSED,
+        "edge_left_position", "edge_right_position", "bubble_side", "bubble_y", "bubble_tucked", "bubble_hidden_until",
+        "island_widgets", "island_widget_id", "island_widget_pkg", KEY_PAUSED, KEY_MOTION_AWAKE_OK,
     )
     private const val KEY_DEVICE_MIGRATED = "migrated_device_v1"
 
-    fun isDeviceKey(key: String): Boolean = key in DEVICE_KEYS
+    fun isDeviceKey(key: String): Boolean = key in DEVICE_KEYS || key.startsWith(AppShortcuts.PREFIX)
 
     /**
      * What the one-time move writes into the device file: the device keys found in

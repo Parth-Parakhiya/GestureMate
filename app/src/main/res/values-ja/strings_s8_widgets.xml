@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stage 8: several island widgets. -->
+<resources>
+    <string name="s8_widgets">ウィジェット</string>
+    <string name="s8_widget_add">ウィジェットを追加</string>
+    <string name="s8_widget_max">ウィジェットは最大4つ</string>
+    <string name="s8_widget_up">上へ移動</string>
+    <string name="s8_widget_down">下へ移動</string>
+    <string name="s8_widget_remove">削除</string>
+</resources>

@@ -94,7 +94,7 @@
     <string name="volume_how">Pressione um botão de volume duas vezes, rápido. Um toque, segurar ou três ou mais toques rápidos continuam mudando o volume.</string>
     <string name="edge_title">Gestos na borda</string>
     <string name="edge_desc">Deslize de uma alça na borda</string>
-    <string name="edge_how">Deslize para dentro a partir da alça na lateral da tela: reto, na diagonal para cima ou para baixo, ou deslize e segure. Um toque na alça vai para o app.</string>
+    <string name="edge_how">Deslize para dentro a partir da alça na lateral da tela: reto, na diagonal para cima ou para baixo, ou deslize e segure. Um toque na alça vai para o app. Toque e segure uma alça para movê-la.</string>
     <string name="bubble_title">Botão flutuante</string>
     <string name="bubble_desc">Um botão pequeno sobre os seus apps</string>
     <string name="bubble_how">Toque, toque duas vezes ou mantenha pressionado o botão. Arraste para onde quiser e ele vai para a borda mais próxima.</string>
@@ -130,7 +130,6 @@
     <string name="g_try_volume_down">Reconhecido: diminuir volume duas vezes</string>
     <string name="g_seconds">%1$s s</string>
     <string name="g_no_sensor">Seu smartphone não tem o sensor que este gesto precisa.</string>
-    <string name="g_no_screen_off">Seu smartphone não consegue usar este gesto com a tela desligada.</string>
     <string name="g_builtin_quick_tap">Seu Pixel já tem o Toque rápido (Configurações → Sistema → Gestos). Se estiver ativado, desative um dos dois para que um toque não execute duas ações.</string>
     <string name="g_builtin_flip">Seu Pixel já tem o Virar para silenciar. Se estiver ativado, use um ou outro.</string>
     <string name="g_permission_dnd_title">Permitir acesso ao Não perturbe</string>
@@ -183,7 +182,7 @@
     <string name="edge_slide_down">Deslizar para baixo na borda</string>
     <string name="edge_double_tap">Tocar duas vezes na alça</string>
     <string name="edge_adjust_button">Ajustar na tela</string>
-    <string name="edge_adjust_button_sub">Mova as alças para qualquer ponto da borda e mude o comprimento</string>
+    <string name="edge_adjust_button_sub">Mova as alças para qualquer ponto da borda e mude o comprimento. Toque e segure uma alça para movê-la.</string>
     <string name="edge_adjust_go">Ajustar</string>
     <string name="edge_adjust_title">Ajustar alças da borda</string>
     <string name="edge_adjust_body">Arraste uma alça para movê-la. Arraste as pontas redondas para deixá-la mais longa ou mais curta.</string>

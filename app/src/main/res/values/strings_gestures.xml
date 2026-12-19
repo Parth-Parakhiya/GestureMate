@@ -101,7 +101,7 @@
     <string name="volume_how">Press a volume key twice, quickly. One press, holding, or three or more quick presses still change the volume.</string>
     <string name="edge_title">Edge gestures</string>
     <string name="edge_desc">Swipe in from a handle on the edge</string>
-    <string name="edge_how">Swipe in from the handle on the side of the screen: straight, at an angle up or down, or swipe in and hold. A tap on the handle goes through to the app.</string>
+    <string name="edge_how">Swipe in from the handle on the side of the screen: straight, at an angle up or down, or swipe in and hold. A tap on the handle goes through to the app. Touch and hold a handle to move it.</string>
     <string name="bubble_title">Floating button</string>
     <string name="bubble_desc">A small button over your apps</string>
     <string name="bubble_how">Tap, double-tap or long-press the button. Drag it anywhere and it moves to the nearest edge.</string>
@@ -141,7 +141,6 @@
     <string name="g_percent" translatable="false">%1$d%%</string>
     <string name="g_dp" translatable="false">%1$d dp</string>
     <string name="g_no_sensor">Your phone doesn\'t have the sensor this gesture needs.</string>
-    <string name="g_no_screen_off">Your phone can\'t run this gesture with the screen off.</string>
     <string name="g_builtin_quick_tap">Your Pixel has Quick Tap built in (Settings → System → Gestures). If it\'s on, turn one of them off so a tap doesn\'t run two actions.</string>
     <string name="g_builtin_flip">Your Pixel has Flip to Shhh built in. If it\'s on, use one or the other.</string>
     <string name="g_permission_dnd_title">Allow Do Not Disturb access</string>
@@ -207,7 +206,7 @@
     <string name="edge_slide_down">Slide down the edge</string>
     <string name="edge_double_tap">Double-tap the handle</string>
     <string name="edge_adjust_button">Adjust on screen</string>
-    <string name="edge_adjust_button_sub">Move the handles anywhere on their edge and change their length</string>
+    <string name="edge_adjust_button_sub">Move the handles anywhere on their edge and change their length. Touch and hold a handle to move it.</string>
     <string name="edge_adjust_go">Adjust</string>
     <string name="edge_adjust_title">Adjust edge handles</string>
     <string name="edge_adjust_body">Drag a handle to move it. Drag its round ends to make it longer or shorter.</string>

@@ -26,6 +26,9 @@
     <uses-permission
         android:name="android.permission.HIGH_SAMPLING_RATE_SENSORS"
         tools:ignore="HighSamplingRate" />
+    <!-- Motion gestures with the screen off: keeps the phone awake for a few seconds after one
+         is detected, until its action has run. -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
 
     <!-- Package visibility (Android 11+): find the home app, and list launchable
          apps for the per-app exclusion picker. -->
@@ -61,6 +64,16 @@
         </intent>
         <intent>
             <action android:name="android.intent.action.VOICE_COMMAND" />
+        </intent>
+        <!-- Apps that offer an app shortcut to set up (AppShortcuts.kt). -->
+        <intent>
+            <action android:name="android.intent.action.CREATE_SHORTCUT" />
+        </intent>
+        <!-- The dialer, which a direct-call shortcut opens instead (ShortcutIntent.kt checks every app
+             that could take a shortcut's intent, so it must see it). -->
+        <intent>
+            <action android:name="android.intent.action.DIAL" />
+            <data android:scheme="tel" />
         </intent>
     </queries>
 

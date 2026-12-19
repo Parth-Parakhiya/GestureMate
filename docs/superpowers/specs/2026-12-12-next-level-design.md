@@ -25,7 +25,7 @@ Inputs:
 | **5** (this design) | Owner's requests + safety | compact island pill, no repeats, volume double press, lock-screen safety and the other audit bugs |
 | 6 | Feels like Pixel | settings redesign (M3 Expressive), island hero page with grouped alerts, settings search, live gesture previews, predictive back, one-tap enable, trust-first onboarding, large-font and TalkBack fixes, Exclusions polish, backup exclusions |
 | 7 | Feedback and reliability | action HUD with a system haptic language, pre-built overlay windows, icon loading off the main thread, health check with a "Fix" button, Quick Settings tile with state and pause, gates against accidental triggers, a live test area |
-| 8 | Floating button and more | floating button redesign (idle fade, menu, auto-hide), shade pull that follows the finger, "Previous app" and "App shortcut" actions, standby battery measurement for flip |
+| 8 (done, see `2026-12-16-stage8-design.md`) | Floating button and more | floating button redesign (idle fade, menu, auto-hide), ~~shade pull that follows the finger~~ (not possible: Android cancels an injected gesture as soon as a real finger touches the screen), "Previous app" and "App shortcut" actions, standby battery measurement for flip (tool and method; the numbers need a phone run); added by the owner: several widgets and a card stack in the island, edge handles moved by touch and hold, chop that works with the screen off |
 
 Stages 6-8 get their own short design before they start. This document designs Stage 5.
 

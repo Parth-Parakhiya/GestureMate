@@ -12,6 +12,38 @@ private const val MEDIA_VOLUME_DP = 36
 private const val MEDIA_OUTPUT_DP = 18
 private const val STREAM_ROW_DP = 44
 
+/** The open stack covers at most this share of the screen's height, and scrolls beyond it. */
+const val STACK_MAX_PERCENT = 75
+
+/** Space between the stack's cards, in dp. */
+const val STACK_GAP_DP = 8
+
+/** Above each stack card's body but the first (which has the camera band), in dp. */
+const val STACK_CARD_TOP_DP = 16
+
+/** Below a widget, inside its card, in dp. */
+const val WIDGET_BOTTOM_DP = 12
+
+/**
+ * How much of the open stack shows, in px: all [contentPx] of it, or as much as fits from [top]
+ * down to [STACK_MAX_PERCENT] of [screenH], keeping [marginPx] for the window's own edge.
+ */
+fun stackShownPx(contentPx: Int, top: Int, screenH: Int, marginPx: Int): Int =
+    min(contentPx, screenH * STACK_MAX_PERCENT / 100 - top - marginPx).coerceAtLeast(0)
+
+/** A widget card in the stack is never shorter than this, in dp; nor taller than [MAX_CARD_BODY_DP]. */
+const val MIN_WIDGET_CARD_DP = 96
+
+/**
+ * How tall a widget's card is in the stack, in dp: the provider's [targetCells] (Android 12's
+ * targetCellHeight; a launcher cell is about 73 dp, less 16 for its padding) or else its
+ * [minHeightDp], within [MIN_WIDGET_CARD_DP]..[MAX_CARD_BODY_DP].
+ */
+fun widgetCardDp(minHeightDp: Float, targetCells: Int): Int {
+    val want = if (targetCells > 0) targetCells * 73 - 16 else minHeightDp.toInt()
+    return want.coerceIn(MIN_WIDGET_CARD_DP, MAX_CARD_BODY_DP)
+}
+
 /** How tall [c]'s expanded card body is, in dp. */
 fun cardBodyDp(c: IslandContent): Int {
     val buttons = if (c.actions.isNotEmpty() && c.live !is LiveDetail.Media) BUTTON_ROW_DP else 0

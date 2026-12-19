@@ -65,6 +65,7 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
@@ -248,6 +249,9 @@ class ShortcutsPanel(
         val lifecycle = OverlayLifecycle()
         val frame = Root(service)
         val compose = ComposeView(service).apply {
+            // Kept across raise()'s remove and re-add (the strip's scroll and any panel state);
+            // disposed only when the window really goes (detach()).
+            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnLifecycleDestroyed(lifecycle))
             setContent {
                 val s = spec ?: return@setContent
                 GesturaTheme {
@@ -295,6 +299,26 @@ class ShortcutsPanel(
         if (!open) return
         visible.targetState = false
         handler.postDelayed({ remove() }, 220)
+    }
+
+    /**
+     * Puts the open panel's window back on top, e.g. after an island window (the card, or the open
+     * stack's own) was added over it. Re-adds the same view, so what it shows stays as it is.
+     */
+    fun raise() {
+        if (!open) return
+        val r = root ?: return
+        val p = params ?: return
+        runCatching { windowManager.removeViewImmediate(r) }
+        if (runCatching { windowManager.addView(r, p) }.isSuccess) {
+            r.requestFocus()
+        } else {
+            detach()
+            prepared = false
+            open = false
+            spec = null
+            onClosed()
+        }
     }
 
     /** Closes at once: a ready window goes back to hidden, any other is removed. */

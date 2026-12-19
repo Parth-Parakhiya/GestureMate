@@ -37,6 +37,29 @@ class TooSoonGuardTest {
     }
 
     @Test
+    fun tryClaimLetsOnlyTheFirstOfTwoThrough() {
+        val g = TooSoonGuard()
+        assertTrue(g.tryClaim(Gesture.CHOP, 1000))
+        assertFalse(g.tryClaim(Gesture.SHAKE, 1001))
+        assertTrue(g.tryClaim(Gesture.CHOP, 2600))
+    }
+
+    @Test
+    fun tryClaimNeverBlocksFlip() {
+        val g = TooSoonGuard(); g.tryClaim(Gesture.CHOP, 1000)
+        assertTrue(g.tryClaim(Gesture.FLIP_DOWN, 1001))
+    }
+
+    /** A gesture that passed the cheap pre-check but was then stopped (a pocket) must not eat the retry. */
+    @Test
+    fun preCheckAloneNeverClaims() {
+        val g = TooSoonGuard()
+        assertTrue(g.tryClaim(Gesture.CHOP, 0))
+        assertFalse(g.blocked(Gesture.CHOP, 2000)) // passes the pre-check, then the pocket check stops it
+        assertTrue(g.tryClaim(Gesture.CHOP, 3200)) // the retry 1.2 s later runs
+    }
+
+    @Test
     fun nothingRanNothingBlocked() {
         val g = TooSoonGuard()
         assertFalse(g.blocked(Gesture.CHOP, 0))

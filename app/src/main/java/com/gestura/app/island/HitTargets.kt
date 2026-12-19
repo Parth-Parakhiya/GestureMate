@@ -1,9 +1,10 @@
 package com.gestura.app.island
 
 /**
- * The buttons and seek bars on an expanded card, in screen pixels. The card is drawn in a window
- * that never takes touches, so the island's touch window asks this registry what is under the
- * finger before treating a touch as an island gesture. Main thread only.
+ * The buttons and seek bars on an expanded card, in screen pixels. A single card is drawn in a
+ * window that takes no touches, so the island's touch window asks this registry what is under the
+ * finger before treating a touch as an island gesture. The open stack's window asks it too, for
+ * its sliders and its widgets (one [Forward] each, "widget:<id>"). Main thread only.
  */
 class HitTargets {
 

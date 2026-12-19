@@ -1,9 +1,44 @@
 package com.gestura.app
 
 import android.content.Context
+import java.time.Instant
+import java.time.ZoneId
 
-/** Why a detected gesture didn't run its action. */
-enum class Block { POCKET, TOO_SOON, CALL, LOCK_SCREEN, NEEDS_ACCESS }
+/**
+ * Why a detected gesture didn't run its action. [UNAVAILABLE]: the action itself couldn't run
+ * (no previous app, an app shortcut that can't start).
+ */
+enum class Block { POCKET, TOO_SOON, CALL, LOCK_SCREEN, NEEDS_ACCESS, UNAVAILABLE }
+
+/** What Recent gestures shows as having stopped a gesture whose action ended with [outcome]; null: it ran. */
+fun recentBlock(outcome: Outcome): Block? = when (outcome) {
+    Outcome.NEEDS_ACCESS -> Block.NEEDS_ACCESS
+    Outcome.BLOCKED -> Block.UNAVAILABLE
+    else -> null
+}
+
+/** Whether a gesture's run goes in Recent gestures: not when nothing happened, nor the button's menu opening. */
+fun recordsRecent(action: TapAction, outcome: Outcome): Boolean =
+    outcome != Outcome.NOTHING && action != TapAction.BUTTON_MENU
+
+/**
+ * Whether a gesture's run counts toward the rating prompt now. An app shortcut is only handed to
+ * [LaunchActivity] here; it counts once it has really opened there.
+ */
+fun countsAsSuccess(action: TapAction, outcome: Outcome): Boolean = outcome.ok && action != TapAction.APP_SHORTCUT
+
+/** Which calendar day a gesture was on, compared with now. */
+enum class DayLabel { TODAY, YESTERDAY, OLDER }
+
+fun dayLabel(at: Long, now: Long, zone: ZoneId = ZoneId.systemDefault()): DayLabel {
+    val days = Instant.ofEpochMilli(now).atZone(zone).toLocalDate().toEpochDay() -
+        Instant.ofEpochMilli(at).atZone(zone).toLocalDate().toEpochDay()
+    return when {
+        days <= 0 -> DayLabel.TODAY
+        days == 1L -> DayLabel.YESTERDAY
+        else -> DayLabel.OLDER
+    }
+}
 
 /**
  * One detected gesture: when, which, what it was set to run, and what stopped it (null: it ran).

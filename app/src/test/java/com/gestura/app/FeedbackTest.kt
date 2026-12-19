@@ -125,4 +125,18 @@ class FeedbackTest {
         assertFalse(blockSpeaks(Block.POCKET, displayOn = true, covered = false))
         assertFalse(blockSpeaks(Block.TOO_SOON, displayOn = true, covered = false))
     }
+
+    // ---- actions whose own effect is the feedback ----
+
+    @Test fun silentDoneActions() {
+        assertTrue(silentDone(TapAction.LOCK)) // the screen going off
+        assertTrue(silentDone(TapAction.SCREENSHOT)) // Android's flash
+        assertTrue(silentDone(TapAction.BUTTON_MENU)) // the menu appearing; the long press already buzzed
+    }
+
+    /** An app shortcut is judged before it starts, so a launch clicks like Open app. */
+    @Test fun appShortcutClicksLikeOpenApp() {
+        assertFalse(silentDone(TapAction.APP_SHORTCUT))
+        assertFalse(silentDone(TapAction.OPEN_APP))
+    }
 }

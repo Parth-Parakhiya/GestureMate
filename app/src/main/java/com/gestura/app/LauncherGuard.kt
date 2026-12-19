@@ -25,7 +25,7 @@ object LauncherGuard {
      * is a full-screen container that is visible on the home screen too), so
      * every other launcher relies on the generic app-grid rule instead.
      */
-    private val VERIFIED_LAUNCHER3 = setOf(
+    internal val VERIFIED_LAUNCHER3 = setOf(
         "com.google.android.apps.nexuslauncher", // Pixel Launcher, verified on Android 17
         "com.android.launcher3",                 // AOSP Launcher3, same source
     )

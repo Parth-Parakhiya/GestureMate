@@ -61,6 +61,8 @@ object GesturePrefs {
     const val CHOP_SCREEN_OFF = "chop_screen_off"
     const val TWIST_SCREEN_OFF = "twist_screen_off"
     const val MOTION_LOCK_SCREEN = "motion_lock_screen"
+    /** Awake mode keeps the phone partly awake even after it has lain still (no stillness release). */
+    const val MOTION_STILL_TOO = "motion_still_too"
 
     const val FLIP_MODE = "flip_mode"
     const val FLIP_HOLD_MS = "flip_hold_ms"
@@ -82,6 +84,8 @@ object GesturePrefs {
     const val EDGE_STYLE = "edge_style"
     const val EDGE_HIDE_FULLSCREEN = "edge_hide_fullscreen"
     const val EDGE_HIDE_KEYBOARD = "edge_hide_keyboard"
+    /** On: a long press does not pick a handle up to move it. */
+    const val EDGE_LOCK = "edge_lock"
 
     const val BUBBLE_SIZE_DP = "bubble_size_dp"
     const val BUBBLE_IDLE_ALPHA = "bubble_idle_alpha"
@@ -90,6 +94,14 @@ object GesturePrefs {
     const val BUBBLE_LOCK_SCREEN = "bubble_lock_screen"
     const val BUBBLE_SIDE = "bubble_side"
     const val BUBBLE_Y = "bubble_y"
+    /** [BubbleKeyboard] HIDE / ABOVE / SHOW; read it with [bubbleKeyboard] (older versions had the hide switch above). */
+    const val BUBBLE_KEYBOARD = "bubble_keyboard"
+    /** The button is tucked into its edge (this phone). */
+    const val BUBBLE_TUCKED = "bubble_tucked"
+    /** Until this time, in milliseconds since 1970, the button stays hidden (this phone). */
+    const val BUBBLE_HIDDEN_UNTIL = "bubble_hidden_until"
+    /** String set of package names where the floating button stays hidden (backed up). */
+    const val BUBBLE_HIDDEN_APPS = "bubble_hidden_apps"
 
     const val PANEL_ITEMS = "panel_items"
     const val PANEL_COLUMNS = "panel_columns"
@@ -140,9 +152,11 @@ object GesturePrefs {
     const val ISLAND_VOLUME = "island_volume"
     /** Off by default: typing goes through a Gestura window. */
     const val ISLAND_REPLY = "island_reply"
-    /** The app widget shown in the island (an id under IslandWidget.HOST_ID); -1 for none. */
+    /** The island's app widgets, in order, as "id:package,..." (ids under IslandWidget.HOST_ID; see WidgetList). */
+    const val ISLAND_WIDGETS = "island_widgets"
+    /** Older versions kept one widget here (-1 for none); IslandWidget.list moves it into [ISLAND_WIDGETS]. */
     const val ISLAND_WIDGET_ID = "island_widget_id"
-    /** The package that provides the island's widget, so an uninstall can be told from an update. */
+    /** Older versions: the package that provides the one widget (migration only). */
     const val ISLAND_WIDGET_PKG = "island_widget_pkg"
     // Live activities read from notifications and media sessions (need notification access).
     const val ISLAND_LIVE_MEDIA = "island_live_media"
@@ -174,7 +188,7 @@ object GesturePrefs {
     val VOLUME_DOWN_DOUBLE = Slot("volume_down_hold_action", ActionChoice.NONE)
     val BUBBLE_TAP = Slot("bubble_tap_action", ActionChoice.of(TapAction.SHORTCUTS_PANEL))
     val BUBBLE_DOUBLE = Slot("bubble_double_action", ActionChoice.of(TapAction.LOCK))
-    val BUBBLE_LONG = Slot("bubble_long_action", ActionChoice.NONE)
+    val BUBBLE_LONG = Slot("bubble_long_action", ActionChoice.of(TapAction.BUTTON_MENU))
 
     fun edge(side: Side, move: EdgeMove): Slot = Slot(
         "edge_${side.name.lowercase()}_${move.name.lowercase()}",
@@ -209,7 +223,7 @@ object GesturePrefs {
             key.startsWith("wave_") || key.startsWith("cover_") || key.startsWith("volume_") ||
             key.startsWith("edge_") || key.startsWith("bubble_") || key.startsWith("panel_") ||
             key.startsWith("brightness_") || key.startsWith("torch_") || key.startsWith("island_") || key == POCKET_GUARD ||
-            key == MOTION_LOCK_SCREEN
+            key == MOTION_LOCK_SCREEN || key == MOTION_STILL_TOO
         )
 
     // ---- defaults & ranges ---------------------------------------------------------
@@ -288,8 +302,13 @@ object GesturePrefs {
         ActionChoice.decode(p(context).getString(slot.key, null), slot.default)
 
     fun setAction(context: Context, slot: Slot, choice: ActionChoice) {
+        // An app shortcut's setup stays only while the slot still uses it.
+        if (choice.action != TapAction.APP_SHORTCUT) AppShortcuts.clear(context, slot.key)
         p(context).edit().putString(slot.key, choice.encode()).apply()
     }
+
+    fun bubbleKeyboard(context: Context): String =
+        BubbleKeyboardChoice.resolve(p(context).getString(BUBBLE_KEYBOARD, null), on(context, BUBBLE_HIDE_KEYBOARD))
 
     fun flipMode(context: Context): FlipMode =
         FlipMode.entries.firstOrNull { it.name == p(context).getString(FLIP_MODE, null) } ?: FlipMode.DND
@@ -326,6 +345,13 @@ object GesturePrefs {
         p(context).edit().putStringSet(ISLAND_PEEK_EXCLUDED, pkgs).apply()
     }
 
+    fun bubbleHiddenApps(context: Context): Set<String> =
+        p(context).getStringSet(BUBBLE_HIDDEN_APPS, null)?.toSet() ?: emptySet()
+
+    fun setBubbleHiddenApps(context: Context, pkgs: Set<String>) {
+        p(context).edit().putStringSet(BUBBLE_HIDDEN_APPS, pkgs).apply()
+    }
+
     fun panelItems(context: Context): List<PanelItem> {
         val raw = p(context).getString(PANEL_ITEMS, null) ?: return DEFAULT_PANEL_ITEMS
         return PanelItem.decodeList(raw)
@@ -333,6 +359,17 @@ object GesturePrefs {
 
     fun setPanelItems(context: Context, items: List<PanelItem>) {
         p(context).edit().putString(PANEL_ITEMS, PanelItem.encodeList(items)).apply()
+    }
+
+    private val assigned = HashMap<TapAction, Boolean>()
+
+    /** A setting changed: forget which actions are assigned. */
+    fun invalidateAssigned() = assigned.clear()
+
+    /** Is [action] chosen for any gesture, button slot or panel item? Cached until [invalidateAssigned]. */
+    fun anyAssigned(context: Context, action: TapAction): Boolean = assigned.getOrPut(action) {
+        Feature.entries.any { f -> slotsOf(f).any { action(context, it).action == action } } ||
+            panelItems(context).any { it is PanelItem.Action && it.action == action }
     }
 
     /** Is any motion/sensor gesture on? (They share the pocket check and sensor plumbing.) */
@@ -354,7 +391,7 @@ sealed interface PanelItem {
         fun decode(value: String): PanelItem? = when {
             value.startsWith("a:") ->
                 TapAction.entries.firstOrNull { it.name == value.drop(2) }
-                    ?.takeIf { it != TapAction.NONE && it != TapAction.OPEN_APP && it != TapAction.SHORTCUTS_PANEL }
+                    ?.takeIf { it != TapAction.NONE && it != TapAction.OPEN_APP && it != TapAction.SHORTCUTS_PANEL && !it.bubbleOnly && !it.noPanel }
                     ?.let { Action(it) }
             value.startsWith("p:") && value.length > 2 -> App(value.drop(2))
             else -> null

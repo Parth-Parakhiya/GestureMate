@@ -80,7 +80,11 @@ val SETTINGS_INDEX: List<SearchEntry> = buildList<SearchEntry> {
     )
     for (f in listOf(Feature.CHOP, Feature.TWIST, Feature.SHAKE)) {
         addAll(gesture(f, R.string.g_sensitivity.only, R.string.g_lock_screen sub R.string.g_lock_screen_sub))
-        if (f != Feature.SHAKE) addAll(gesture(f, R.string.g_screen_off sub R.string.g_screen_off_sub))
+        if (f != Feature.SHAKE) {
+            addAll(gesture(f, R.string.g_screen_off sub R.string.g_screen_off_sub))
+            // Under "Screen off too" in awake mode (phones without a wake-up motion sensor).
+            addAll(gesture(f, R.string.s8_still_too sub R.string.s8_still_too_sub))
+        }
     }
     // Shown when the gesture turns on the flashlight (Chop's usual action).
     addAll(gesture(Feature.CHOP, R.string.torch_level.only, R.string.torch_auto_off.only))
@@ -122,6 +126,7 @@ val SETTINGS_INDEX: List<SearchEntry> = buildList<SearchEntry> {
             R.string.edge_adjust_button sub R.string.edge_adjust_button_sub,
             R.string.edge_position.only, R.string.edge_length.only, R.string.edge_width.only,
             R.string.edge_hide_fullscreen.only, R.string.edge_hide_keyboard.only,
+            R.string.s8_edge_lock sub R.string.s8_edge_lock_sub,
         ),
     )
     addAll(
@@ -129,7 +134,7 @@ val SETTINGS_INDEX: List<SearchEntry> = buildList<SearchEntry> {
             Feature.BUBBLE,
             R.string.bubble_tap.only, R.string.bubble_double.only, R.string.bubble_long.only,
             R.string.bubble_size.only, R.string.bubble_idle.only,
-            R.string.edge_hide_fullscreen.only, R.string.edge_hide_keyboard.only, R.string.bubble_lock_screen.only,
+            R.string.edge_hide_fullscreen.only, R.string.s8_kb_title.only, R.string.bubble_lock_screen.only,
         ),
     )
     addAll(
@@ -158,7 +163,7 @@ val SETTINGS_INDEX: List<SearchEntry> = buildList<SearchEntry> {
             R.string.island_peek_all sub R.string.island_peek_all_sub,
             R.string.island_reply sub R.string.island_reply_sub,
             R.string.island_peek_apps.only,
-            R.string.island_widget.only,
+            R.string.s8_widgets.only,
             R.string.bubble_lock_screen.only, R.string.island_collapse.only,
             R.string.island_size.only,
             R.string.island_fit sub R.string.island_fit_sub,

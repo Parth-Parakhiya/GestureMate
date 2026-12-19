@@ -94,7 +94,7 @@
     <string name="volume_how">音量ボタンをすばやく2回押します。1回押し、長押し、3回以上のすばやい押しでは、これまでどおり音量が変わります。</string>
     <string name="edge_title">端のジェスチャー</string>
     <string name="edge_desc">端のハンドルからスワイプ</string>
-    <string name="edge_how">画面の端にあるハンドルから内側にスワイプします。まっすぐ、斜め上、斜め下、またはスワイプして長押しできます。ハンドルをタップするとアプリに渡されます。</string>
+    <string name="edge_how">画面の端にあるハンドルから内側にスワイプします。まっすぐ、斜め上、斜め下、またはスワイプして長押しできます。ハンドルをタップするとアプリに渡されます。ハンドルを長押しすると動かせます。</string>
     <string name="bubble_title">フローティング ボタン</string>
     <string name="bubble_desc">アプリの上に表示される小さなボタン</string>
     <string name="bubble_how">ボタンをタップ、ダブルタップ、または長押しします。好きな場所にドラッグすると、近くの端に寄ります。</string>
@@ -130,7 +130,6 @@
     <string name="g_try_volume_down">認識しました: 音量ダウンを 2 回</string>
     <string name="g_seconds">%1$s 秒</string>
     <string name="g_no_sensor">お使いのスマートフォンには、このジェスチャーに必要なセンサーがありません。</string>
-    <string name="g_no_screen_off">お使いのスマートフォンでは、画面オフでこのジェスチャーを使えません。</string>
     <string name="g_builtin_quick_tap">Pixel にはクイックタップが内蔵されています（設定 → システム → ジェスチャー）。オンの場合は、1 回のタップで 2 つの操作が実行されないよう、どちらか一方をオフにしてください。</string>
     <string name="g_builtin_flip">Pixel には「スマートフォンを裏返して通知をミュート」が内蔵されています。オンの場合は、どちらか一方を使ってください。</string>
     <string name="g_permission_dnd_title">サイレント モードへのアクセスを許可</string>
@@ -181,7 +180,7 @@
     <string name="edge_slide_down">端に沿って下にスライド</string>
     <string name="edge_double_tap">ハンドルをダブルタップ</string>
     <string name="edge_adjust_button">画面上で調整</string>
-    <string name="edge_adjust_button_sub">ハンドルを端の好きな位置に動かし、長さを変えます</string>
+    <string name="edge_adjust_button_sub">ハンドルを端の好きな位置に動かし、長さを変えます。ハンドルを長押しすると動かせます。</string>
     <string name="edge_adjust_go">調整</string>
     <string name="edge_adjust_title">端のハンドルを調整</string>
     <string name="edge_adjust_body">ハンドルをドラッグして移動します。丸い端をドラッグすると長さを変えられます。</string>

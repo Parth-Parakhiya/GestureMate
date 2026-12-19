@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="s8_kb_title">キーボードを開いているとき</string>
+    <string name="s8_kb_hide">非表示</string>
+    <string name="s8_kb_above">キーボードの上へ移動</string>
+    <string name="s8_kb_stay">そのままにする</string>
+    <string name="s8_bubble_open_menu">メニューを開く</string>
+    <string name="s8_bubble_move_side">反対側へ移動</string>
+    <string name="s8_bubble_hide_hour">1時間非表示</string>
+    <string name="action_button_menu">ボタンのメニュー</string>
+    <string name="s8_menu_hide_app">このアプリで非表示</string>
+    <string name="s8_menu_settings">ボタンの設定</string>
+    <string name="s8_hidden_until">%1$sまで非表示</string>
+    <string name="s8_show_now">今すぐ表示</string>
+    <string name="s8_hidden_apps">非表示にするアプリ</string>
+</resources>

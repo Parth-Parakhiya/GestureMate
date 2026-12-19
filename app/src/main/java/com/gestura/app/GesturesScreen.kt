@@ -89,6 +89,7 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -325,11 +326,11 @@ fun GestureScreen(
                 Feature.DOUBLE_TAP -> DoubleTapOptions(onOpenExclusions)
                 Feature.CHOP -> MotionOptions(
                     feature, GesturePrefs.CHOP, GesturePrefs.CHOP_SENS, GesturePrefs.CHOP_SCREEN_OFF,
-                    screenOffPossible = MotionHub.canRunScreenOff(context),
+                    hasWakeSensor = MotionHub.canRunScreenOff(context),
                 )
                 Feature.TWIST -> MotionOptions(
                     feature, GesturePrefs.TWIST, GesturePrefs.TWIST_SENS, GesturePrefs.TWIST_SCREEN_OFF,
-                    screenOffPossible = context.hasSensor(Sensor.TYPE_GYROSCOPE, wakeUp = true),
+                    hasWakeSensor = context.hasSensor(Sensor.TYPE_GYROSCOPE, wakeUp = true),
                 )
                 Feature.BACK_TAP -> BackTapOptions()
                 Feature.SHAKE -> MotionOptions(feature, GesturePrefs.SHAKE, GesturePrefs.SHAKE_SENS, null, false)
@@ -544,10 +545,10 @@ private fun TryItCard(feature: Feature, serviceOn: Boolean) {
 // ---- building blocks -------------------------------------------------------------------
 
 @Composable
-private fun SlotRow(title: String, slot: Slot, screenOff: Boolean = false, exclude: Set<TapAction> = emptySet()) {
+private fun SlotRow(title: String, slot: Slot, screenOff: Boolean = false, exclude: Set<TapAction> = emptySet(), forBubble: Boolean = false) {
     val context = LocalContext.current
     val choice = prefAction(slot)
-    var picking by remember { mutableStateOf(false) }
+    var picking by rememberSaveable { mutableStateOf(false) }
     ListItem(
         leadingContent = { Icon(choice.action.icon, contentDescription = null) },
         content = { Text(title) },
@@ -561,6 +562,8 @@ private fun SlotRow(title: String, slot: Slot, screenOff: Boolean = false, exclu
             selected = choice,
             screenOff = screenOff,
             exclude = exclude,
+            forBubble = forBubble,
+            slotKey = slot.key,
             onPick = {
                 GesturePrefs.setAction(context, slot, it)
                 picking = false
@@ -752,25 +755,66 @@ internal fun NoteText(text: String) {
 
 // ---- per-gesture options ------------------------------------------------------------------
 
+/**
+ * @param screenOffKey the gesture's "Screen off too" switch, if it has one.
+ * @param hasWakeSensor the phone has the wake-up sensor for it; without, the switch means awake mode.
+ */
 @Composable
-private fun MotionOptions(feature: Feature, slot: Slot, sensKey: String, screenOffKey: String?, screenOffPossible: Boolean) {
-    val screenOff = screenOffKey?.let { prefOn(it) } == true
+private fun MotionOptions(feature: Feature, slot: Slot, sensKey: String, screenOffKey: String?, hasWakeSensor: Boolean) {
+    val awakeOk = rememberPref(Prefs.KEY_MOTION_AWAKE_OK) { feature.name in Prefs.awakeConsent(it) }
+    // A switch restored from a backup is off here until the user agrees to awake mode on this phone,
+    // for this gesture: agreeing for chop doesn't turn on twist's, nor the reverse.
+    val screenOff = screenOffKey?.let { prefOn(it) } == true && (hasWakeSensor || awakeOk)
     Section(stringResource(R.string.g_action)) {
         SlotRow(stringResource(feature.title), slot, screenOff = screenOff)
     }
     Section(stringResource(R.string.g_options)) {
         SensitivitySlider(sensKey)
-        if (screenOffKey != null) {
-            PrefSwitch(
-                stringResource(R.string.g_screen_off),
-                stringResource(if (screenOffPossible) R.string.g_screen_off_sub else R.string.g_no_screen_off),
-                screenOffKey,
-                enabled = screenOffPossible,
-            )
-        }
+        if (screenOffKey != null) ScreenOffSwitch(feature, screenOffKey, screenOff, hasWakeSensor)
         PrefSwitch(stringResource(R.string.g_lock_screen), stringResource(R.string.g_lock_screen_sub), GesturePrefs.MOTION_LOCK_SCREEN)
     }
     if (prefAction(slot).action == TapAction.FLASHLIGHT) FlashlightOptions()
+}
+
+/**
+ * "Screen off too". Without a wake-up sensor it keeps the phone partly awake (awake mode), so
+ * turning it on asks first, and a second switch can keep it working while the phone lies still.
+ */
+@Composable
+private fun ScreenOffSwitch(feature: Feature, key: String, on: Boolean, hasWakeSensor: Boolean) {
+    val context = LocalContext.current
+    var asking by remember { mutableStateOf(false) }
+    // Stillness release needs significant motion to wake the phone again; without it the phone is
+    // kept awake whenever the screen is off, and there's no choice to offer.
+    val canRelease = remember { context.hasSensor(Sensor.TYPE_SIGNIFICANT_MOTION) }
+    val summary = when {
+        hasWakeSensor -> R.string.s8_screen_off_cheap
+        canRelease -> R.string.s8_screen_off_awake
+        else -> R.string.s8_screen_off_awake_always
+    }
+    SwitchRow(stringResource(R.string.g_screen_off), stringResource(summary), checked = on) { turnOn ->
+        if (turnOn && !hasWakeSensor) asking = true else context.put(key, turnOn)
+    }
+    if (on && !hasWakeSensor && canRelease) {
+        PrefSwitch(stringResource(R.string.s8_still_too), stringResource(R.string.s8_still_too_sub), GesturePrefs.MOTION_STILL_TOO)
+    }
+    if (asking) {
+        AlertDialog(
+            onDismissRequest = { asking = false },
+            title = { Text(stringResource(R.string.s8_awake_title)) },
+            text = { Text(stringResource(R.string.s8_awake_body)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    asking = false
+                    Prefs.agreeAwake(context, feature)
+                    context.put(key, true)
+                }) { Text(stringResource(R.string.s8_awake_ok)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { asking = false }) { Text(stringResource(R.string.dialog_cancel)) }
+            },
+        )
+    }
 }
 
 @Composable
@@ -898,6 +942,7 @@ private fun EdgeOptions(status: AppStatus) {
                 )
             },
         )
+        PrefSwitch(stringResource(R.string.s8_edge_lock), stringResource(R.string.s8_edge_lock_sub), GesturePrefs.EDGE_LOCK)
     }
     val sideName = stringResource(if (editing == Side.LEFT) R.string.edge_side_left else R.string.edge_side_right)
     Section(stringResource(R.string.edge_moves_for, sideName)) {
@@ -952,9 +997,9 @@ private fun EdgeOptions(status: AppStatus) {
 @Composable
 private fun BubbleOptions() {
     Section(stringResource(R.string.g_action)) {
-        SlotRow(stringResource(R.string.bubble_tap), GesturePrefs.BUBBLE_TAP)
-        SlotRow(stringResource(R.string.bubble_double), GesturePrefs.BUBBLE_DOUBLE)
-        SlotRow(stringResource(R.string.bubble_long), GesturePrefs.BUBBLE_LONG)
+        SlotRow(stringResource(R.string.bubble_tap), GesturePrefs.BUBBLE_TAP, forBubble = true)
+        SlotRow(stringResource(R.string.bubble_double), GesturePrefs.BUBBLE_DOUBLE, forBubble = true)
+        SlotRow(stringResource(R.string.bubble_long), GesturePrefs.BUBBLE_LONG, forBubble = true)
     }
     Section(stringResource(R.string.g_options)) {
         PrefSlider(
@@ -966,8 +1011,61 @@ private fun BubbleOptions() {
             valueText = { stringResource(R.string.g_percent, it) },
         )
         PrefSwitch(stringResource(R.string.edge_hide_fullscreen), null, GesturePrefs.BUBBLE_HIDE_FULLSCREEN)
-        PrefSwitch(stringResource(R.string.edge_hide_keyboard), null, GesturePrefs.BUBBLE_HIDE_KEYBOARD)
+        val keyboard = rememberPref(GesturePrefs.BUBBLE_KEYBOARD, GesturePrefs.BUBBLE_HIDE_KEYBOARD) { GesturePrefs.bubbleKeyboard(it) }
+        val context = LocalContext.current
+        LabeledSegmented(
+            stringResource(R.string.s8_kb_title),
+            listOf(
+                BubbleKeyboard.HIDE to stringResource(R.string.s8_kb_hide),
+                BubbleKeyboard.ABOVE to stringResource(R.string.s8_kb_above),
+                BubbleKeyboard.SHOW to stringResource(R.string.s8_kb_stay),
+            ),
+            keyboard,
+        ) { context.put(GesturePrefs.BUBBLE_KEYBOARD, it) }
         PrefSwitch(stringResource(R.string.bubble_lock_screen), null, GesturePrefs.BUBBLE_LOCK_SCREEN)
+    }
+    BubbleHidden()
+}
+
+/** "Hidden until 14:30" with Show now, and the apps where the button is hidden, each with a Remove button. */
+@Composable
+private fun BubbleHidden() {
+    val context = LocalContext.current
+    val until = rememberPref(GesturePrefs.BUBBLE_HIDDEN_UNTIL) { Prefs.device(it).getLong(GesturePrefs.BUBBLE_HIDDEN_UNTIL, 0L) }
+    // The row goes by itself when the hour is over, even with this page open.
+    var now by remember { mutableStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(until) {
+        BubbleHide.returnDelayMs(until, System.currentTimeMillis())?.let { delay(it) }
+        now = System.currentTimeMillis()
+    }
+    if (until > now) {
+        val time = remember(until) { android.text.format.DateFormat.getTimeFormat(context).format(java.util.Date(until)) }
+        ListItem(
+            content = { Text(stringResource(R.string.s8_hidden_until, time)) },
+            trailingContent = {
+                TextButton(onClick = { Prefs.device(context).edit().remove(GesturePrefs.BUBBLE_HIDDEN_UNTIL).apply() }) {
+                    Text(stringResource(R.string.s8_show_now))
+                }
+            },
+            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+        )
+    }
+    val apps = rememberPref(GesturePrefs.BUBBLE_HIDDEN_APPS) { GesturePrefs.bubbleHiddenApps(it) }
+    if (apps.isNotEmpty()) {
+        val named = remember(apps) { apps.map { it to ShortcutsPanel.appLabel(context, it) }.sortedBy { it.second.lowercase() } }
+        Section(stringResource(R.string.s8_hidden_apps)) {
+            named.forEach { (pkg, label) ->
+                ListItem(
+                    content = { Text(label) },
+                    trailingContent = {
+                        IconButton(onClick = { GesturePrefs.setBubbleHiddenApps(context, apps - pkg) }) {
+                            Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.panel_remove, label))
+                        }
+                    },
+                    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                )
+            }
+        }
     }
 }
 

@@ -37,6 +37,8 @@ dnd_off() {
   A shell am broadcast -n com.gestura.app/.DebugPrefsReceiver --ez dnd_off true >/dev/null; sleep 1
 }
 result() { if [ "$2" = ok ]; then echo "PASS  $1"; else echo "FAIL  $1   [$3]"; FAILED=$((FAILED + 1)); fi; }
+# Keys that belong to this phone (Prefs.DEVICE_KEYS and app shortcuts): never in the backed-up file.
+DEVICE_KEYS_RE='name="(bubble_y|bubble_side|bubble_tucked|bubble_hidden_until|edge_left_position|edge_right_position|island_widgets|island_widget_id|island_widget_pkg|motion_awake_ok|app_shortcut_[^"]*)"'
 glog()   { A logcat -d -s Gestura | cut -c32-; }
 clear_log() { A logcat -c; }
 focus()  { A shell dumpsys window | grep -oE "mCurrentFocus=[^}]+" | head -1; }
@@ -47,8 +49,9 @@ awake()  {
 }
 home()   { awake; A shell input keyevent KEYCODE_HOME; sleep 1.5; }
 collapse() { A shell cmd statusbar collapse; sleep 1; }
-# Frames ("l t r b") of Gestura's touchable overlay windows.
-frames() { A shell dumpsys input | grep "com.gestura.app, id" | grep -v "NOT_TOUCHABLE" | grep -oE "frame=\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]" | tr -c '0-9\n' ' '; }
+# Frames ("l t r b") of Gestura's touchable overlay windows. A window can reach past the screen's
+# edge (the floating button tucked into it), so its left or top can be negative.
+frames() { A shell dumpsys input | grep "com.gestura.app, id" | grep -v "NOT_TOUCHABLE" | grep -oE "frame=\[-?[0-9]+,-?[0-9]+\]\[-?[0-9]+,-?[0-9]+\]" | tr -c -- '-0-9\n' ' '; }
 # The shortcuts panel is Gestura's only full-screen touchable window.
 fullscreen() { frames | awk -v w=$W -v h=$H '$1 == 0 && $2 == 0 && $3 == w && $4 == h' | wc -l | tr -d ' '; }
 # The camera service lists flashlight changes newest first.
@@ -214,8 +217,9 @@ off edge_on
 
 
 ran() { glog | grep -c "action $1 -> true"; }
-# The floating button: Gestura's touchable window that isn't a 1-px strip, a handle or the panel.
-bubble() { frames | awk -v w=$W -v h=$H '$3 - $1 > 2 && $3 - $1 < w / 3 && $4 - $2 < h / 3'; }
+# The floating button: Gestura's touchable window that isn't a 1-px strip, a handle or the panel. It
+# is square; an edge handle is many times taller than it is wide.
+bubble() { frames | awk -v w=$W -v h=$H '$3 - $1 > 2 && $3 - $1 < w / 3 && $4 - $2 < h / 3 && $4 - $2 < 2 * ($3 - $1)'; }
 
 # ---- floating button ---------------------------------------------------------------
 on bubble_on; home; sleep 1
@@ -239,8 +243,8 @@ else
   # Where it was dropped belongs to this phone's screen: saved in the file backups leave out.
   DEV=$(A shell run-as com.gestura.app cat shared_prefs/gestura_device.xml 2>/dev/null)
   SET=$(A shell run-as com.gestura.app cat shared_prefs/gestura.xml 2>/dev/null)
-  [[ "$DEV" == *bubble_y* ]] && ! grep -qE 'name="(bubble_y|bubble_side|edge_left_position|edge_right_position|island_widget_id)"' <<< "$SET" && r=ok || r=no
-  result "phone-specific values stay out of the backed-up file" $r "device: $(grep -c . <<< "$DEV") lines, settings has: $(grep -oE 'name="(bubble_y|bubble_side|edge_[a-z]+_position|island_widget_id)"' <<< "$SET" | tr '\n' ' ')"
+  [[ "$DEV" == *bubble_y* ]] && ! grep -qE "$DEVICE_KEYS_RE" <<< "$SET" && r=ok || r=no
+  result "phone-specific values stay out of the backed-up file" $r "device: $(grep -c . <<< "$DEV") lines, settings has: $(grep -oE "$DEVICE_KEYS_RE" <<< "$SET" | tr '\n' ' ')"
 fi
 off bubble_on; pref bubble_side; pref bubble_y
 
@@ -908,7 +912,9 @@ PY
   [[ "$F" == *deskclock* || "$F" == *calendar* ]] && r=ok || r=no
   result "TalkBack reaches into the widget card (focus, double tap opens it)" $r "$F"
   A shell settings put secure enabled_accessibility_services com.gestura.app/com.gestura.app.GesturaService; sleep 3
-  pref island_widget_id --ei value -1; pref island_widget_pkg
+  # Stage 8 keeps the island's widgets in a list (island_widgets): clearing the old single-widget
+  # keys would leave this one bound, and a bound widget gives the idle island a pill to tap.
+  pref island_widgets
   A shell dumpsys battery reset
   home
 else
@@ -1290,6 +1296,15 @@ fi
 result "the Status page lists a missing permission and Fix opens it" $r "$T"
 A shell cmd notification allow_dnd com.gestura.app; pref chop_action; pref chop_on; home
 [ "$LST_ON" -ge 1 ] && A shell cmd notification allow_listener $LST
+
+# Stage 8: each file adds one s8_* function, using the helpers above.
+for f in "$(dirname "$0")"/checks/s8-*.sh; do . "$f"; done
+s8_motion; s8_edge; s8_widgets; s8_stack; s8_bubble; s8_actions
+# Stage 8's phone-only values (widget list, awake consent, button hide/tuck, app shortcuts) were
+# written above: none of them may reach the backed-up file.
+SET=$(A shell run-as com.gestura.app cat shared_prefs/gestura.xml 2>/dev/null)
+! grep -qE "$DEVICE_KEYS_RE" <<< "$SET" && r=ok || r=no
+result "Stage 8's phone-specific values stay out of the backed-up file" $r "settings has: $(grep -oE "$DEVICE_KEYS_RE" <<< "$SET" | tr '\n' ' ')"
 
 # Put back what these checks changed, so later runs start from defaults.
 for k in status_bar_in_apps pocket_guard edge_on edge_left_on edge_right_on edge_right_position edge_right_length_dp   bubble_on brightness_slide_on volume_on flip_on put_away_on wave_on motion_lock_screen island_on island_peek_all island_reply island_volume panel_style panel_items panel_strip_columns triple_action; do pref $k; done

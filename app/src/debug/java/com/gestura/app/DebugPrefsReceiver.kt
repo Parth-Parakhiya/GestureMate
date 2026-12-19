@@ -33,6 +33,7 @@ import com.gestura.app.island.LiveDetail
  *       --es key triple_action --es value FLASHLIGHT
  *
  * Booleans/ints: pass --ez / --ei instead of the second --es.
+ * Key debug_awake_ok (--ez value true|false) grants or takes back awake mode's consent for chop and twist.
  *
  * Island hooks (no key needed), acting on the running service's island:
  *   --es island_alert "text"            post a test alert
@@ -43,7 +44,8 @@ import com.gestura.app.island.LiveDetail
  *       add --ez island_media_remote true for one that plays remotely with its own volume (like Cast)
  *   --es island_reply_peek "text"       a notification peek with a real Reply action; what arrives is logged (length only)
  *   --es island_peek "title|text"       a notification peek built the way a posted one's is
- *   --es island_widget pkg/cls          put that widget in the island (run `appwidget grantbind --package com.gestura.app` first)
+ *   --es island_widget pkg/cls          add that widget to the island (up to 4; run `appwidget grantbind --package com.gestura.app` first)
+ *   --es debug_shortcut "intent:#Intent;...;end" --es slot bubble_double_action   store an app shortcut for that slot
  *   --ez dnd_off true                   end Do Not Disturb, including Gestura's own rule
  *   --es open_settings DOUBLE_TAP|…     open that gesture's page the way the panel's Edit button does
  */
@@ -88,8 +90,30 @@ class DebugPrefsReceiver : BroadcastReceiver() {
             Log.d("Gestura", "debug dnd off")
             return
         }
+        intent.getStringExtra("debug_shortcut")?.let { uri ->
+            // Stores an app shortcut's intent for a slot, as the picker would: --es slot bubble_double_action
+            val slot = intent.getStringExtra("slot") ?: return
+            AppShortcuts.store(context, slot, AppShortcuts.Stored("Debug shortcut", uri, null))
+            Log.d("Gestura", "debug shortcut stored for $slot")
+            return
+        }
         if (island(intent)) return
         val key = intent.getStringExtra("key") ?: return
+        if (key == DEBUG_AWAKE_OK) {
+            // Awake mode's consent for both chop and twist, as if the user had agreed in both dialogs.
+            // --ez value true grants it; false, or no value, takes it back.
+            val grant = intent.getBooleanExtra("value", false)
+            Prefs.setAwakeConsent(context, if (grant) setOf(Feature.CHOP.name, Feature.TWIST.name) else emptySet())
+            Log.d("Gestura", "debug pref ${Prefs.KEY_MOTION_AWAKE_OK}=$grant")
+            return
+        }
+        if (key == "debug_widget_remove") {
+            // --es key debug_widget_remove --ei value <id>: takes that widget out of the island.
+            val id = intent.getIntExtra("value", -1)
+            IslandWidgetSetup.remove(context, id)
+            Log.d("Gestura", "debug island widget removed")
+            return
+        }
         val file = if (Prefs.isStateKey(key)) Prefs.state(context) else Prefs.forKey(context, key)
         val edit = file.edit()
         // The test sends --es / --ez / --ei, so the type isn't known up front;
@@ -430,6 +454,7 @@ class DebugPrefsReceiver : BroadcastReceiver() {
         private const val NAV_ID = 4244
         private const val CALL_ID = 4245
         private const val ACTION_BUTTON = "com.gestura.app.DEBUG_BUTTON"
+        private const val DEBUG_AWAKE_OK = "debug_awake_ok"
         private var session: MediaSession? = null
     }
 }

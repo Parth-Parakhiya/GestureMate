@@ -11,6 +11,8 @@ import android.graphics.RectF
 import android.os.Handler
 import android.os.Looper
 import android.os.Build
+import android.os.SystemClock
+import android.util.Log
 import android.view.Gravity
 import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
@@ -73,6 +75,8 @@ class EdgeHandles(
         val style: HandleStyle,
         val holdSides: Set<Side>,
         val editing: Boolean = false,
+        /** True: a long press does not pick the handle up. */
+        val lockPosition: Boolean = false,
     ) {
         fun span(side: Side) = if (side == Side.LEFT) left else right
     }
@@ -86,6 +90,8 @@ class EdgeHandles(
 
     fun show(config: Config) {
         val changed = config != this.config
+        // Adjust mode taking over: a handle being carried goes back first.
+        if (config.editing) handles.values.forEach { it.revertLift() }
         this.config = config
         handles.forEach { (side, handle) ->
             if (config.span(side) != null) handle.show(changed) else handle.hide()
@@ -98,6 +104,9 @@ class EdgeHandles(
     }
 
     fun hide() = handles.values.forEach { it.hide() }
+
+    /** Put back any handle that is picked up right now (screen off). */
+    fun revertLift() = handles.values.forEach { it.revertLift() }
 
     fun hide(side: Side) = handles[side]?.hide()
 
@@ -131,6 +140,19 @@ class EdgeHandles(
         private var drag = Drag.NONE
         private var dragOffset = 0f
 
+        // Touch and hold: the handle picked up and carried by the finger.
+        private var lifted = false
+        private var downTime = 0L
+        private var lastX = 0f
+        private var lastY = 0f
+        private var pointers = 1
+        private var liftStartPermille = 0
+        private var liftLengthPx = 0
+        private var liftPermille = 0
+        private var atLimit = false
+        private var inStartBand = true
+        private val editGeometry get() = config?.editing == true || lifted
+
         private val params = WindowManager.LayoutParams(
             1, 1,
             WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
@@ -142,6 +164,17 @@ class EdgeHandles(
             gravity = Gravity.TOP or if (side == Side.LEFT) Gravity.LEFT else Gravity.RIGHT
             layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
             fitInsetsTypes = 0
+        }
+
+        private val lift = Runnable {
+            val c = config ?: return@Runnable
+            val travel = hypot(lastX - downX, lastY - downY)
+            val held = SystemClock.uptimeMillis() - downTime
+            if (pressed && !consumed && !lifted && !c.editing &&
+                EdgeLift.shouldLift(held, EdgeLift.timeoutMs(ViewConfiguration.getLongPressTimeout()), travel, slop, pointers, c.lockPosition)
+            ) {
+                pickUp(c)
+            }
         }
 
         private val hold = Runnable {
@@ -164,12 +197,12 @@ class EdgeHandles(
             val length = min(span.lengthDp * density, bounds.height() * 0.9f).toInt()
             val center = bounds.height() * span.positionPermille / 1000f
             val top = (center - length / 2f).toInt().coerceIn(0, bounds.height() - length)
-            if (c.editing) {
+            if (editGeometry) {
                 // The whole edge, wide enough to grab easily; the handle is drawn inside it.
                 params.width = (EDIT_WIDTH_DP * density).toInt()
                 params.height = bounds.height()
                 params.y = 0
-                if (drag == Drag.NONE) {
+                if (drag == Drag.NONE && !lifted) {
                     spanTop = top.toFloat()
                     spanBottom = (top + length).toFloat()
                 }
@@ -191,6 +224,7 @@ class EdgeHandles(
             handler.removeCallbacksAndMessages(null)
             runCatching { windowManager.removeViewImmediate(this) }
             shown = false
+            lifted = false
             pressed = false
             pull = 0f
         }
@@ -198,7 +232,7 @@ class EdgeHandles(
         override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
             super.onLayout(changed, left, top, right, bottom)
             // Keep Android's back swipe off this handle (gesture navigation).
-            if (config?.editing == true) {
+            if (editGeometry) {
                 systemGestureExclusionRects = emptyList()
             } else {
                 exclusion.set(0, 0, width, height)
@@ -211,10 +245,23 @@ class EdgeHandles(
             if (config?.editing == true) return adjust(event)
             val inward = if (side == Side.LEFT) event.rawX - downX else downX - event.rawX
             val dy = event.rawY - downY
+            if (lifted) return carry(event, inward, dy)
+            lastX = event.rawX
+            lastY = event.rawY
             when (event.actionMasked) {
+                MotionEvent.ACTION_POINTER_DOWN -> {
+                    pointers = event.pointerCount
+                    handler.removeCallbacks(lift)
+                }
                 MotionEvent.ACTION_DOWN -> {
                     downX = event.rawX
                     downY = event.rawY
+                    downTime = SystemClock.uptimeMillis()
+                    pointers = 1
+                    handler.removeCallbacks(lift)
+                    if (config?.lockPosition != true) {
+                        handler.postDelayed(lift, EdgeLift.timeoutMs(ViewConfiguration.getLongPressTimeout()))
+                    }
                     anchorX = downX
                     anchorY = downY
                     pressed = true
@@ -225,6 +272,7 @@ class EdgeHandles(
                     listener.onEdgeDown(side)
                 }
                 MotionEvent.ACTION_MOVE -> if (!consumed) {
+                    if (hypot(event.rawX - downX, event.rawY - downY) > slop) handler.removeCallbacks(lift)
                     pull = (inward / minSwipe).coerceIn(0f, 1f)
                     // Which swipe this is heading for: judge the direction as if it had gone far enough.
                     val heading = if (inward > slop) {
@@ -258,7 +306,8 @@ class EdgeHandles(
                 }
                 MotionEvent.ACTION_UP -> {
                     handler.removeCallbacks(hold)
-                    if (!consumed) {
+                    handler.removeCallbacks(lift)
+                    if (!consumed && EdgeLift.tapAllowed(lifted)) {
                         // Only a swipe still armed runs (pulled back toward the edge, it's let go).
                         val r = if (arm.release(inward, dy)) {
                             EdgeGesture.classify(maxOf(inward, minSwipe), dy, slop, minSwipe)
@@ -278,10 +327,107 @@ class EdgeHandles(
                 MotionEvent.ACTION_CANCEL -> {
                     // e.g. Android's back gesture took over.
                     handler.removeCallbacks(hold)
+                    handler.removeCallbacks(lift)
                     settle()
                 }
             }
             return true
+        }
+
+        /** Touch and hold worked: the handle follows the finger along the edge until it is let go. */
+        private fun pickUp(c: Config) {
+            val span = c.span(side) ?: return
+            val bounds = windowManager.currentWindowMetrics.bounds
+            liftStartPermille = span.positionPermille
+            liftPermille = span.positionPermille
+            liftLengthPx = min(span.lengthDp * density, bounds.height() * 0.9f).toInt()
+            atLimit = false
+            inStartBand = true
+            lifted = true
+            consumed = true // nothing after the pick-up is ever a tap or a swipe
+            handler.removeCallbacks(hold)
+            if (BuildConfig.DEBUG) Log.d("Gestura", "edge lift ${side.name.lowercase()}")
+            liftHaptic(if (Build.VERSION.SDK_INT >= 34) HapticFeedbackConstants.DRAG_START else HapticFeedbackConstants.LONG_PRESS, 0)
+            listener.onEdgeRelease(side)
+            pressed = true
+            placeLifted(bounds.height())
+            show(force = true)
+        }
+
+        private fun placeLifted(screenH: Int) {
+            val centre = liftPermille * screenH / 1000f
+            spanTop = centre - liftLengthPx / 2f
+            spanBottom = spanTop + liftLengthPx
+        }
+
+        private fun carry(event: MotionEvent, inward: Float, dy: Float): Boolean {
+            val screenH = windowManager.currentWindowMetrics.bounds.height()
+            when (event.actionMasked) {
+                MotionEvent.ACTION_MOVE -> {
+                    liftPermille = EdgeLift.permille(liftStartPermille, dy, screenH, liftLengthPx)
+                    placeLifted(screenH)
+                    val limit = EdgeLift.atLimit(liftStartPermille, dy, screenH, liftLengthPx)
+                    if (limit && !atLimit) liftHaptic(HapticFeedbackConstants.SEGMENT_TICK)
+                    atLimit = limit
+                    val band = abs(dy) < START_BAND_DP * density
+                    if (band && !inStartBand) liftHaptic(HapticFeedbackConstants.SEGMENT_TICK)
+                    inStartBand = band
+                    invalidate()
+                }
+                MotionEvent.ACTION_UP -> finishLift(screenH, dy, inward, cancelled = false)
+                MotionEvent.ACTION_CANCEL -> finishLift(screenH, dy, inward, cancelled = true)
+                else -> Unit
+            }
+            return true
+        }
+
+        private fun finishLift(screenH: Int, dy: Float, inward: Float, cancelled: Boolean) {
+            val result = if (cancelled) {
+                EdgeLift.Drop.Revert
+            } else {
+                EdgeLift.drop(liftStartPermille, dy, inward, screenH, liftLengthPx, NO_MOVE_DP * density, CANCEL_INWARD_DP * density)
+            }
+            if (BuildConfig.DEBUG) {
+                Log.d("Gestura", "edge drop ${side.name.lowercase()} " + when (result) {
+                    is EdgeLift.Drop.Save -> "Save ${result.permille}"
+                    else -> result.toString().substringAfterLast('.')
+                })
+            }
+            when (result) {
+                is EdgeLift.Drop.Save -> {
+                    val span = config?.span(side)
+                    if (span != null) {
+                        listener.onEdgeAdjusted(side, result.permille, span.lengthDp)
+                        // The new place right away, before the service has re-read its settings.
+                        config = config?.let {
+                            val moved = span.copy(positionPermille = result.permille)
+                            if (side == Side.LEFT) it.copy(left = moved) else it.copy(right = moved)
+                        }
+                    }
+                    liftHaptic(HapticFeedbackConstants.GESTURE_END)
+                }
+                EdgeLift.Drop.Revert -> liftHaptic(HapticFeedbackConstants.REJECT)
+                EdgeLift.Drop.Keep -> Unit
+            }
+            lifted = false
+            pressed = false
+            pull = 0f
+            if (shown) show(force = true)
+            invalidate()
+        }
+
+        /** Put a picked-up handle back where it was (screen off). */
+        fun revertLift() {
+            if (!lifted) return
+            if (BuildConfig.DEBUG) Log.d("Gestura", "edge drop ${side.name.lowercase()} Revert")
+            lifted = false
+            pressed = false
+            if (shown) show(force = true)
+            invalidate()
+        }
+
+        private fun liftHaptic(constant: Int, minSdk: Int = 0) {
+            if (Build.VERSION.SDK_INT >= minSdk && Prefs.vibrates(context)) performHapticFeedback(constant)
         }
 
         /** Adjust mode: drag the handle to move it, or one of its ends to resize it. */
@@ -360,7 +506,7 @@ class EdgeHandles(
             val c = config ?: return
             val dark = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
                 Configuration.UI_MODE_NIGHT_YES
-            if (c.editing) return drawEditing(canvas, dark)
+            if (c.editing || lifted) return drawEditing(canvas, dark)
             val baseAlpha = when (c.style) {
                 HandleStyle.HIDDEN -> 0f
                 HandleStyle.SUBTLE -> 0.35f
@@ -425,6 +571,9 @@ class EdgeHandles(
     companion object {
         const val HOLD_MS = 380L
         private const val EDIT_WIDTH_DP = 44
+        private const val NO_MOVE_DP = 8
+        private const val CANCEL_INWARD_DP = 96
+        private const val START_BAND_DP = 12
         private const val MIN_LENGTH_DP = 64
         private const val GRAB_DP = 28
         private val ACTIVATE = if (Build.VERSION.SDK_INT >= 34) HapticFeedbackConstants.GESTURE_THRESHOLD_ACTIVATE else 0

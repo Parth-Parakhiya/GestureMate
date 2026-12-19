@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="action_previous_app">前のアプリ</string>
+    <string name="hud_no_previous_app">前のアプリはありません</string>
+    <string name="action_app_shortcut">アプリのショートカット</string>
+    <string name="s8_shortcut_pick">ショートカットを選ぶ</string>
+    <string name="s8_shortcut_home_only">このアプリのショートカットはホーム画面でのみ使えます。</string>
+    <string name="s8_shortcut_missing">アプリのショートカット — もう一度設定してください</string>
+    <string name="hud_shortcut_missing">このスマートフォンではショートカットが設定されていません</string>
+    <string name="recent_unavailable">実行できませんでした</string>
+    <string name="disclosure_previous_app">「前のアプリ」をジェスチャーに割り当てている間は、その前に使っていたアプリをメモリ内にのみ記憶します。</string>
+</resources>

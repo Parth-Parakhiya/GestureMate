@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stage 8: the island's stack of cards. -->
+<resources>
+    <!-- A card in the open island, for TalkBack: its name, then where it is ("Song, 2 of 5"). -->
+    <string name="s8_card_of">%1$s, %3$d में से %2$d</string>
+    <!-- TalkBack's action that closes the open island. -->
+    <string name="s8_stack_close">बंद करें</string>
+    <!-- A widget's card in the open island, for TalkBack; %1$s is the widget's name. -->
+    <string name="s8_card_widget">विजेट, %1$s</string>
+</resources>

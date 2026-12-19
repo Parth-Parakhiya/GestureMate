@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="s8_edge_lock">Travar a posição das alças</string>
+    <string name="s8_edge_lock_sub">Impede que um toque longo mova as alças.</string>
+</resources>

@@ -94,7 +94,7 @@
     <string name="volume_how">वॉल्यूम बटन को जल्दी से दो बार दबाएं। एक बार दबाने, दबाए रखने या तीन या ज़्यादा बार जल्दी दबाने पर वॉल्यूम पहले की तरह बदलता है।</string>
     <string name="edge_title">किनारे के जेस्चर</string>
     <string name="edge_desc">किनारे के हैंडल से स्वाइप करें</string>
-    <string name="edge_how">स्क्रीन के किनारे के हैंडल से अंदर की ओर स्वाइप करें: सीधे, तिरछे ऊपर या नीचे, या स्वाइप करके रुकें। हैंडल पर टैप ऐप तक पहुंच जाता है।</string>
+    <string name="edge_how">स्क्रीन के किनारे के हैंडल से अंदर की ओर स्वाइप करें: सीधे, तिरछे ऊपर या नीचे, या स्वाइप करके रुकें। हैंडल पर टैप ऐप तक पहुंच जाता है। हैंडल को ले जाने के लिए उसे छूकर रोके रखें।</string>
     <string name="bubble_title">फ़्लोटिंग बटन</string>
     <string name="bubble_desc">आपके ऐप के ऊपर एक छोटा बटन</string>
     <string name="bubble_how">बटन पर टैप, डबल टैप या देर तक दबाएं। उसे कहीं भी खींचें, वह सबसे पास वाले किनारे पर चला जाएगा।</string>
@@ -130,7 +130,6 @@
     <string name="g_try_volume_down">पहचान लिया: वॉल्यूम डाउन दो बार</string>
     <string name="g_seconds">%1$s सेकंड</string>
     <string name="g_no_sensor">आपके फ़ोन में इस जेस्चर के लिए ज़रूरी सेंसर नहीं है।</string>
-    <string name="g_no_screen_off">आपका फ़ोन स्क्रीन बंद होने पर यह जेस्चर इस्तेमाल नहीं कर सकता।</string>
     <string name="g_builtin_quick_tap">आपके Pixel में पहले से क्विक टैप है (सेटिंग → सिस्टम → जेस्चर)। अगर वह चालू है, तो दोनों में से एक बंद करें ताकि एक टैप से दो कार्रवाइयां न चलें।</string>
     <string name="g_builtin_flip">आपके Pixel में पहले से फ़्लिप टू श्श है। अगर वह चालू है, तो दोनों में से एक ही इस्तेमाल करें।</string>
     <string name="g_permission_dnd_title">परेशान न करें की अनुमति दें</string>
@@ -182,7 +181,7 @@
     <string name="edge_slide_down">किनारे पर नीचे स्लाइड करें</string>
     <string name="edge_double_tap">हैंडल पर डबल टैप करें</string>
     <string name="edge_adjust_button">स्क्रीन पर एडजस्ट करें</string>
-    <string name="edge_adjust_button_sub">हैंडल को उनके किनारे पर कहीं भी ले जाएँ और उनकी लंबाई बदलें</string>
+    <string name="edge_adjust_button_sub">हैंडल को उनके किनारे पर कहीं भी ले जाएँ और उनकी लंबाई बदलें। हैंडल को ले जाने के लिए उसे छूकर रोके रखें।</string>
     <string name="edge_adjust_go">एडजस्ट करें</string>
     <string name="edge_adjust_title">किनारे के हैंडल एडजस्ट करें</string>
     <string name="edge_adjust_body">हैंडल को खिसकाने के लिए उसे खींचें। उसे लंबा या छोटा करने के लिए उसके गोल सिरों को खींचें।</string>

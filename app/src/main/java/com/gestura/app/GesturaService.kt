@@ -84,6 +84,8 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
         val isHome: Boolean,
         val statusBarHeight: Int,
         val keyboard: Boolean,
+        /** Top of the keyboard window in screen pixels, null without a keyboard. */
+        val imeTop: Int? = null,
     )
 
     private val handler = Handler(Looper.getMainLooper())
@@ -105,6 +107,10 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
     /** What the edge handles look like right now (null while hidden), so the floating button can keep clear. */
     private var edgesShown: EdgeHandles.Config? = null
     private var bubble: FloatingButton? = null
+    private var bubbleMenu: BubbleMenu? = null
+
+    /** What was in front when the button was last placed: the menu's "Hide in this app" acts on it. */
+    private var bubbleFront: Front? = null
     private var keepAwake: KeepAwake? = null
     private var runner: ActionRunner? = null
     private var motion: MotionHub? = null
@@ -138,6 +144,7 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
                 volume?.cancel()
                 restoreAdaptiveBrightness()
                 EdgeAdjust.active.value = false
+                edges?.revertLift() // a handle being carried goes back
                 updateWarm() // the ready windows go while the screen is off
             }
             if (intent.action == Intent.ACTION_SCREEN_ON) {
@@ -152,6 +159,24 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
             if (intent.action == Intent.ACTION_USER_PRESENT) island?.unlocked()
             if (intent.action != Intent.ACTION_USER_PRESENT) motion?.update(power.isInteractive)
             refresh()
+        }
+    }
+
+    /**
+     * The display turning on or off, which comes well before the screen-on broadcast: the motion
+     * sensors switch over right away, so a chop just after pressing power is caught.
+     */
+    private var displayWasOn: Boolean? = null
+    private val displayListener = object : DisplayManager.DisplayListener {
+        override fun onDisplayAdded(displayId: Int) = Unit
+        override fun onDisplayRemoved(displayId: Int) = Unit
+        override fun onDisplayChanged(displayId: Int) {
+            if (displayId != Display.DEFAULT_DISPLAY) return
+            val on = getSystemService(DisplayManager::class.java).getDisplay(displayId)?.state == Display.STATE_ON
+            if (on == displayWasOn) return
+            displayWasOn = on
+            log { "display ${if (on) "on" else "off"}" }
+            motion?.update(power.isInteractive)
         }
     }
 
@@ -186,7 +211,12 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
         watcher = TouchWatcher(this) { onScreenTouchDown() }
         fade = FadeOverlay(this)
         torch = runCatching { Torch(this) }.getOrNull()
-        island = IslandController(this)
+        // An island window was added: the open panel goes back on top, and the button's menu
+        // (drawn under it now) closes.
+        island = IslandController(this) {
+            panel?.raise()
+            bubbleMenu?.close()
+        }
         hud = Hud(this) { island?.hudSink() }
         adjustCard = EdgeAdjustCard(this) { finishEdgeAdjust() }
         brightness = BrightnessSlide(this) { hud }
@@ -207,6 +237,7 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
         edges = EdgeHandles(this, this)
         edgeBubble = EdgeBubble(this)
         bubble = FloatingButton(this, this)
+        bubbleMenu = BubbleMenu(this)
         motion = MotionHub(this, ::onMotion)
         volume = VolumeKeys(
             this,
@@ -238,6 +269,9 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
             registerReceiver(screenReceiver, filter)
             registerReceiver(packageReceiver, packages)
         }
+        val displays = getSystemService(DisplayManager::class.java)
+        displayWasOn = displays.getDisplay(Display.DEFAULT_DISPLAY)?.state == Display.STATE_ON
+        displays.registerDisplayListener(displayListener, handler)
 
         // Moving and resizing the edge handles on screen.
         scope.launch {
@@ -278,7 +312,7 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
     private fun updateWarm() {
         if (tornDown) return
         val warm = warmWindows(
-            panelReachable = StatusChecks.slotChoices(this).any { it.action == TapAction.SHORTCUTS_PANEL },
+            panelReachable = panelReachable(StatusChecks.slotChoices(this)),
             islandOn = GesturePrefs.on(this, GesturePrefs.ISLAND_ON),
             paused = Prefs.paused(this),
             trimmed = trimmed,
@@ -297,26 +331,29 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
     }
 
     override fun onSharedPreferenceChanged(prefs: SharedPreferences?, key: String?) {
+        GesturePrefs.invalidateAssigned()
+        // Previous app unassigned: forget the remembered app now, not at the next window event.
+        if (!GesturePrefs.anyAssigned(this, TapAction.PREVIOUS_APP)) RecentApps.previousApp.reset()
+        val effects = prefEffects(key)
+        if (effects.isNotEmpty()) {
+            // In this order: it matters (the key filter and motion read what the pause set).
+            PrefEffect.entries.filter { it in effects }.forEach {
+                when (it) {
+                    PrefEffect.ISLAND_SETTINGS -> island?.refreshSettings(key)
+                    PrefEffect.PAUSE -> {
+                        log { "paused ${Prefs.paused(this)}" }
+                        cancelPending()
+                    }
+                    PrefEffect.KEY_FILTER -> updateKeyFilter()
+                    PrefEffect.MOTION -> motion?.update(power.isInteractive)
+                    PrefEffect.REFRESH -> refresh()
+                    PrefEffect.PAUSE_TILE -> PauseTile.refresh(this)
+                    PrefEffect.WARM -> updateWarm()
+                }
+            }
+            return
+        }
         when {
-            key == Prefs.KEY_HOME || key == Prefs.KEY_LOCK_SCREEN || key == Prefs.KEY_STATUS_BAR ||
-                key == Prefs.KEY_IGNORE_GAMES || key == Prefs.KEY_EXCLUDED_APPS -> refresh()
-            // Paused: no gesture listens (sensors and volume keys off), handles and button hidden.
-            key == Prefs.KEY_PAUSED -> {
-                log { "paused ${Prefs.paused(this)}" }
-                cancelPending()
-                updateKeyFilter()
-                motion?.update(power.isInteractive)
-                refresh()
-                PauseTile.refresh(this)
-                updateWarm()
-            }
-            GesturePrefs.isGestureKey(key) -> {
-                if (key!!.startsWith("island_")) island?.refreshSettings(key)
-                updateKeyFilter()
-                motion?.update(power.isInteractive)
-                refresh()
-                updateWarm()
-            }
             // Debug builds: on-device tests act as if a motion gesture was just detected,
             // to check everything after detection (actions, pocket protection, lock screen).
             BuildConfig.DEBUG && key == DEBUG_FIRE -> {
@@ -337,7 +374,10 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
             AccessibilityEvent.TYPE_VIEW_SCROLLED -> markUiActivity(event)
 
             AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED -> {
-                event.packageName?.let { RecentApps.onForeground(this, it.toString()) }
+                event.packageName?.let {
+                    RecentApps.onForeground(this, it.toString())
+                    if (it.toString() == homePackage) launcherWindowWaiter?.invoke(true)
+                }
                 markUiActivity(event)
                 refresh()
             }
@@ -368,6 +408,30 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
     override fun onDestroy() {
         tearDown()
         super.onDestroy()
+    }
+
+    private var launcherWindowWaiter: ((Boolean) -> Unit)? = null
+
+    /** Is the home app a launcher whose Recents is known to open the previous task on a second press? */
+    fun launcherVerified(): Boolean = homePackage in LauncherGuard.VERIFIED_LAUNCHER3
+
+    /**
+     * Calls [onResult] once: true when the launcher's next window change arrives, false after
+     * [timeoutMs] without one.
+     */
+    fun awaitLauncherWindow(timeoutMs: Long, onResult: (Boolean) -> Unit) {
+        launcherWindowWaiter?.invoke(false)
+        lateinit var timeout: Runnable
+        val waiter: (Boolean) -> Unit = { arrived ->
+            if (launcherWindowWaiter != null) {
+                launcherWindowWaiter = null
+                handler.removeCallbacks(timeout)
+                onResult(arrived)
+            }
+        }
+        timeout = Runnable { launcherWindowWaiter?.invoke(false) }
+        launcherWindowWaiter = waiter
+        handler.postDelayed(timeout, timeoutMs)
     }
 
     /**
@@ -651,11 +715,67 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
         runGesture(GesturePrefs.action(this, bubbleSlot(press)), PanelAnchor(side, bubble?.centerY), from = Feature.BUBBLE)
     }
 
-    override fun onBubbleMoved(side: Side, yFraction: Float) {
+    override fun onBubbleMoved(side: Side, yFraction: Float, tucked: Boolean) {
         Prefs.device(this).edit()
             .putString(GesturePrefs.BUBBLE_SIDE, side.name)
             .putInt(GesturePrefs.BUBBLE_Y, (yFraction * 1000).toInt())
+            .putBoolean(GesturePrefs.BUBBLE_TUCKED, tucked)
             .apply()
+    }
+
+    override fun onBubbleHideHour() {
+        Prefs.device(this).edit()
+            .putLong(GesturePrefs.BUBBLE_HIDDEN_UNTIL, System.currentTimeMillis() + BubbleHide.HOUR_MS)
+            .apply()
+        refresh()
+    }
+
+    override fun onBubbleOpenMenu() {
+        openBubbleMenu()
+    }
+
+    /** An app shortcut couldn't start after it was accepted (see [ActionRunner.shortcutFailed]). */
+    fun shortcutFailed() {
+        runner?.shortcutFailed()
+    }
+
+    /** An app shortcut opened (see [ActionRunner.shortcutOpened]). */
+    fun shortcutOpened() {
+        runner?.shortcutOpened()
+    }
+
+    /** The floating button's own menu (its long-press by default). False if there is no button to open it by. */
+    fun openBubbleMenu(): Boolean {
+        val b = bubble ?: return false
+        val menu = bubbleMenu ?: return false
+        val f = bubbleFront
+        // Hiding the launcher's button would hide it on the home screen: not offered there.
+        // The app is fixed now: what is in front when a row is picked may be another one.
+        val target = f?.let { BubbleHide.hideAppTarget(it.pkg, it.isHome, it.locked, packageName) }
+        val items = BubbleMenu.Item.entries.filter { target != null || it != BubbleMenu.Item.HIDE_APP }
+        return menu.open(b.frame, items) { onBubbleMenuPick(it, target) }
+    }
+
+    private fun onBubbleMenuPick(item: BubbleMenu.Item, hideAppPkg: String?) {
+        log { "bubble menu ${item.logName}" }
+        when (item) {
+            BubbleMenu.Item.HIDE_HOUR -> onBubbleHideHour()
+            BubbleMenu.Item.HIDE_APP -> hideAppPkg?.let {
+                GesturePrefs.setBubbleHiddenApps(this, GesturePrefs.bubbleHiddenApps(this) + it)
+                refresh()
+            }
+            BubbleMenu.Item.MOVE_SIDE -> bubble?.moveToOtherSide()
+            // On the lock screen the page would open behind the keyguard: unlock first.
+            BubbleMenu.Item.SETTINGS -> UnlockGate.shared?.run { openSettings(Feature.BUBBLE) } ?: openSettings(Feature.BUBBLE)
+        }
+    }
+
+    /** When "Hide for 1 hour" ends nothing else would place the button again: do it then. */
+    private val bubbleReturn = Runnable { refresh() }
+
+    private fun scheduleBubbleReturn(untilMs: Long) {
+        handler.removeCallbacks(bubbleReturn)
+        BubbleHide.returnDelayMs(untilMs, System.currentTimeMillis())?.let { handler.postDelayed(bubbleReturn, it + 50) }
     }
 
     // ---- shortcuts panel ---------------------------------------------------------------
@@ -739,21 +859,48 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
         val choice = GesturePrefs.action(this, slot)
         if (choice.isNone) return
         val isMovement = g.feature in MOVEMENTS
-        if (inCall()) return blockedOutLoud(g, choice, Block.CALL, isMovement)
-        if (isMovement && screenOn && keyguard.isKeyguardLocked &&
+        val call = inCall()
+        val lock = isMovement && screenOn && keyguard.isKeyguardLocked &&
             !GesturePrefs.on(this, GesturePrefs.MOTION_LOCK_SCREEN)
-        ) return blockedOutLoud(g, choice, Block.LOCK_SCREEN, isMovement)
-        // One movement, one action: the same swing read twice must not run it twice.
-        if (tooSoon.blocked(g, SystemClock.uptimeMillis())) return blocked(g, choice, Block.TOO_SOON, speak = false)
-        // In a pocket or bag, movements are walking, not gestures.
+        if (call || lock) {
+            logGate(g, call, lock)
+            return blockedOutLoud(g, choice, if (call) Block.CALL else Block.LOCK_SCREEN, isMovement)
+        }
+        // One movement, one action: the same swing read twice must not run it twice. A cheap
+        // check first, so an obvious repeat doesn't switch the proximity sensor on.
+        if (tooSoon.blocked(g, SystemClock.elapsedRealtime())) {
+            logGate(g, call, lock, tooSoon = true)
+            return blocked(g, choice, Block.TOO_SOON, speak = false)
+        }
+        // In a pocket or bag, movements are walking, not gestures. A gesture stopped here doesn't
+        // start the too-soon window: a wrong pocket reading mustn't also swallow the retry.
         if (isMovement && GesturePrefs.on(this, GesturePrefs.POCKET_GUARD)) {
-            motion?.checkCovered { covered ->
-                if (covered) blocked(g, choice, Block.POCKET, speak = false) else runGesture(choice, from = g.feature, motion = g)
+            motion?.checkCovered { covered, reading ->
+                if (covered) {
+                    logGate(g, call, lock, tooSoon = false, pocket = reading)
+                    blocked(g, choice, Block.POCKET, speak = false)
+                } else {
+                    claimAndRun(g, choice, call, lock, pocket = reading)
+                }
             }
         } else {
-            runGesture(choice, from = g.feature, motion = g)
+            claimAndRun(g, choice, call, lock, pocket = null)
         }
     }
+
+    /**
+     * The last step of [onMotion]: claims the too-soon window right as [g] is about to run, so a
+     * second detection can't slip in while its action runs. Main thread, so check and claim are one.
+     */
+    private fun claimAndRun(g: MotionHub.Gesture, choice: ActionChoice, call: Boolean, lock: Boolean, pocket: String?) {
+        val claimed = tooSoon.tryClaim(g, SystemClock.elapsedRealtime())
+        logGate(g, call, lock, tooSoon = !claimed, pocket = pocket)
+        if (claimed) runGesture(choice, from = g.feature, motion = g) else blocked(g, choice, Block.TOO_SOON, speak = false)
+    }
+
+    /** Debug builds: what each check in [onMotion] said ("-": not reached). Pocket is the raw proximity reading. */
+    private fun logGate(g: MotionHub.Gesture, call: Boolean, lock: Boolean, tooSoon: Boolean? = null, pocket: String? = null) =
+        log { "gate $g call=$call lock=$lock tooSoon=${tooSoon ?: "-"} pocket=${pocket ?: "-"}" }
 
     /**
      * A call or the lock screen blocked a motion gesture: say so only where it can be seen (see
@@ -763,7 +910,7 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
     private fun blockedOutLoud(g: MotionHub.Gesture, choice: ActionChoice, block: Block, isMovement: Boolean) {
         val m = motion
         if (isMovement && m != null) {
-            m.checkCovered { covered -> blocked(g, choice, block, blockSpeaks(block, displayOn(), covered)) }
+            m.checkCovered { covered, _ -> blocked(g, choice, block, blockSpeaks(block, displayOn(), covered)) }
         } else {
             blocked(g, choice, block, blockSpeaks(block, displayOn(), covered = false))
         }
@@ -788,6 +935,7 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
             )
             else -> runner?.feedback(Outcome.SWALLOWED, null)
         }
+        motion?.releaseWake()
     }
 
     /**
@@ -799,7 +947,7 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
 
     /**
      * Runs [choice] for a gesture of [from] and records it in Recent gestures. [motion]: a motion
-     * gesture, which starts the too-soon window when its action ran.
+     * gesture, whose wake lock (taken if the screen was off) ends once the action has run.
      */
     private fun runGesture(
         choice: ActionChoice,
@@ -808,17 +956,15 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
         motion: MotionHub.Gesture? = null,
     ) {
         if (Prefs.paused(this)) return
-        val detectedAt = SystemClock.uptimeMillis()
-        runner?.run(choice, anchor) { outcome -> afterGesture(choice, from, outcome, motion, detectedAt) }
+        runner?.run(choice, anchor) { outcome -> afterGesture(choice, from, outcome, motion) }
     }
 
-    private fun afterGesture(choice: ActionChoice, from: Feature, outcome: Outcome, motion: MotionHub.Gesture?, detectedAt: Long) {
-        if (outcome.ok) Prefs.recordSuccess(this)
-        if (outcome.ok && motion != null) tooSoon.ran(motion, detectedAt)
-        if (outcome != Outcome.NOTHING) {
-            val block = if (outcome == Outcome.NEEDS_ACCESS) Block.NEEDS_ACCESS else null
-            RecentGestures.record(this, RecentEvent(System.currentTimeMillis(), from, choice, block))
+    private fun afterGesture(choice: ActionChoice, from: Feature, outcome: Outcome, motion: MotionHub.Gesture?) {
+        if (countsAsSuccess(choice.action, outcome)) Prefs.recordSuccess(this)
+        if (recordsRecent(choice.action, outcome)) {
+            RecentGestures.record(this, RecentEvent(System.currentTimeMillis(), from, choice, recentBlock(outcome)))
         }
+        if (motion != null) this.motion?.releaseWake()
     }
 
     private fun inCall(): Boolean = audio.mode != AudioManager.MODE_NORMAL
@@ -927,10 +1073,9 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
         }
         // Count a success only once the action really happened (a faded lock
         // reports its result after the fade).
-        val detectedAt = SystemClock.uptimeMillis()
         runner?.run(choice) { outcome ->
             log { "run ${choice.encode()} on $surface -> ${outcome.ok} $outcome" }
-            afterGesture(choice, Feature.DOUBLE_TAP, outcome, null, detectedAt)
+            afterGesture(choice, Feature.DOUBLE_TAP, outcome, null)
             if (outcome.ok) {
                 if (taps == 2) {
                     when (surface) {
@@ -997,9 +1142,12 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
         updateIsland(f)
     }
 
+    /** A fullscreen app (no status bar) in front while [hideFullscreen] is on. */
+    private fun hiddenFullscreen(f: Front, hideFullscreen: String): Boolean =
+        GesturePrefs.on(this, hideFullscreen) && !f.isHome && !f.locked && f.statusBarHeight == 0
+
     private fun hiddenFor(f: Front, hideFullscreen: String, hideKeyboard: String): Boolean =
-        (GesturePrefs.on(this, hideFullscreen) && !f.isHome && !f.locked && f.statusBarHeight == 0) ||
-            (GesturePrefs.on(this, hideKeyboard) && f.keyboard)
+        hiddenFullscreen(f, hideFullscreen) || (GesturePrefs.on(this, hideKeyboard) && f.keyboard)
 
     private fun updateEdges(f: Front?) {
         val e = edges ?: return
@@ -1034,6 +1182,7 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
             style = GesturePrefs.edgeStyle(this),
             holdSides = holdSides,
             editing = adjusting,
+            lockPosition = GesturePrefs.on(this, GesturePrefs.EDGE_LOCK),
         )
         e.show(config)
         edgesShown = config
@@ -1061,15 +1210,22 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
 
     private fun updateBubble(f: Front?) {
         val b = bubble ?: return
+        bubbleFront = f
+        val hiddenUntil = Prefs.device(this).getLong(GesturePrefs.BUBBLE_HIDDEN_UNTIL, 0L)
+        scheduleBubbleReturn(hiddenUntil)
         val allowedHere = when {
             f == null -> false
             f.locked -> GesturePrefs.on(this, GesturePrefs.BUBBLE_LOCK_SCREEN) && !f.appOverLock
             else -> f.pkg != null && (f.isHome || !isExcluded(f.pkg))
         }
+        val keyboardChoice = GesturePrefs.bubbleKeyboard(this)
         val show = allowedHere && !Prefs.paused(this) && GesturePrefs.on(this, GesturePrefs.BUBBLE_ON) && panel?.isOpen != true &&
             !EdgeAdjust.active.value &&
-            !hiddenFor(f!!, GesturePrefs.BUBBLE_HIDE_FULLSCREEN, GesturePrefs.BUBBLE_HIDE_KEYBOARD)
+            !BubbleHide.hiddenNow(hiddenUntil, System.currentTimeMillis(), f?.pkg, GesturePrefs.bubbleHiddenApps(this)) &&
+            !hiddenFullscreen(f!!, GesturePrefs.BUBBLE_HIDE_FULLSCREEN) &&
+            !(keyboardChoice == BubbleKeyboard.HIDE && f.keyboard)
         if (!show) {
+            bubbleMenu?.close()
             b.hide()
             return
         }
@@ -1082,6 +1238,8 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
                 yFraction = prefs.getInt(GesturePrefs.BUBBLE_Y, DEFAULT_BUBBLE_Y) / 1000f,
                 leftInsetDp = edgesShown?.takeIf { it.left != null }?.widthDp ?: 0,
                 rightInsetDp = edgesShown?.takeIf { it.right != null }?.widthDp ?: 0,
+                tucked = prefs.getBoolean(GesturePrefs.BUBBLE_TUCKED, false),
+                imeTop = if (keyboardChoice == BubbleKeyboard.ABOVE) f!!.imeTop else null,
             ),
         )
     }
@@ -1090,26 +1248,30 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
         if (!power.isInteractive) return null
         val all = windows
         val focused = all.firstOrNull { it.isActive }
-        // Gestura's own reply box takes focus while typing (with a moment of no focus on the way);
-        // the app under it is still in front.
-        val replying = island?.replyOpen == true
+        // Gestura's own reply box takes focus while typing, and the island's open stack for Back
+        // (with a moment of no focus on the way); the app under it is still in front.
+        val replying = island?.replyOpen == true || island?.stackOpen == true || bubbleMenu?.isOpen == true
         val active = if (replying && (focused == null || focused.type == AccessibilityWindowInfo.TYPE_ACCESSIBILITY_OVERLAY)) {
             all.firstOrNull { it.type == AccessibilityWindowInfo.TYPE_APPLICATION } ?: focused
         } else {
             focused
         }
-        val keyboard = all.any { it.type == AccessibilityWindowInfo.TYPE_INPUT_METHOD }
+        val imeBounds = Rect()
+        val ime = all.firstOrNull { it.type == AccessibilityWindowInfo.TYPE_INPUT_METHOD }
+        ime?.getBoundsInScreen(imeBounds)
+        val imeTop = if (ime != null) imeBounds.top else null
+        val keyboard = ime != null
 
         if (keyguard.isKeyguardLocked) {
             return Front(
                 locked = true,
                 appOverLock = active?.type == AccessibilityWindowInfo.TYPE_APPLICATION,
-                pkg = null, isHome = false, statusBarHeight = 0, keyboard = keyboard,
+                pkg = null, isHome = false, statusBarHeight = 0, keyboard = keyboard, imeTop = imeTop,
             )
         }
         val pkg = active?.takeIf { it.type == AccessibilityWindowInfo.TYPE_APPLICATION }
             ?.root?.packageName?.toString()
-            ?: return Front(false, false, null, false, 0, keyboard)
+            ?: return Front(false, false, null, false, 0, keyboard, imeTop)
         if (pkg != lastForeground) {
             lastForeground = pkg
             notHomeMemo = null // a new app in front: re-check it once
@@ -1121,6 +1283,7 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
             isHome = isHomeApp(pkg),
             statusBarHeight = visibleStatusBarHeight(all),
             keyboard = keyboard,
+            imeTop = imeTop,
         )
     }
 
@@ -1309,13 +1472,17 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
     private fun tearDown() {
         if (tornDown) return
         tornDown = true
-        handler.removeCallbacksAndMessages(null)
+        handler.removeCallbacksAndMessages(null) // includes the launcher-wait timeout
+        launcherWindowWaiter = null
         UnlockGate.shared = null
+        // PRIVACY.md: the previous app is forgotten when Gestura stops (the process may live on).
+        RecentApps.previousApp.reset()
         scope.cancel()
         Prefs.of(this).unregisterOnSharedPreferenceChangeListener(this)
         Prefs.device(this).unregisterOnSharedPreferenceChangeListener(this)
         runCatching { unregisterReceiver(screenReceiver) }
         runCatching { unregisterReceiver(packageReceiver) }
+        runCatching { getSystemService(DisplayManager::class.java).unregisterDisplayListener(displayListener) }
         watcher?.hide()
         strip?.hide()
         fade?.hide()
@@ -1328,6 +1495,7 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
         panel?.release()
         edges?.hide()
         edgeBubble?.hide()
+        bubbleMenu?.close()
         bubble?.hide()
         motion?.release()
         volume?.cancel()
@@ -1341,6 +1509,7 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
         panel = null
         edges = null
         bubble = null
+        bubbleMenu = null
         motion = null
         volume = null
         runner = null

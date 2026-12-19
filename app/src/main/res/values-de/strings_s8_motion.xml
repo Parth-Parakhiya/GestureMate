@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="s8_screen_off_cheap">Funktioniert bei ausgeschaltetem Display. Braucht etwas mehr Akku.</string>
+    <string name="s8_screen_off_awake">Hält dein Smartphone halb wach, solange das Display aus ist und du es bei dir trägst. Das braucht spürbar mehr Akku. Hat es 15 Minuten still gelegen, schalte zuerst einmal das Display ein.</string>
+    <string name="s8_screen_off_awake_always">Hält dein Smartphone halb wach, solange das Display aus ist. Das braucht spürbar mehr Akku.</string>
+    <string name="s8_awake_title">Smartphone halb wach halten?</string>
+    <string name="s8_awake_body">Dein Smartphone hat keinen stromsparenden Bewegungssensor. Damit Gestura diese Geste bei ausgeschaltetem Display bemerkt, muss es das Smartphone halb wach halten. Das braucht spürbar mehr Akku.</string>
+    <string name="s8_awake_ok">Einschalten</string>
+    <string name="s8_still_too">Auch wenn es still liegt</string>
+    <string name="s8_still_too_sub">Funktioniert auch, nachdem das Smartphone still gelegen hat. Braucht über Nacht mehr Akku.</string>
+</resources>

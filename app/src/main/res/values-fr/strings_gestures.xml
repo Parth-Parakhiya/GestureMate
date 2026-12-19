@@ -94,7 +94,7 @@
     <string name="volume_how">Appuyez deux fois rapidement sur un bouton de volume. Un appui, un appui maintenu ou trois appuis rapides ou plus changent toujours le volume.</string>
     <string name="edge_title">Gestes sur les bords</string>
     <string name="edge_desc">Balayez depuis une poignée sur le bord</string>
-    <string name="edge_how">Balayez vers l\'intérieur depuis la poignée sur le côté de l\'écran : tout droit, en diagonale vers le haut ou le bas, ou balayez et maintenez. Un appui sur la poignée est transmis à l\'app.</string>
+    <string name="edge_how">Balayez vers l\'intérieur depuis la poignée sur le côté de l\'écran : tout droit, en diagonale vers le haut ou le bas, ou balayez et maintenez. Un appui sur la poignée est transmis à l\'app. Maintenez une poignée appuyée pour la déplacer.</string>
     <string name="bubble_title">Bouton flottant</string>
     <string name="bubble_desc">Un petit bouton au-dessus de vos apps</string>
     <string name="bubble_how">Appuyez, appuyez deux fois ou appuyez longuement sur le bouton. Faites-le glisser où vous voulez : il se range contre le bord le plus proche.</string>
@@ -130,7 +130,6 @@
     <string name="g_try_volume_down">Reconnu : volume bas deux fois</string>
     <string name="g_seconds">%1$s s</string>
     <string name="g_no_sensor">Votre téléphone n\'a pas le capteur nécessaire à ce geste.</string>
-    <string name="g_no_screen_off">Votre téléphone ne peut pas utiliser ce geste écran éteint.</string>
     <string name="g_builtin_quick_tap">Votre Pixel intègre Appui rapide (Paramètres → Système → Gestes). S\'il est activé, désactivez l\'un des deux pour qu\'un appui ne lance pas deux actions.</string>
     <string name="g_builtin_flip">Votre Pixel intègre Retourner pour Chut. S\'il est activé, utilisez l\'un ou l\'autre.</string>
     <string name="g_permission_dnd_title">Autoriser l\'accès à Ne pas déranger</string>
@@ -183,7 +182,7 @@
     <string name="edge_slide_down">Glisser vers le bas le long du bord</string>
     <string name="edge_double_tap">Appuyer deux fois sur la poignée</string>
     <string name="edge_adjust_button">Ajuster à l\'écran</string>
-    <string name="edge_adjust_button_sub">Placez les poignées n\'importe où sur leur bord et changez leur longueur</string>
+    <string name="edge_adjust_button_sub">Placez les poignées n\'importe où sur leur bord et changez leur longueur. Maintenez une poignée appuyée pour la déplacer.</string>
     <string name="edge_adjust_go">Ajuster</string>
     <string name="edge_adjust_title">Ajuster les poignées de bord</string>
     <string name="edge_adjust_body">Faites glisser une poignée pour la déplacer. Faites glisser ses extrémités rondes pour l\'allonger ou la raccourcir.</string>

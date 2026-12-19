@@ -35,9 +35,13 @@ Gestura uses Android's Accessibility Service API. This is the only way Android l
 
 **Only if you turn on "USB"** in the island's settings, Gestura shows when the phone is connected to a computer and the product name of a USB device (a keyboard, a drive) you plug in. It doesn't open or read the device.
 
-**Only if you put a widget in the island**, Android asks you to allow Gestura to create widgets, and the widget's own app draws it inside the island, just as on a home screen. Gestura only shows it; it doesn't read, keep or send what the widget displays. Removing the widget in Gestura's settings gives it back.
+**Only if you put widgets in the island**, Android asks you to allow Gestura to create widgets, and each widget's own app draws it inside the island, just as on a home screen. Gestura only shows them; it doesn't read, keep or send what a widget displays. Removing a widget in Gestura's settings gives it back.
 
 **Only if you turn on "Show recent apps" in the shortcuts panel's settings** (it's off until you do), Gestura also remembers the names (package names) of the last 12 apps you opened, so the panel can show them. This list is kept only on your phone, in Gestura's private storage. It is not included in Android backups, is never sent anywhere, and is deleted when you turn the setting off or uninstall Gestura.
+
+**Only while "Previous app" is assigned** to a gesture, the floating button or a shortcuts panel item, Gestura also remembers the name of the app you used before the one in front, so it can switch back to it. This is held in memory only, never saved to storage or backed up, never sent anywhere, and is forgotten when the action is unassigned or Gestura stops.
+
+**Only if you assign "App shortcut"** to a gesture or the floating button, Gestura keeps the shortcut you picked (its name, icon and what it opens). It may contain a phone number or an address. It is kept only on your phone, in Gestura's private storage, is not included in Android backups, is never sent anywhere, and is deleted when you pick a different action for that gesture or uninstall Gestura. Before it opens, Gestura removes anything that would hand an app access to your data, and turns a direct call into the dialer so you press the call button yourself.
 
 Apart from that list, the name of the app in front is used only at that moment, on your phone. It is never logged, stored or sent anywhere.
 
@@ -54,9 +58,11 @@ Every extra gesture is off until you turn it on in **Gestures**. Depending on wh
 - mutes or unmutes media volume, and keeps the screen on with "Stay awake" until you turn it off or the screen goes off, only when you choose those actions;
 - checks whether Wi-Fi, Bluetooth, location and battery saver are on, only to show their state in the shortcuts panel when you add them. Gestura can't switch these itself; tapping one opens Android's own controls.
 
+**Only if you turn on "Screen off too" for chop or twist on a phone without low-power wake-up motion sensors**, Gestura asks you first, for each of the two, then keeps the phone partly awake while the screen is off so it can keep reading the motion sensor. It lets the phone sleep again once the phone has lain still for 15 minutes, and wakes it again when the phone is moved. With "Also while it lies still" on, or on phones without a significant-motion sensor (which Gestura needs to notice the phone being moved again), it doesn't let the phone sleep when it lies still: the phone stays partly awake whenever the screen is off. This uses noticeably more battery; it reads nothing else.
+
 Sensor readings are used in the moment to recognise a gesture, and then thrown away. They are never stored or sent anywhere.
 
-Gestura does **not** read text on your screen and does not record what you type. Unless you turn on recent apps in the shortcuts panel, it does not keep track of which apps you use. Nothing it observes leaves your phone.
+Gestura does **not** read text on your screen and does not record what you type. Unless you turn on recent apps in the shortcuts panel or assign Previous app to a gesture, it does not keep track of which apps you use. Nothing it observes leaves your phone.
 
 ## Data stored on your phone
 
@@ -66,7 +72,7 @@ Gestura saves only your settings (for example, tap speed, chosen actions and you
 
 **Status checks.** The Status page checks whether Gestura's own permissions are still granted (for example notifications or Do Not Disturb access) and whether Android limits it in the background. It reads only Gestura's own state, on the phone, and stores nothing about it.
 
-If Android backup is on for your phone, Android may include your settings (not the recent-apps list or recent gestures) in your Google account backup so they're restored on a new phone. Places on this phone's screen (where you left the floating button and edge handles) and the island's widget stay out of the backup, because they fit only this phone. Gestura itself sends nothing anywhere.
+If Android backup is on for your phone, Android may include your settings (not the recent-apps list or recent gestures) in your Google account backup so they're restored on a new phone. Places on this phone's screen (where you left the floating button and edge handles), the island's widgets, app shortcuts, whether the floating button is tucked away or hidden for now, and your agreement to keep the phone partly awake stay out of the backup, because they fit only this phone. Gestura itself sends nothing anywhere.
 
 If you install Gestura from Google Play, it may ask Google Play to show the standard "rate this app" prompt after you've used it a while. That prompt is shown by Google Play; Gestura doesn't send any data for it.
 
@@ -79,7 +85,7 @@ The "Report a problem" button lets you either email the developer (parthparakhiy
 | Permission | Why |
 |---|---|
 | Accessibility Service | Detect home-screen and lock-screen taps, and lock the screen |
-| Vibrate | Feedback vibrations when a gesture runs or is blocked (Settings → Feedback can turn them off) |
+| Vibrate | Feedback vibrations when a gesture runs or is blocked (Home → Feedback can turn them off) |
 | Notifications | Optional alert if Android turns Gestura's service off |
 | See launchable apps | List your apps in the optional exclusion pickers (status bar, island notifications) |
 | Run at startup | Keeps that alert's periodic check scheduled after a reboot |
@@ -90,6 +96,7 @@ The "Report a problem" button lets you either email the developer (parthparakhiy
 | Notification access | Optional, granted in Android settings: the island's music, calls, timers, navigation, live updates and notification previews |
 | Nearby devices | Optional, asked for only when you turn on the island's Bluetooth devices alert: device names and battery |
 | High-rate sensors | Back tap needs the motion sensor read quickly to tell a tap from a bump |
+| Prevent the phone from sleeping | When any motion gesture is noticed with the screen off: holds the phone partly awake for a few seconds, so its action can finish. And, after asking, while the screen is off for "Screen off too" on a phone without wake-up motion sensors (see above) |
 | Advanced Protection status | Only reads whether Android's Advanced Protection is on, to explain why Gestura's service is off |
 
 Gestura does not request internet, location, contacts, storage, camera or microphone access. The flashlight action and the island's flashlight brightness use Android's torch API, which needs no camera permission. The camera action opens your camera app; Gestura itself never uses the camera.

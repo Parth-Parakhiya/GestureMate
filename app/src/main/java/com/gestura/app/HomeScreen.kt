@@ -64,6 +64,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -355,7 +356,7 @@ internal fun DoubleTapOptions(onOpenExclusions: () -> Unit) {
     var timeout by remember { mutableIntStateOf(Prefs.timeout(context).toInt()) }
     var doubleAction by remember { mutableStateOf(Prefs.doubleAction(context)) }
     var tripleAction by remember { mutableStateOf(Prefs.tripleAction(context)) }
-    var picking by remember { mutableStateOf<ActionSlot?>(null) }
+    var picking by rememberSaveable { mutableStateOf<ActionSlot?>(null) }
 
     // The page's main switch changes all three at once; follow it.
     DisposableEffect(Unit) {
@@ -433,6 +434,7 @@ internal fun DoubleTapOptions(onOpenExclusions: () -> Unit) {
                 else R.string.setting_triple_action
             ),
             allowNone = slot == ActionSlot.TRIPLE,
+            slotKey = if (slot == ActionSlot.DOUBLE) Prefs.DOUBLE_TAP.key else Prefs.TRIPLE_TAP.key,
             selected = if (slot == ActionSlot.DOUBLE) doubleAction else tripleAction,
             onPick = { choice ->
                 if (slot == ActionSlot.DOUBLE) {

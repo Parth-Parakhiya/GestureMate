@@ -2,7 +2,10 @@ package com.gestura.app
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Assert.assertFalse
 import org.junit.Test
+import java.time.ZoneId
+import java.time.ZonedDateTime
 
 /** The recent-gestures list: what it keeps, for how long, and that a line holds nothing else. */
 class RecentGesturesTest {
@@ -57,4 +60,43 @@ class RecentGesturesTest {
 
     @Test
     fun clearedListDecodesEmpty() = assertTrue(RecentGestures.decode(RecentGestures.encode(emptyList())).isEmpty())
+
+    @Test
+    fun labelShowsDayWhenNotToday() {
+        val utc = ZoneId.of("UTC")
+        val now = ZonedDateTime.of(2026, 12, 16, 10, 0, 0, 0, utc).toInstant().toEpochMilli()
+        assertEquals(DayLabel.TODAY, dayLabel(now - hour, now, utc))
+        assertEquals(DayLabel.YESTERDAY, dayLabel(now - 12 * hour, now, utc))
+        assertEquals(DayLabel.OLDER, dayLabel(now - 50 * hour, now, utc))
+    }
+
+    // ---- what a gesture's run leaves in Recent gestures ----
+
+    /** Previous app with none, or a shortcut that can't start: listed as not run, not as a success. */
+    @Test fun blockedRunIsListedAsUnavailable() {
+        assertEquals(Block.UNAVAILABLE, recentBlock(Outcome.BLOCKED))
+        assertEquals(Block.NEEDS_ACCESS, recentBlock(Outcome.NEEDS_ACCESS))
+        assertEquals(null, recentBlock(Outcome.DONE))
+        assertTrue(recordsRecent(TapAction.PREVIOUS_APP, Outcome.BLOCKED))
+        assertTrue(recordsRecent(TapAction.APP_SHORTCUT, Outcome.BLOCKED))
+    }
+
+    @Test fun unavailableSurvivesTheFile() {
+        val e = RecentEvent(5, Feature.DOUBLE_TAP, ActionChoice.of(TapAction.PREVIOUS_APP), Block.UNAVAILABLE)
+        assertEquals(listOf(e), RecentGestures.decode(RecentGestures.encode(listOf(e))))
+    }
+
+    /** Opening the button's menu isn't worth listing; nothing done isn't either. */
+    @Test fun buttonMenuNotListed() {
+        assertFalse(recordsRecent(TapAction.BUTTON_MENU, Outcome.DONE))
+        assertFalse(recordsRecent(TapAction.HOME, Outcome.NOTHING))
+        assertTrue(recordsRecent(TapAction.HOME, Outcome.DONE))
+    }
+
+    /** A shortcut counts toward the rating prompt once it has really opened, not when it was handed over. */
+    @Test fun shortcutCountsOnlyOnceOpened() {
+        assertFalse(countsAsSuccess(TapAction.APP_SHORTCUT, Outcome.DONE))
+        assertTrue(countsAsSuccess(TapAction.OPEN_APP, Outcome.DONE))
+        assertFalse(countsAsSuccess(TapAction.PREVIOUS_APP, Outcome.BLOCKED))
+    }
 }

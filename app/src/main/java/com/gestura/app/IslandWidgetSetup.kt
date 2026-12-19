@@ -7,17 +7,19 @@ import android.appwidget.AppWidgetProviderInfo
 import android.content.Context
 import android.content.Intent
 import com.gestura.app.island.IslandWidget
+import com.gestura.app.island.WidgetList
+import com.gestura.app.island.WidgetRef
 
 /**
  * Putting an app widget in the island, the way a home screen does: pick a provider, get Android's
  * permission to bind it (asked once per app), let the widget configure itself, then keep its id.
- * The island's service shows whatever id is saved.
+ * The island's service shows the saved ids, up to [WidgetList.MAX].
  */
 object IslandWidgetSetup {
 
     const val REQUEST_CONFIGURE = 0x15A4
 
-    /** The id waiting for its configure screen, so a cancel can give it back. */
+    /** The id of the flow now waiting for its configure screen, so a cancel can give it back. */
     private var pending = IslandWidget.NO_WIDGET
 
     private fun host(context: Context) = AppWidgetHost(context.applicationContext, IslandWidget.HOST_ID)
@@ -80,28 +82,27 @@ object IslandWidgetSetup {
         runCatching { host(context).deleteAppWidgetId(id) }
     }
 
-    /** Takes the widget out of the island. */
-    fun remove(context: Context) {
-        val old = GesturePrefs.int(context, GesturePrefs.ISLAND_WIDGET_ID)
-        if (old != IslandWidget.NO_WIDGET) cancel(context, old)
-        Prefs.device(context).edit()
-            .putInt(GesturePrefs.ISLAND_WIDGET_ID, IslandWidget.NO_WIDGET)
-            .remove(GesturePrefs.ISLAND_WIDGET_PKG)
-            .apply()
+    /** Takes one widget out of the island and gives its id back. */
+    fun remove(context: Context, id: Int) {
+        cancel(context, id)
+        IslandWidget.save(context, WidgetList.remove(IslandWidget.list(context), id))
     }
 
+    /** Moves a widget [delta] places in the island's order (negative is up). */
+    fun move(context: Context, id: Int, delta: Int) {
+        IslandWidget.save(context, WidgetList.move(IslandWidget.list(context), id, delta))
+    }
+
+    /** Adds the widget after the others; if the island is full, gives the id back instead. */
     private fun save(context: Context, id: Int) {
-        val old = GesturePrefs.int(context, GesturePrefs.ISLAND_WIDGET_ID)
-        if (old != IslandWidget.NO_WIDGET && old != id) cancel(context, old)
-        val pkg = runCatching { manager(context).getAppWidgetInfo(id)?.provider?.packageName }.getOrNull()
-        Prefs.device(context).edit()
-            .putInt(GesturePrefs.ISLAND_WIDGET_ID, id)
-            .putString(GesturePrefs.ISLAND_WIDGET_PKG, pkg)
-            .apply()
+        val pkg = runCatching { manager(context).getAppWidgetInfo(id)?.provider?.packageName }.getOrNull().orEmpty()
+        val list = IslandWidget.list(context)
+        val added = WidgetList.add(list, WidgetRef(id, pkg))
+        if (added === list) cancel(context, id) else IslandWidget.save(context, added)
     }
 
     /**
-     * Debug builds: binds [provider] without the picker (after `appwidget grantbind`) and saves it,
+     * Debug builds: binds [provider] without the picker (after `appwidget grantbind`) and adds it,
      * skipping any setup screen. True if it was bound.
      */
     fun debugBind(context: Context, provider: android.content.ComponentName): Boolean {
@@ -111,10 +112,7 @@ object IslandWidgetSetup {
         return ok
     }
 
-    /** The saved widget's name, or null. */
-    fun label(context: Context): String? {
-        val id = GesturePrefs.int(context, GesturePrefs.ISLAND_WIDGET_ID)
-        if (id == IslandWidget.NO_WIDGET) return null
-        return runCatching { manager(context).getAppWidgetInfo(id)?.loadLabel(context.packageManager) }.getOrNull()
-    }
+    /** A widget's name, or null. */
+    fun label(context: Context, id: Int): String? =
+        runCatching { manager(context).getAppWidgetInfo(id)?.loadLabel(context.packageManager) }.getOrNull()
 }
