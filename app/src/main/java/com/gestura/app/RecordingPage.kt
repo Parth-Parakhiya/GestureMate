@@ -3,6 +3,7 @@ package com.gestura.app
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import android.os.PowerManager
 import android.widget.Toast
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
@@ -32,6 +33,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -39,16 +42,24 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 private const val SUPPORT_EMAIL = "parthparakhiya.dev@gmail.com"
 private const val MAIL_SUBJECT = "Gestura gesture recording"
+
+/** The step's wake lock outlasts its countdown by this much, then times out on its own. */
+private const val STEP_LOCK_SLACK_S = 5
 
 private tailrec fun Context.isChangingConfigurations(): Boolean = when (this) {
     is android.app.Activity -> isChangingConfigurations
@@ -65,7 +76,7 @@ private fun Segment.title(): Int = when (this) {
     Segment.TWIST -> R.string.twist_title
     Segment.BACK_TAP -> R.string.back_tap_title
     Segment.SHAKE -> R.string.shake_title
-    Segment.NORMAL -> R.string.record_normal_title
+    Segment.NORMAL, Segment.PAUSE -> R.string.record_normal_title // PAUSE is never listed
 }
 
 @StringRes
@@ -74,7 +85,7 @@ private fun Segment.instruction(): Int = when (this) {
     Segment.TWIST -> R.string.record_step_twist
     Segment.BACK_TAP -> R.string.record_step_back_tap
     Segment.SHAKE -> R.string.record_step_shake
-    Segment.NORMAL -> R.string.record_step_normal
+    Segment.NORMAL, Segment.PAUSE -> R.string.record_step_normal
 }
 
 /**
@@ -82,15 +93,35 @@ private fun Segment.instruction(): Int = when (this) {
  * the motion sensors into one file (labelled per segment), and offers to send or delete it.
  *
  * One recording session: the first Start opens the file; later segments only relabel it (starting
- * a new recording would delete the earlier segments). The time between segments is labelled
- * NORMAL. The recording stops when the last segment ends, when the page is left, when the service
- * goes off, or after [RECORDING_GAP_LIMIT_S] seconds without a Start.
+ * a new recording would delete the earlier segments). Between segments the recording stays open as
+ * [Segment.PAUSE], which writes no rows. The recording stops when the last segment ends, when the
+ * page is left (back, Home, another app), when the service goes off, or after
+ * [RECORDING_GAP_LIMIT_S] seconds without a Start.
+ *
+ * The screen stays on while the session is open, and a step holds a timed `gestura:recording` wake
+ * lock (its seconds + [STEP_LOCK_SLACK_S]): a tester who presses power or pockets the phone during
+ * "Normal use" still gets the whole step. The page going out of sight with the screen off is that
+ * case and keeps the step running; out of sight with the screen on means the tester left, which ends
+ * the session. A step that ends while the page is out of sight ends the session too: no pause is
+ * left running unseen with the phone asleep (and its gestures held back).
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun RecordingPage(status: AppStatus, onBack: () -> Unit) {
     val context = LocalContext.current
-    val segments = Segment.entries
+    val hostView = LocalView.current
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val power = remember(context) { context.getSystemService(PowerManager::class.java) }
+    // A step keeps the phone up even if the screen goes off (power pressed, pocketed in Normal use).
+    // Timed, so it is never left held; released when the step ends, the session ends or the page goes.
+    val stepLock = remember(power) {
+        power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "gestura:recording").apply { setReferenceCounted(false) }
+    }
+    fun releaseStepLock() {
+        if (stepLock.isHeld) stepLock.release()
+    }
+    val scope = rememberCoroutineScope()
+    val segments = RECORDING_STEPS
     val serviceUp = status.serviceOn && !status.serviceStopped
 
     // Saved: a rotation must not lose the session (the recording itself goes on in the service).
@@ -109,19 +140,25 @@ fun RecordingPage(status: AppStatus, onBack: () -> Unit) {
     var wasRecording by remember { mutableStateOf(false) }
     val view = recordingView(recording = recordingNow != null, fileChecked = fileChecked, hasUsableFile = file != null)
 
-    // Leaving the page (back, another page) stops the recording; a rotation only recreates the page.
+    // Leaving the page (back, another page) stops the recording; a rotation only recreates the page
+    // (and takes the step's lock again, below).
     DisposableEffect(Unit) {
-        onDispose { if (!context.isChangingConfigurations()) GestureLab.stopRecording() }
+        onDispose {
+            releaseStepLock()
+            if (!context.isChangingConfigurations()) GestureLab.stopRecording()
+        }
     }
 
     fun endSession() {
         GestureLab.stopRecording()
+        releaseStepLock()
         running = false
         ended = true
     }
 
     fun resetSession() {
         GestureLab.stopRecording()
+        releaseStepLock()
         index = 0
         running = false
         remaining = 0
@@ -138,13 +175,19 @@ fun RecordingPage(status: AppStatus, onBack: () -> Unit) {
     }
 
     fun finishSegment(done: Boolean) {
-        val seg = segments.getOrNull(index) ?: return
+        segments.getOrNull(index) ?: return
         resultMarks += if (done) "d" else "s"
+        releaseStepLock()
         running = false
         index += 1
         noticed = null
-        if (index >= segments.size) endSession()
-        else if (started) GestureLab.startRecording(Segment.NORMAL) // the pause is normal handling
+        when {
+            index >= segments.size -> endSession()
+            !started -> Unit
+            // Out of sight (the screen went off mid-step): no lock now, so no pause left running unseen.
+            !lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED) -> endSession()
+            else -> GestureLab.startRecording(Segment.PAUSE) // open, but no rows until the next Start
+        }
     }
 
     fun start() {
@@ -153,8 +196,30 @@ fun RecordingPage(status: AppStatus, onBack: () -> Unit) {
         message = null
         noticed = null
         remaining = seg.seconds
+        stepLock.acquire((seg.seconds + STEP_LOCK_SLACK_S) * 1000L)
         GestureLab.startRecording(seg)
         running = true
+    }
+
+    // The screen stays on while the session is open, so a screen timeout can't cut a step short.
+    val sessionOpen = recordingNow != null
+    DisposableEffect(sessionOpen) {
+        hostView.keepScreenOn = sessionOpen
+        onDispose { hostView.keepScreenOn = false }
+    }
+    // Out of sight: with the screen on, the tester left (Home, another app): stop. With the screen off
+    // mid-step, keep recording under the step's lock. A rotation is neither.
+    val onStopped by rememberUpdatedState {
+        when {
+            context.isChangingConfigurations() -> Unit
+            running && !power.isInteractive -> Unit
+            started && !finished -> endSession()
+        }
+    }
+    DisposableEffect(lifecycle) {
+        val observer = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_STOP) onStopped() }
+        lifecycle.addObserver(observer)
+        onDispose { lifecycle.removeObserver(observer) }
     }
 
     LaunchedEffect(running, index) {
@@ -165,7 +230,7 @@ fun RecordingPage(status: AppStatus, onBack: () -> Unit) {
         }
         finishSegment(done = true)
     }
-    // Waiting between segments forever would keep the recorder (and its file) growing.
+    // Waiting between segments forever would hold every motion gesture back.
     LaunchedEffect(started, running, index) {
         if (started && !running && !finished) {
             delay(RECORDING_GAP_LIMIT_S * 1000L)
@@ -178,9 +243,11 @@ fun RecordingPage(status: AppStatus, onBack: () -> Unit) {
     LaunchedEffect(Unit) {
         GestureLab.events.collect { if (it.hit && GestureLab.recording.value != null) noticed = it.feature }
     }
-    // A page that comes back mid-segment after the recording died (process death) has nothing to resume.
+    // A page that comes back mid-segment after the recording died (process death) has nothing to resume;
+    // after a rotation the step goes on, under a new lock for what is left of it.
     LaunchedEffect(Unit) {
         if (running && GestureLab.recording.value == null) endSession()
+        else if (running) stepLock.acquire((remaining + STEP_LOCK_SLACK_S) * 1000L)
     }
     // Whenever nothing is recording, look for a recording to send or delete: after the last segment, a
     // gap timeout, a rotation, or a fresh visit. The recorder closes its file on its own thread: wait a moment.
@@ -243,13 +310,16 @@ fun RecordingPage(status: AppStatus, onBack: () -> Unit) {
                 )
                 Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(onClick = {
-                        val f = usableRecording(recordingsDir(context))
-                        if (f == null) {
-                            file = null
-                            resetSession()
-                            message = R.string.record_empty
-                        } else if (!sendRecording(context, f)) {
-                            Toast.makeText(context, R.string.record_no_app, Toast.LENGTH_LONG).show()
+                        scope.launch {
+                            // Looked at again (it may have gone), off the main thread: the file is several MB.
+                            val f = withContext(Dispatchers.IO) { usableRecording(recordingsDir(context)) }
+                            if (f == null) {
+                                file = null
+                                resetSession()
+                                message = R.string.record_empty
+                            } else if (!sendRecording(context, f)) {
+                                Toast.makeText(context, R.string.record_no_app, Toast.LENGTH_LONG).show()
+                            }
                         }
                     }) { Text(stringResource(R.string.record_send)) }
                     FilledTonalButton(onClick = {

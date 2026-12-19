@@ -19,6 +19,7 @@ import android.os.SystemClock
 import android.util.Log
 import java.io.BufferedWriter
 import java.io.File
+import java.io.FileOutputStream
 import java.time.LocalDate
 import java.util.Locale
 import kotlin.math.sqrt
@@ -227,9 +228,9 @@ class MotionHub(
     private var mediaStoppedAt = 0L
     private var recorder: BufferedWriter? = null
     /** The tester's labelled recording (all builds), see [GestureLab.recording]. */
-    private var session: BufferedWriter? = null // sensor thread only: opened, written and closed there, in order
+    private var session: FileOutputStream? = null // sensor thread only: opened, written and closed there, in order
     private var sessionOpen = false // main thread: whether an open is queued or done
-    private var lastFlushNs: Long? = null // sensor thread
+    private var sessionRows = RowBatch() // sensor thread: rows waiting for their once-a-second write
 
     private val playback = object : AudioManager.AudioPlaybackCallback() {
         override fun onPlaybackConfigChanged(configs: MutableList<AudioPlaybackConfiguration>?) {
@@ -287,17 +288,21 @@ class MotionHub(
         val recording = GestureLab.recording.value != null
         // Paused: every sensor off, except for a gesture page's Try it card.
         val paused = Prefs.paused(context)
-        fun on(f: Feature) = (!paused && GesturePrefs.on(context, f.onKey)) || testing == f ||
-            (recording && f in RECORDED)
+        fun userOn(f: Feature) = !paused && GesturePrefs.on(context, f.onKey)
+        fun on(f: Feature) = userOn(f) || testing == f || (recording && f in RECORDED)
         val chopOn = on(Feature.CHOP)
         val twistOn = on(Feature.TWIST) && gyro != null
-        // Per gesture: agreeing for chop mustn't start twist's restored "Screen off too".
+        // Per gesture: agreeing for chop mustn't start twist's restored "Screen off too". Screen-off
+        // modes follow the user's own switches only: a Try it card or a recording that runs a gesture
+        // that is off mustn't wake its left-over "Screen off too" (awake mode, its lock and budget).
         val awakeOk = Prefs.awakeConsent(context)
         val chopOff = screenOffMode(
-            chopOn && GesturePrefs.on(context, GesturePrefs.CHOP_SCREEN_OFF), accelWake != null, Feature.CHOP.name in awakeOk,
+            userOn(Feature.CHOP) && GesturePrefs.on(context, GesturePrefs.CHOP_SCREEN_OFF), accelWake != null,
+            Feature.CHOP.name in awakeOk,
         )
         val twistOff = screenOffMode(
-            twistOn && GesturePrefs.on(context, GesturePrefs.TWIST_SCREEN_OFF), gyroWake != null, Feature.TWIST.name in awakeOk,
+            userOn(Feature.TWIST) && gyro != null && GesturePrefs.on(context, GesturePrefs.TWIST_SCREEN_OFF),
+            gyroWake != null, Feature.TWIST.name in awakeOk,
         )
         // Today's budget, read afresh: the first update after midnight starts a new day.
         val budgetSpent = Prefs.awakeBudget(context).on(dayKey(LocalDate.now())).exhausted
@@ -534,13 +539,18 @@ class MotionHub(
         return false
     }
 
-    /** The sensors to run: the normal ones, but accelerometer and gyroscope at full rate while recording. */
+    /**
+     * The sensors to run: the normal ones, but accelerometer and gyroscope at full rate while a step
+     * is recorded. Between steps ([Segment.PAUSE]) the file stays open but nothing is written.
+     */
     private fun wanted(a: Active): Set<Registration> {
-        if (GestureLab.recording.value == null) {
+        val segment = GestureLab.recording.value
+        if (segment == null) {
             stopSession()
             return wantedBase(a)
         }
         startSession()
+        if (!writesRows(segment)) return wantedBase(a)
         val out = wantedBase(a).filterTo(mutableSetOf()) {
             it.sensor.isWakeUpSensor || (it.sensor.type != Sensor.TYPE_ACCELEROMETER && it.sensor.type != Sensor.TYPE_GYROSCOPE)
         }
@@ -706,18 +716,13 @@ class MotionHub(
         val t = event.timestamp / 1_000_000
         val v = event.values
         recorder?.let { runCatching { it.write("${event.sensor.type},$t,${v[0]},${v[1]},${v.getOrElse(2) { 0f }}\n") } }
-        session?.let { w ->
+        session?.let { out ->
             val segment = GestureLab.recording.value
             val type = event.sensor.type
-            if (segment != null && (type == Sensor.TYPE_ACCELEROMETER || type == Sensor.TYPE_GYROSCOPE)) {
-                runCatching {
-                    w.write(recordingRow(segment, type, event.timestamp, v[0], v[1], v.getOrElse(2) { 0f }))
-                    w.write("\n")
-                    if (shouldFlush(lastFlushNs, event.timestamp)) {
-                        w.flush() // a killed process then loses under a second, never half a row
-                        lastFlushNs = event.timestamp
-                    }
-                }
+            if (segment != null && writesRows(segment) && (type == Sensor.TYPE_ACCELEROMETER || type == Sensor.TYPE_GYROSCOPE)) {
+                val row = recordingRow(segment, type, event.timestamp, v[0], v[1], v.getOrElse(2) { 0f })
+                // Whole rows, one write a second: a killed process loses under a second, not half a row.
+                sessionRows.add(row, event.timestamp)?.let { due -> runCatching { out.write(due.toByteArray()) } }
             }
         }
         when (event.sensor.type) {
@@ -847,11 +852,10 @@ class MotionHub(
                 dir.mkdirs()
                 dir.listFiles()?.forEach { it.delete() }
                 val file = File(dir, name)
-                val w = file.bufferedWriter()
-                w.write(header)
-                w.flush()
-                lastFlushNs = null
-                session = w
+                val out = FileOutputStream(file)
+                out.write(header.toByteArray())
+                sessionRows = RowBatch()
+                session = out
                 log { "recording to $file" }
             }
         }
@@ -861,9 +865,10 @@ class MotionHub(
         if (!sessionOpen) return
         sessionOpen = false
         sensorHandler.post {
-            val w = session ?: return@post
+            val out = session ?: return@post
             session = null
-            runCatching { w.flush(); w.close() }
+            runCatching { sessionRows.drain()?.let { out.write(it.toByteArray()) } }
+            runCatching { out.close() }
         }
     }
 
