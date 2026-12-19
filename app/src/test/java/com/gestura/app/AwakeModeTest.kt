@@ -57,43 +57,58 @@ class AwakeModeTest {
         significantMotion: Boolean = true,
         stillToo: Boolean = false,
         stillnessReached: Boolean = false,
-    ) = awakeDecision(screenOn, chopOff, twistOff, significantMotion, stillToo, stillnessReached)
+        budgetExhausted: Boolean = false,
+        pocketed: Boolean = false,
+    ) = awakeDecision(screenOn, chopOff, twistOff, significantMotion, stillToo, stillnessReached, budgetExhausted, pocketed)
 
     /** "Screen off too" restored from a backup, without this phone's consent: no lock. */
     @Test fun noConsentNoLock() {
         val restored = screenOffMode(wanted = true, hasWakeSensor = false, awakeOk = false)
-        assertEquals(AwakeDecision(holdLock = false, watchStill = false, endStillness = false), decide(chopOff = restored, twistOff = restored))
+        assertEquals(AwakeDecision(holdLock = false, watchStill = false, endStillness = false, watchPocket = false), decide(chopOff = restored, twistOff = restored))
     }
 
     @Test fun wakeUpSensorNeedsNoLock() =
         assertFalse(decide(chopOff = ScreenOffMode.WAKE_UP_SENSOR, twistOff = ScreenOffMode.WAKE_UP_SENSOR).holdLock)
 
     @Test fun neverHeldWithTheScreenOn() =
-        assertEquals(AwakeDecision(holdLock = false, watchStill = false, endStillness = false), decide(screenOn = true))
+        assertEquals(AwakeDecision(holdLock = false, watchStill = false, endStillness = false, watchPocket = false), decide(screenOn = true))
 
     @Test fun screenOffHoldsTheLockAndWatchesForStillness() =
-        assertEquals(AwakeDecision(holdLock = true, watchStill = true, endStillness = false), decide())
+        assertEquals(AwakeDecision(holdLock = true, watchStill = true, endStillness = false, watchPocket = true), decide())
 
     @Test fun twistAloneIsEnough() = assertTrue(decide(chopOff = off, twistOff = awake).holdLock)
 
     @Test fun stillLetsGoUntilSignificantMotion() =
-        assertEquals(AwakeDecision(holdLock = false, watchStill = false, endStillness = false), decide(stillnessReached = true))
+        assertEquals(AwakeDecision(holdLock = false, watchStill = false, endStillness = false, watchPocket = true), decide(stillnessReached = true))
 
     @Test fun screenOnEndsStillness() =
-        assertEquals(AwakeDecision(holdLock = false, watchStill = false, endStillness = true), decide(screenOn = true, stillnessReached = true))
+        assertEquals(AwakeDecision(holdLock = false, watchStill = false, endStillness = true, watchPocket = false), decide(screenOn = true, stillnessReached = true))
 
     @Test fun switchedOffEndsStillness() =
-        assertEquals(AwakeDecision(holdLock = false, watchStill = false, endStillness = true), decide(chopOff = off, stillnessReached = true))
+        assertEquals(AwakeDecision(holdLock = false, watchStill = false, endStillness = true, watchPocket = false), decide(chopOff = off, stillnessReached = true))
 
     /** "Also while it lies still": no release, and turning it on while still takes the lock again. */
     @Test fun stillTooKeepsTheLock() {
-        assertEquals(AwakeDecision(holdLock = true, watchStill = false, endStillness = false), decide(stillToo = true))
-        assertEquals(AwakeDecision(holdLock = true, watchStill = false, endStillness = true), decide(stillToo = true, stillnessReached = true))
+        assertEquals(AwakeDecision(holdLock = true, watchStill = false, endStillness = false, watchPocket = true), decide(stillToo = true))
+        assertEquals(AwakeDecision(holdLock = true, watchStill = false, endStillness = true, watchPocket = true), decide(stillToo = true, stillnessReached = true))
     }
 
     /** Nothing could bring the lock back, so it's never let go for stillness. */
     @Test fun withoutSignificantMotionNoStillnessRelease() =
-        assertEquals(AwakeDecision(holdLock = true, watchStill = false, endStillness = false), decide(significantMotion = false))
+        assertEquals(AwakeDecision(holdLock = true, watchStill = false, endStillness = false, watchPocket = true), decide(significantMotion = false))
+
+    /** Budget gone: no lock, no stillness watch, and no proximity listener either. */
+    @Test fun budgetExhaustedReleasesEverything() =
+        assertEquals(AwakeDecision(holdLock = false, watchStill = false, endStillness = false, watchPocket = false), decide(budgetExhausted = true))
+
+    /** In a pocket: no lock, but proximity stays on to notice the phone coming out. */
+    @Test fun pocketedReleasesTheLockButWatchesProximity() =
+        assertEquals(AwakeDecision(holdLock = false, watchStill = false, endStillness = false, watchPocket = true), decide(pocketed = true))
+
+    @Test fun noPocketWatchWhenNotWanted() {
+        assertFalse(decide(screenOn = true, pocketed = true).watchPocket)
+        assertFalse(decide(chopOff = off, twistOff = off).watchPocket)
+    }
 
     /** The consent is about this phone, so it isn't restored from a backup; the second switch is. */
     @Test fun consentStaysOnThisPhone() {

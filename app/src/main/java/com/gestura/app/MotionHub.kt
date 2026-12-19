@@ -68,14 +68,21 @@ fun awakeConsent(stored: Any?, screenOffOn: Set<String>): Set<String> = when (st
  * What awake mode does now. [holdLock]: hold the screen-off lock with the normal sensors on.
  * [watchStill]: feed [StillnessTracker] to let go once the phone lies still. [endStillness]: a
  * stillness release is over (screen on, switched off, or "Also while it lies still" turned on).
+ * [watchPocket]: keep proximity on to see whether the phone is in a pocket, or coming out of one.
  */
-data class AwakeDecision(val holdLock: Boolean, val watchStill: Boolean, val endStillness: Boolean)
+data class AwakeDecision(
+    val holdLock: Boolean,
+    val watchStill: Boolean,
+    val endStillness: Boolean,
+    val watchPocket: Boolean,
+)
 
 /**
  * [chopOff], [twistOff]: from [screenOffMode], so they carry the wake-up sensors and this phone's
  * consent. [hasSignificantMotion]: something can wake the phone after a stillness release; without
  * it the lock is never let go for stillness. [stillToo]: the user chose no stillness release.
- * [stillnessReached]: the lock was let go after the phone lay still.
+ * [stillnessReached]: the lock was let go after the phone lay still. [budgetExhausted]: today's
+ * [AwakeBudget] is used up. [pocketed]: the phone has been covered long enough ([PocketTimer]).
  */
 fun awakeDecision(
     screenOn: Boolean,
@@ -84,12 +91,19 @@ fun awakeDecision(
     hasSignificantMotion: Boolean,
     stillToo: Boolean,
     stillnessReached: Boolean,
+    budgetExhausted: Boolean,
+    pocketed: Boolean,
 ): AwakeDecision {
     val wanted = !screenOn && (chopOff == ScreenOffMode.AWAKE || twistOff == ScreenOffMode.AWAKE)
     val releaseWhenStill = wanted && hasSignificantMotion && !stillToo
     val end = stillnessReached && !releaseWhenStill
-    val hold = wanted && (!stillnessReached || end)
-    return AwakeDecision(holdLock = hold, watchStill = hold && releaseWhenStill, endStillness = end)
+    val hold = wanted && (!stillnessReached || end) && !budgetExhausted && !pocketed
+    return AwakeDecision(
+        holdLock = hold,
+        watchStill = hold && releaseWhenStill,
+        endStillness = end,
+        watchPocket = wanted && !budgetExhausted,
+    )
 }
 
 /**
@@ -255,6 +269,8 @@ class MotionHub(
             hasSignificantMotion = significantMotion != null,
             stillToo = GesturePrefs.on(context, GesturePrefs.MOTION_STILL_TOO),
             stillnessReached = stillnessReached,
+            budgetExhausted = false,
+            pocketed = false,
         )
         if (decision.endStillness) endStillness()
         val a = Active(
