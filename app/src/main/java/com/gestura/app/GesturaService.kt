@@ -903,6 +903,13 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
      * second detection can't slip in while its action runs. Main thread, so check and claim are one.
      */
     private fun claimAndRun(g: MotionHub.Gesture, choice: ActionChoice, call: Boolean, lock: Boolean, pocket: String?) {
+        // A detection that set off before Start (the pocket check answers up to 300 ms later) must not
+        // act once the recording has begun.
+        if (GestureLab.holdBackWhileRecording(g.feature)) {
+            log { "$g held back: recording" }
+            motion?.releaseWake()
+            return
+        }
         val claimed = tooSoon.tryClaim(g, SystemClock.elapsedRealtime())
         logGate(g, call, lock, tooSoon = !claimed, pocket = pocket)
         if (claimed) runGesture(choice, from = g.feature, motion = g) else blocked(g, choice, Block.TOO_SOON, speak = false)
