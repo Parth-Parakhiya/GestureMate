@@ -57,15 +57,20 @@ class RecordingFlowTest {
 
 class RecordingViewTest {
     @Test fun recordingWins() {
-        assertEquals(RecordingView.RECORDING, recordingView(recording = true, hasUsableFile = false))
-        assertEquals(RecordingView.RECORDING, recordingView(recording = true, hasUsableFile = true))
+        assertEquals(RecordingView.RECORDING, recordingView(recording = true, fileChecked = false, hasUsableFile = false))
+        assertEquals(RecordingView.RECORDING, recordingView(recording = true, fileChecked = true, hasUsableFile = true))
+    }
+
+    @Test fun nothingIsOfferedBeforeTheFolderWasChecked() {
+        assertEquals(RecordingView.LOADING, recordingView(recording = false, fileChecked = false, hasUsableFile = false))
+        assertEquals(RecordingView.LOADING, recordingView(recording = false, fileChecked = false, hasUsableFile = true))
     }
 
     @Test fun aFileWithNothingRecordingIsReady() {
-        assertEquals(RecordingView.READY, recordingView(recording = false, hasUsableFile = true))
+        assertEquals(RecordingView.READY, recordingView(recording = false, fileChecked = true, hasUsableFile = true))
     }
 
     @Test fun otherwiseTheSteps() {
-        assertEquals(RecordingView.STEPS, recordingView(recording = false, hasUsableFile = false))
+        assertEquals(RecordingView.STEPS, recordingView(recording = false, fileChecked = true, hasUsableFile = false))
     }
 }

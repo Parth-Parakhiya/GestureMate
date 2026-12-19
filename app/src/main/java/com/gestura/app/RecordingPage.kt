@@ -7,7 +7,6 @@ import android.widget.Toast
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -106,7 +105,9 @@ fun RecordingPage(status: AppStatus, onBack: () -> Unit) {
     var message by rememberSaveable { mutableStateOf<Int?>(null) }
     val recordingNow by GestureLab.recording.collectAsState()
     val finished = ended || index >= segments.size
-    val view = recordingView(recording = recordingNow != null, hasUsableFile = file != null)
+    var fileChecked by remember { mutableStateOf(false) } // looked for a recording since nothing was recording
+    var wasRecording by remember { mutableStateOf(false) }
+    val view = recordingView(recording = recordingNow != null, fileChecked = fileChecked, hasUsableFile = file != null)
 
     // Leaving the page (back, another page) stops the recording; a rotation only recreates the page.
     DisposableEffect(Unit) {
@@ -185,11 +186,17 @@ fun RecordingPage(status: AppStatus, onBack: () -> Unit) {
     // gap timeout, a rotation, or a fresh visit. The recorder closes its file on its own thread: wait a moment.
     LaunchedEffect(recordingNow) {
         if (recordingNow != null) {
+            wasRecording = true
             file = null
+            fileChecked = false
             return@LaunchedEffect
         }
-        delay(600)
+        fileChecked = false
+        // Only right after a recording stopped is the file still being closed; a fresh page or a
+        // rotation can look at once (an enabled Start must never show while a file exists).
+        if (wasRecording) delay(600)
         file = withContext(Dispatchers.IO) { usableRecording(recordingsDir(context)) }
+        fileChecked = true
         if (file == null && started) message = R.string.record_empty
     }
 
@@ -255,7 +262,7 @@ fun RecordingPage(status: AppStatus, onBack: () -> Unit) {
                         message = R.string.record_deleted
                     }) { Text(stringResource(R.string.record_delete)) }
                 }
-            } else {
+            } else if (view != RecordingView.LOADING) {
                 segments.forEachIndexed { i, seg ->
                     val current = i == index && !finished
                     ListItem(
@@ -314,7 +321,7 @@ fun RecordingPage(status: AppStatus, onBack: () -> Unit) {
                     )
                 }
                 // The session ended with nothing usable: start over here instead of leaving the page.
-                if (finished && recordingNow == null && message != null) {
+                if (finished && recordingNow == null) {
                     FilledTonalButton(
                         onClick = { resetSession() },
                         modifier = Modifier.padding(horizontal = 16.dp),
