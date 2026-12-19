@@ -124,7 +124,7 @@ Accessibility apps that aren't accessibility tools get close review, and each ex
 2. **Closed testing (personal accounts made after 13 November 2023):** Play gives production access only after a closed test with at least 12 testers who stayed opted in for 14 days in a row, and they must still be opted in when you apply. Open testing doesn't count, and organisation accounts are exempt. Ask testers to try the motion gestures too: Gestura's chop, twist and back tap were tuned on one person and one phone.
 3. **Production:** apply for production access in Play Console once the closed test qualifies, then promote the release.
 
-After launch, watch **Android vitals → Excessive partial wake locks**. Since 1 March 2026 Play may hide apps from recommendations, or show a battery warning on the listing, when over 5% of user days hold more than 2 hours of wake locks. Gestura's tags are `gestura:screen-off` (awake mode) and `gestura:motion` (a few seconds after a screen-off gesture). Awake mode is capped at 90 minutes a day and is released while the phone is in a pocket, which keeps the total well under that threshold.
+After launch, watch **Android vitals → Excessive partial wake locks**. Since 1 March 2026 Play may hide apps from recommendations, or show a battery warning on the listing, when over 5% of user days hold more than 2 hours of wake locks. Gestura's tags are `gestura:screen-off` (awake mode) and `gestura:motion` (a few seconds after a screen-off gesture). Awake mode is capped at 90 minutes a day and, on phones with a wake-up proximity sensor, is released while the phone is in a pocket, which keeps this tag under the 2-hour mark.
 
 ## 7. Run the closed test
 
@@ -154,16 +154,16 @@ Copy, fill in `[JOIN LINK]` and `[YOUR NAME]`, and send.
 > 1. On your Android phone, open this link: [JOIN LINK]
 > 2. Tap "Become a tester" and accept.
 > 3. Tap the Play Store link on that page and install Gestura.
-> 4. If you already have a Gestura installed from somewhere other than the Play Store, delete it first. Play can't install over it.
+> 4. If you already have Gestura from somewhere else, delete it first. Play can't install over it.
 >
-> **Please stay a tester for the next 14 days.** Don't leave the test and don't uninstall before I tell you it's done. Google counts how many people stay in for the full 14 days, and I need at least 12. If you leave early, it can reset my count.
+> **Please stay a tester for the next 14 days.** Don't leave the test and don't uninstall before I tell you it's done. Google counts how many people stay in for the full 14 days, and I need at least 12. If you leave early, my count goes down.
 >
 > **What to try**
-> - When you open Gestura, follow the short setup. Android will ask you to switch on Gestura in its Accessibility settings. That's normal: it's how the app notices your taps. Gestura doesn't read what's on your screen.
+> - When you open Gestura, follow the short setup. Android will ask you to switch on Gestura in its Accessibility settings. That's normal: it's how the app notices your taps. Gestura only uses it to notice your taps and run the gesture, and it doesn't collect or send anything.
 > - Double-tap an empty spot on your home screen. The phone locks.
 > - Double-tap the lock screen. The screen turns off again.
 > - If you like, turn on one or two extra gestures in the app: chop the phone twice for the flashlight, twist your wrist twice for the camera, tap the back of the phone, or shake it.
-> - If you like, try the island, a little bar around the front camera that shows music, calls and timers.
+> - If you like, try the island: a small pill around the front camera that shows music, calls and timers (it asks for your permission first).
 > - Just use your phone as usual and tell me if anything feels off.
 >
 > **Help me tune the gestures (optional, 5 minutes)**
@@ -172,7 +172,7 @@ Copy, fill in `[JOIN LINK]` and `[YOUR NAME]`, and send.
 > **If something goes wrong**
 > In Gestura, open Settings and tap "Report a problem" (a quick tap, not a hold). It opens an email with the details filled in. Add a line about what happened and send it. Or just message me.
 >
-> **Privacy:** Gestura has no internet access at all, so it can't send anything anywhere on its own. There are no ads and no tracking.
+> **Privacy:** Gestura has no internet access, so nothing leaves your phone unless you send it yourself. There are no ads and no tracking.
 >
 > Thank you so much, it really helps.
 >
