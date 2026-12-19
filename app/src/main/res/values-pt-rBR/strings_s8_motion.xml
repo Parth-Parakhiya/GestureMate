@@ -8,4 +8,5 @@
     <string name="s8_awake_ok">Ativar</string>
     <string name="s8_still_too">Também quando está parado</string>
     <string name="s8_still_too_sub">Funciona mesmo depois de o smartphone ficar parado. Usa mais bateria durante a noite.</string>
+    <string name="awake_paused">Pausado até amanhã: a detecção com a tela desligada manteve o smartphone acordado por 90 minutos hoje, o limite diário que economiza bateria.</string>
 </resources>

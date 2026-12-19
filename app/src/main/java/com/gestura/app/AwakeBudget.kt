@@ -21,7 +21,22 @@ data class AwakeBudget(val day: String, val usedMs: Long) {
 
     companion object {
         const val LIMIT_MS = 5_400_000L
+        /** While the lock is held, its time is counted and stored this often. */
+        const val PERSIST_MS = 300_000L
     }
+}
+
+/** One count of awake mode's lock: the [budget] to store, [release] the lock now, the next count in [nextCountMs]. */
+data class AwakeCount(val budget: AwakeBudget, val release: Boolean, val nextCountMs: Long)
+
+/**
+ * Adds the lock's time from [sinceMs] to [nowMs] (elapsedRealtime) to [stored], counted on local
+ * day [today]. The next count comes after [AwakeBudget.PERSIST_MS], or sooner if the budget runs
+ * out first, so the lock goes when it does.
+ */
+fun countAwake(stored: AwakeBudget, today: String, sinceMs: Long, nowMs: Long): AwakeCount {
+    val b = stored.on(today).plus((nowMs - sinceMs).coerceAtLeast(0L))
+    return AwakeCount(b, b.exhausted, minOf(AwakeBudget.PERSIST_MS, b.remainingMs))
 }
 
 /** Says when the phone has been covered (proximity near) for [coverMs] without a break. */
@@ -37,6 +52,10 @@ class PocketTimer(val coverMs: Long = 10_000L) {
         if (coveredSince < 0) coveredSince = tMs
         return tMs - coveredSince >= coverMs
     }
+
+    /** How long until [onProximity] would say true, if still covered: [coverMs] when not covered now. */
+    fun dueInMs(tMs: Long): Long =
+        if (coveredSince < 0) coverMs else (coverMs - (tMs - coveredSince)).coerceAtLeast(0L)
 
     fun reset() {
         coveredSince = -1L

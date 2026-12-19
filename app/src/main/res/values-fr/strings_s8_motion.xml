@@ -8,4 +8,5 @@
     <string name="s8_awake_ok">Activer</string>
     <string name="s8_still_too">Même quand il ne bouge pas</string>
     <string name="s8_still_too_sub">Fonctionne même après que le téléphone est resté immobile. Consomme plus de batterie la nuit.</string>
+    <string name="awake_paused">En pause jusqu\'à demain : la détection écran éteint a gardé le téléphone éveillé 90 minutes aujourd\'hui, la limite quotidienne qui économise la batterie.</string>
 </resources>

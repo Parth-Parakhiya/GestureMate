@@ -8,4 +8,5 @@
     <string name="s8_awake_ok">Einschalten</string>
     <string name="s8_still_too">Auch wenn es still liegt</string>
     <string name="s8_still_too_sub">Funktioniert auch, nachdem das Smartphone still gelegen hat. Braucht über Nacht mehr Akku.</string>
+    <string name="awake_paused">Bis morgen pausiert: Die Erkennung bei ausgeschaltetem Display hat dein Smartphone heute 90 Minuten wach gehalten. Das ist das Tageslimit, das Akku spart.</string>
 </resources>

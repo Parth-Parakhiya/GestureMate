@@ -8,4 +8,5 @@
     <string name="s8_awake_ok">चालू करें</string>
     <string name="s8_still_too">बिना हिले पड़ा हो, तब भी</string>
     <string name="s8_still_too_sub">फ़ोन के बिना हिले पड़े रहने के बाद भी काम करता है। रात में ज़्यादा बैटरी खर्च होती है।</string>
+    <string name="awake_paused">कल तक रुका हुआ है: स्क्रीन बंद होने पर पहचान ने आज फ़ोन को 90 मिनट तक जगाए रखा, जो बैटरी बचाने के लिए रोज़ की सीमा है।</string>
 </resources>

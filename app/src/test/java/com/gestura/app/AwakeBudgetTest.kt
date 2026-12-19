@@ -63,4 +63,43 @@ class AwakeBudgetTest {
         assertFalse(t.onProximity(10_000, true))
         assertTrue(t.onProximity(20_000, true))
     }
+
+    @Test fun countAddsTheHeldStretchToToday() {
+        val c = countAwake(AwakeBudget("2026-12-19", 1_000L), "2026-12-19", sinceMs = 50_000L, nowMs = 80_000L)
+        assertEquals(AwakeBudget("2026-12-19", 31_000L), c.budget)
+        assertFalse(c.release)
+    }
+
+    @Test fun countOnANewDayStartsFromZero() {
+        val c = countAwake(AwakeBudget("2026-12-18", 5_400_000L), "2026-12-19", sinceMs = 0L, nowMs = 2_000L)
+        assertEquals(AwakeBudget("2026-12-19", 2_000L), c.budget)
+        assertFalse(c.release)
+    }
+
+    @Test fun countNeverSubtracts() =
+        assertEquals(500L, countAwake(AwakeBudget("d", 500L), "d", sinceMs = 9_000L, nowMs = 1_000L).budget.usedMs)
+
+    @Test fun countReachingTheLimitReleases() {
+        val c = countAwake(AwakeBudget("d", 5_300_000L), "d", sinceMs = 0L, nowMs = 100_000L)
+        assertEquals(5_400_000L, c.budget.usedMs)
+        assertTrue(c.release)
+    }
+
+    @Test fun nextCountIsFiveMinutesOrWhenTheBudgetRunsOut() {
+        assertEquals(300_000L, AwakeBudget.PERSIST_MS)
+        assertEquals(300_000L, countAwake(AwakeBudget("d", 0L), "d", 0L, 0L).nextCountMs)
+        assertEquals(300_000L, countAwake(AwakeBudget("d", 5_100_000L), "d", 0L, 0L).nextCountMs)
+        assertEquals(120_000L, countAwake(AwakeBudget("d", 5_000_000L), "d", 0L, 280_000L).nextCountMs)
+        assertEquals(0L, countAwake(AwakeBudget("d", 5_400_000L), "d", 0L, 0L).nextCountMs)
+    }
+
+    @Test fun pocketDueInCountsDownFromTheFirstNear() {
+        val t = PocketTimer()
+        assertEquals(10_000L, t.dueInMs(0))
+        t.onProximity(1_000, true)
+        assertEquals(6_000L, t.dueInMs(5_000))
+        assertEquals(0L, t.dueInMs(12_000))
+        t.onProximity(13_000, false)
+        assertEquals(10_000L, t.dueInMs(14_000))
+    }
 }
