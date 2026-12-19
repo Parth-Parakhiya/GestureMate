@@ -228,7 +228,7 @@
     <string name="brightness_speed_slow">Más preciso</string>
     <string name="brightness_speed_fast">Más rápido</string>
     <string name="disclosure_gestures">Si activas gestos extra, Gestura también lee los sensores de movimiento y de proximidad para reconocerlos, observa los botones de volumen mientras «Pulsar dos veces un botón de volumen» o «Volumen en la isla» está activado y muestra sus asas, el botón flotante y el panel sobre otras apps. Las lecturas de los sensores se usan al momento y nunca se guardan ni se envían.</string>
-    <string name="disclosure_recents">Si activas «Mostrar apps recientes» en el panel de accesos directos, o mientras «App anterior» esté asignada a un gesto, Gestura también guarda una lista de las últimas apps que abriste, solo en este teléfono, para mostrarlas allí. Al desactivarlo, la lista se borra.</string>
+    <string name="disclosure_recents">Si activas «Mostrar apps recientes» en el panel de accesos directos, Gestura también guarda una lista de las últimas apps que abriste, solo en este teléfono, para mostrarlas allí. Al desactivarlo, la lista se borra.</string>
     <!-- More panel toggles -->
     <string name="action_keep_awake">Mantener la pantalla encendida</string>
     <string name="tile_keep_awake">Pantalla activa</string>

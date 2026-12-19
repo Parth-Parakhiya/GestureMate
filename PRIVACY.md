@@ -58,7 +58,7 @@ Every extra gesture is off until you turn it on in **Gestures**. Depending on wh
 - mutes or unmutes media volume, and keeps the screen on with "Stay awake" until you turn it off or the screen goes off, only when you choose those actions;
 - checks whether Wi-Fi, Bluetooth, location and battery saver are on, only to show their state in the shortcuts panel when you add them. Gestura can't switch these itself; tapping one opens Android's own controls.
 
-**Only if you turn on "Screen off too" for chop or twist on a phone without low-power wake-up motion sensors**, Gestura asks you first, then keeps the phone partly awake while the screen is off so it can keep reading the motion sensor. It lets the phone sleep again once the phone has lain still for 15 minutes, and wakes it again when the phone is moved. This uses noticeably more battery; it reads nothing else.
+**Only if you turn on "Screen off too" for chop or twist on a phone without low-power wake-up motion sensors**, Gestura asks you first, for each of the two, then keeps the phone partly awake while the screen is off so it can keep reading the motion sensor. It lets the phone sleep again once the phone has lain still for 15 minutes, and wakes it again when the phone is moved. With "Also while it lies still" on, or on phones without a significant-motion sensor (which Gestura needs to notice the phone being moved again), it doesn't let the phone sleep when it lies still: the phone stays partly awake whenever the screen is off. This uses noticeably more battery; it reads nothing else.
 
 Sensor readings are used in the moment to recognise a gesture, and then thrown away. They are never stored or sent anywhere.
 
@@ -96,7 +96,7 @@ The "Report a problem" button lets you either email the developer (parthparakhiy
 | Notification access | Optional, granted in Android settings: the island's music, calls, timers, navigation, live updates and notification previews |
 | Nearby devices | Optional, asked for only when you turn on the island's Bluetooth devices alert: device names and battery |
 | High-rate sensors | Back tap needs the motion sensor read quickly to tell a tap from a bump |
-| Prevent the phone from sleeping | Only with "Screen off too" for chop or twist: holds the phone partly awake for a few seconds after a motion is noticed, or, after asking, while the screen is off (see above) |
+| Prevent the phone from sleeping | When any motion gesture is noticed with the screen off: holds the phone partly awake for a few seconds, so its action can finish. And, after asking, while the screen is off for "Screen off too" on a phone without wake-up motion sensors (see above) |
 | Advanced Protection status | Only reads whether Android's Advanced Protection is on, to explain why Gestura's service is off |
 
 Gestura does not request internet, location, contacts, storage, camera or microphone access. The flashlight action and the island's flashlight brightness use Android's torch API, which needs no camera permission. The camera action opens your camera app; Gestura itself never uses the camera.

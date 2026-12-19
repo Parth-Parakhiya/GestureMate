@@ -28,6 +28,7 @@ import androidx.compose.material.icons.rounded.Keyboard
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Sensors
 import androidx.compose.material.icons.rounded.Smartphone
+import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material.icons.rounded.TouchApp
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.Button
@@ -100,6 +101,7 @@ fun DisclosureContent() {
             InfoRow(Icons.Rounded.Apps, stringResource(R.string.disclosure_apps))
             InfoRow(Icons.Rounded.Sensors, stringResource(R.string.disclosure_gestures))
             InfoRow(Icons.Rounded.History, stringResource(R.string.disclosure_recents))
+            InfoRow(Icons.Rounded.SwapHoriz, stringResource(R.string.disclosure_previous_app))
         }
         Section(stringResource(R.string.disclosure_never_title)) {
             InfoRow(Icons.Rounded.VisibilityOff, stringResource(R.string.disclosure_never_text))

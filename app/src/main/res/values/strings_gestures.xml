@@ -260,7 +260,7 @@
 
     <!-- Disclosure addition -->
     <string name="disclosure_gestures">If you turn on extra gestures, Gestura also reads the motion and proximity sensors to recognise them, watches the volume keys while “Press a volume key twice” or “Volume in the island” is on, and shows its handles, floating button and panel over other apps. Sensor readings are used on the spot and never saved or sent.</string>
-    <string name="disclosure_recents">If you turn on “Show recent apps” in the shortcuts panel, or while Previous app is assigned to a gesture, Gestura also keeps a list of the last apps you opened, only on this phone, to show them there. Turning it off deletes the list.</string>
+    <string name="disclosure_recents">If you turn on “Show recent apps” in the shortcuts panel, Gestura also keeps a list of the last apps you opened, only on this phone, to show them there. Turning it off deletes the list.</string>
     <!-- More panel toggles -->
     <string name="action_keep_awake">Keep screen on</string>
     <string name="tile_keep_awake">Stay awake</string>
