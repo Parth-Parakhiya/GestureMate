@@ -1,0 +1,1 @@
+Double appui pour verrouiller ou réveiller. Et aussi geste, torsion, bords, etc.
