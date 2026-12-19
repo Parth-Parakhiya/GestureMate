@@ -1,5 +1,5 @@
 #!/bin/bash
-# Stage 8, actions: Previous app. Sourced by tools/gesture-checks.sh after its helpers (A, pref, on, off,
+# Stage 8, actions: Previous app and App shortcut. Sourced by tools/gesture-checks.sh after its helpers (A, pref, on, off,
 # glog, clear_log, bubble, result, home, top_activity), then s8_actions is called.
 s8_actions() {
   local BL BT BR BB BX BY T r
@@ -40,6 +40,55 @@ s8_actions() {
     T=$(top_activity)
     [[ "$T" == com.android.settings* ]] && r=ok || r=no
     result "s8 app shortcut: double tap opens the stored shortcut" $r "top=$T | $(glog | grep 'action ' | tail -1)"
+  fi
+
+  # The sanitiser (ShortcutIntent.sanitize), on crafted shortcuts. Each is stored for the same
+  # slot through debug_shortcut and run from the button's double tap, from the home screen.
+  local SLOT=bubble_double_action L RAN REFUSED C CS
+  RAN="action APP_SHORTCUT:$SLOT -> true"
+  REFUSED="action APP_SHORTCUT:$SLOT -> false BLOCKED"
+  # Stores $1 and double-taps the button: sets T (the top activity) and L (the log). False if no button.
+  shortcut_run() {
+    pref debug_shortcut --es debug_shortcut "$1" --es slot $SLOT
+    home; sleep 1.5
+    T=""; L=""
+    read -r BL BT BR BB < <(bubble | head -1)
+    [ -n "${BL:-}" ] || return 1
+    BX=$(((BL + BR) / 2)); BY=$(((BT + BB) / 2))
+    clear_log
+    A shell input tap $BX $BY; A shell input tap $BX $BY; sleep 2.5
+    T=$(top_activity); L=$(glog)
+  }
+
+  # A selector aimed at Gestura's own unexported LaunchActivity: honoured, Gestura itself would start
+  # it (and it would finish at once, leaving the home screen). Cleared, Wi-Fi settings open.
+  if shortcut_run 'intent:#Intent;action=android.settings.WIFI_SETTINGS;SEL;component=com.gestura.app/.LaunchActivity;end'; then
+    [[ "$T" == com.android.settings* ]] && echo "$L" | grep -qF "$RAN" && r=ok || r=no
+    result "s8 app shortcut: a selector is cleared, not followed" $r "top=$T | $(echo "$L" | grep 'action ' | tail -1)"
+  else
+    result "s8 app shortcut: a selector is cleared, not followed" no "no button"
+  fi
+
+  # An unexported activity of another app: Gestura must not start it under its own identity. It is
+  # refused with the failure message, and nothing opens. First make sure it really is unexported.
+  C=com.android.settings/.SubSettings
+  if ! A shell cmd package resolve-activity -n $C 2>/dev/null | grep -q "exported=false"; then
+    result "s8 app shortcut: an unexported target is refused" no "precondition: $C isn't an unexported activity here"
+  elif shortcut_run "intent:#Intent;component=$C;end"; then
+    [[ "$T" != com.android.settings* ]] && echo "$L" | grep -qF "$REFUSED" && echo "$L" | grep -q "hud show hud" && r=ok || r=no
+    result "s8 app shortcut: an unexported target is refused" $r "top=$T | $(echo "$L" | grep -E 'action |hud show' | tail -2 | tr '\n' ' ')"
+  else
+    result "s8 app shortcut: an unexported target is refused" no "no button"
+  fi
+
+  # A direct call becomes the dialer with the number in it: the user presses call, Gestura never does.
+  if shortcut_run 'intent:tel:123#Intent;action=android.intent.action.CALL;end'; then
+    CS=$(A shell dumpsys telephony.registry | tr -d '\r' | grep -m1 -oE "mCallState=[0-9]+")
+    [[ "$T" == *dialer* ]] && [ "$CS" = "mCallState=0" ] && echo "$L" | grep -qF "$RAN" && r=ok || r=no
+    result "s8 app shortcut: a call shortcut opens the dialer, no call" $r "top=$T | $CS | $(echo "$L" | grep 'action ' | tail -1)"
+    [ "$CS" = "mCallState=0" ] || { A shell input keyevent KEYCODE_ENDCALL; sleep 1; }
+  else
+    result "s8 app shortcut: a call shortcut opens the dialer, no call" no "no button"
   fi
 
   # Restore.

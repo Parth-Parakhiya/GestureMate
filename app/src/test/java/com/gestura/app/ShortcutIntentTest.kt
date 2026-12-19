@@ -46,4 +46,27 @@ class ShortcutIntentTest {
         assertEquals(0, v.clearFlags)
         assertEquals(false, v.clearSelector)
     }
+
+    // ---- an intent that names no component: every activity that could take it ----
+
+    private val own = "com.gestura.app"
+    private fun t(pkg: String, exported: Boolean = true, permission: String? = null) = TargetFacts(pkg, exported, permission)
+
+    @Test fun implicitWithNoTakerRefused() = assertEquals(ImplicitTarget.Refuse, implicitTarget(emptyList(), own))
+
+    @Test fun implicitWithOneTakerIsPinned() = assertEquals(ImplicitTarget.Pin("com.maps"), implicitTarget(listOf(t("com.maps")), own))
+
+    /** Several allowed takers: the system chooser may show, and it can offer only these. */
+    @Test fun implicitWithSeveralAllowedTakersChooses() =
+        assertEquals(ImplicitTarget.Choose, implicitTarget(listOf(t("com.maps"), t("com.other")), own))
+
+    /** The chooser would offer a guarded or unexported one under Gestura's identity: refuse it all. */
+    @Test fun implicitWithAnyGuardedTakerRefused() {
+        assertEquals(ImplicitTarget.Refuse, implicitTarget(listOf(t("com.maps"), t("com.secret", permission = "android.permission.CALL_PRIVILEGED")), own))
+        assertEquals(ImplicitTarget.Refuse, implicitTarget(listOf(t("com.maps"), t("com.hidden", exported = false)), own))
+        assertEquals(ImplicitTarget.Refuse, implicitTarget(listOf(t("com.secret", permission = "x")), own))
+    }
+
+    @Test fun implicitReachingGesturaRefused() =
+        assertEquals(ImplicitTarget.Refuse, implicitTarget(listOf(t("com.maps"), t(own)), own))
 }

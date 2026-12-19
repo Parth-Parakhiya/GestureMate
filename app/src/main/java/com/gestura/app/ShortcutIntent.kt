@@ -2,6 +2,7 @@ package com.gestura.app
 
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 
 /** What the sanitiser needs to know about an app shortcut's intent. */
 data class ShortcutFacts(val action: String?, val targetPkg: String?, val hasSelector: Boolean, val flags: Int)
@@ -46,6 +47,33 @@ fun allowedLaunchFlags(flags: Int): Int = flags and KEPT_FLAGS
  */
 fun targetAllowed(exported: Boolean, permission: String?): Boolean = exported && permission == null
 
+/** One activity that could take a shortcut's intent. */
+data class TargetFacts(val packageName: String, val exported: Boolean, val permission: String?)
+
+/** What to do with an intent that names no component. */
+sealed interface ImplicitTarget {
+    /** Never launched. */
+    data object Refuse : ImplicitTarget
+
+    /** Exactly one activity can take it: pinned to its package, so nothing else (nor the chooser) can. */
+    data class Pin(val packageName: String) : ImplicitTarget
+
+    /** Several can, all allowed: the system chooser may show, and it offers only these. */
+    data object Choose : ImplicitTarget
+}
+
+/**
+ * For an intent that names no component, from every activity that could take it ([candidates]).
+ * Android's own chooser passes [targetAllowed] itself, and could then offer a guarded activity to
+ * start under Gestura's identity, so each candidate must pass instead, and none may be Gestura.
+ */
+fun implicitTarget(candidates: List<TargetFacts>, ownPackage: String): ImplicitTarget = when {
+    candidates.isEmpty() -> ImplicitTarget.Refuse
+    candidates.any { !targetAllowed(it.exported, it.permission) || it.packageName == ownPackage } -> ImplicitTarget.Refuse
+    candidates.size == 1 -> ImplicitTarget.Pin(candidates.single().packageName)
+    else -> ImplicitTarget.Choose
+}
+
 object ShortcutIntent {
     /**
      * The stored [uri] as an intent that is safe to start, or null to refuse it. Never logs the intent:
@@ -63,11 +91,23 @@ object ShortcutIntent {
         }
         intent.flags = allowedLaunchFlags(intent.flags and clean.clearFlags.inv()) or Intent.FLAG_ACTIVITY_NEW_TASK
         val pm = context.packageManager
-        val info = runCatching {
-            intent.component?.let { pm.getActivityInfo(it, 0) } ?: pm.resolveActivity(intent, 0)?.activityInfo
-        }.getOrNull() ?: return null // gone, disabled or never there
-        if (!targetAllowed(info.exported, info.permission)) return null
-        val facts = ShortcutFacts(intent.action, info.packageName, intent.selector != null, intent.flags)
+        val component = intent.component
+        val targetPkg = if (component != null) {
+            val info = runCatching { pm.getActivityInfo(component, 0) }.getOrNull() ?: return null // gone, disabled or never there
+            if (!targetAllowed(info.exported, info.permission)) return null
+            info.packageName
+        } else {
+            // What startActivity could pick from: it adds CATEGORY_DEFAULT to an implicit intent.
+            val candidates = runCatching { pm.queryIntentActivities(intent, PackageManager.MATCH_DEFAULT_ONLY) }
+                .getOrNull().orEmpty()
+                .map { TargetFacts(it.activityInfo.packageName, it.activityInfo.exported, it.activityInfo.permission) }
+            when (val plan = implicitTarget(candidates, context.packageName)) {
+                ImplicitTarget.Refuse -> return null
+                is ImplicitTarget.Pin -> plan.packageName.also { intent.setPackage(it) }
+                ImplicitTarget.Choose -> candidates.first().packageName
+            }
+        }
+        val facts = ShortcutFacts(intent.action, targetPkg, intent.selector != null, intent.flags)
         return if (shortcutVerdict(facts, context.packageName) is ShortcutVerdict.Launch) intent else null
     }
 }

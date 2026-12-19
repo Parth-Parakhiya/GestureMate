@@ -69,6 +69,12 @@
         <intent>
             <action android:name="android.intent.action.CREATE_SHORTCUT" />
         </intent>
+        <!-- The dialer, which a direct-call shortcut opens instead (ShortcutIntent.kt checks every app
+             that could take a shortcut's intent, so it must see it). -->
+        <intent>
+            <action android:name="android.intent.action.DIAL" />
+            <data android:scheme="tel" />
+        </intent>
     </queries>
 
     <application

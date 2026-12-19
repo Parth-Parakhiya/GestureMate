@@ -70,9 +70,14 @@ object AppShortcuts {
     fun label(context: Context, slotKey: String): String =
         load(context, slotKey)?.name ?: context.getString(R.string.s8_shortcut_missing)
 
-    /** Reads a CREATE_SHORTCUT result; null when the app made a home-screen-only shortcut. */
+    /**
+     * Reads a CREATE_SHORTCUT result; null when the app made a home-screen-only shortcut, or one
+     * that can't be read (on Android 12, extras holding another app's own classes throw on reading).
+     */
+    fun fromResult(context: Context, data: Intent?): Stored? = runCatching { read(context, data) }.getOrNull()
+
     @Suppress("DEPRECATION") // The legacy extras are all an app can still hand over without the launcher role.
-    fun fromResult(context: Context, data: Intent?): Stored? {
+    private fun read(context: Context, data: Intent?): Stored? {
         data ?: return null
         val target = data.getParcelableExtra<Intent>(Intent.EXTRA_SHORTCUT_INTENT) ?: return null
         val name = data.getStringExtra(Intent.EXTRA_SHORTCUT_NAME)?.takeIf { it.isNotBlank() } ?: return null
@@ -110,7 +115,9 @@ object AppShortcuts {
 
 /**
  * Lists the apps that can make a shortcut and starts the chosen one's own setup screen. When it
- * returns a shortcut, [onStored] runs; otherwise the user is told it only works on the home screen.
+ * returns a shortcut Gestura may start, it is stored and [onStored] runs; otherwise (none returned,
+ * or one [ShortcutIntent.sanitize] refuses) nothing is stored and the user is told it only works on
+ * the home screen, which is where it can still be used.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -118,7 +125,9 @@ fun ShortcutPickerSheet(slotKey: String, onStored: () -> Unit, onDismiss: () -> 
     val context = LocalContext.current
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         if (result.resultCode != Activity.RESULT_OK) return@rememberLauncherForActivityResult
+        // Refused now rather than stored and refused at every run as "not set up".
         val stored = AppShortcuts.fromResult(context, result.data)
+            ?.takeIf { ShortcutIntent.sanitize(context, it.uri) != null }
         if (stored == null) {
             Toast.makeText(context, R.string.s8_shortcut_home_only, Toast.LENGTH_LONG).show()
         } else {
