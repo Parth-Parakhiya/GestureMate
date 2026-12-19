@@ -61,3 +61,55 @@ class PocketTimer(val coverMs: Long = 10_000L) {
         coveredSince = -1L
     }
 }
+
+/**
+ * Awake mode's pocket watch on a wake-up proximity sensor, kept pure: [MotionHub] feeds it and
+ * schedules. [begin] each time the watch starts or stops; then [onReading] for each reading,
+ * [onWaitOver] when no first reading came in time, and [onCheck] when a re-check at
+ * [recheckInMs] runs (proximity reports only on a change). Each says whether [pocketed] changed,
+ * that is, whether awake mode must decide again.
+ */
+class PocketWatch(coverMs: Long = 10_000L) {
+    private val timer = PocketTimer(coverMs)
+    private var near: Boolean? = null
+    private var waitOver = false
+    private var covered = false
+
+    /** Before the first reading (and before the fallback): no lock is taken yet. */
+    val waiting: Boolean get() = near == null && !waitOver
+
+    /** Treat the phone as in a pocket: no awake lock. */
+    val pocketed: Boolean get() = if (near == null) !waitOver else covered
+
+    fun begin() {
+        near = null
+        waitOver = false
+        covered = false
+        timer.reset()
+    }
+
+    fun onReading(tMs: Long, near: Boolean): Boolean {
+        val before = pocketed
+        // Already covered at the first reading: in a pocket as the screen went off.
+        val first = waiting
+        this.near = near
+        covered = timer.onProximity(tMs, near) || (near && (first || covered))
+        return pocketed != before
+    }
+
+    /** No first reading came: go on as if uncovered. */
+    fun onWaitOver(): Boolean {
+        if (!waiting) return false
+        waitOver = true
+        return true
+    }
+
+    fun onCheck(tMs: Long): Boolean {
+        if (near != true || covered || !timer.onProximity(tMs, true)) return false
+        covered = true
+        return true
+    }
+
+    /** When to call [onCheck], or null when no check is due (not covered, or pocketed already). */
+    fun recheckInMs(tMs: Long): Long? = if (near == true && !covered) timer.dueInMs(tMs) else null
+}

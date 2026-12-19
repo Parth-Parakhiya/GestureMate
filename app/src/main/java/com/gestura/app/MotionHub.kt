@@ -157,6 +157,13 @@ class MotionHub(
     private val screenOffLock = power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "gestura:screen-off").apply {
         setReferenceCounted(false)
     }
+    /**
+     * Awake mode's pocket watch, at screen-off: keeps the phone up until the proximity sensor's
+     * first reading, or the fallback a moment later. Timed, so it is never left held.
+     */
+    private val pocketWaitLock = power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "gestura:pocket-wait").apply {
+        setReferenceCounted(false)
+    }
     private val accel: Sensor? = sensors.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
     private val accelWake: Sensor? = sensors.getDefaultSensor(Sensor.TYPE_ACCELEROMETER, true)
     private val gyro: Sensor? = sensors.getDefaultSensor(Sensor.TYPE_GYROSCOPE)
@@ -252,13 +259,7 @@ class MotionHub(
 
     // Awake mode's pocket watch ([watchPocket]). Main thread: the wake-up proximity sensor reports there.
     private var pocketWatching = false
-    /** The last reading since the watch began; null until the first, which tells the state it began in. */
-    private var pocketNear: Boolean? = null
-    /** No first reading came in time: go on as if uncovered. */
-    private var pocketWaitOver = false
-    /** Covered long enough ([pocketTimer]), or already covered as the watch began. */
-    private var pocketCovered = false
-    private val pocketTimer = PocketTimer()
+    private val pocket = PocketWatch()
     /** Proximity reports only on a change: this looks again once a cover would have lasted long enough. */
     private val pocketCheck = Runnable { checkPocket() }
     private val pocketWaitTimeout = Runnable { onPocketWaitOver() }
@@ -412,72 +413,65 @@ class MotionHub(
         if (on == pocketWatching) return
         main.removeCallbacks(pocketCheck)
         main.removeCallbacks(pocketWaitTimeout)
-        pocketNear = null
-        pocketWaitOver = false
-        pocketCovered = false
-        pocketTimer.reset()
+        pocket.begin()
         pocketWatching = on
         if (!on) {
             sensors.unregisterListener(pocketListener)
+            endPocketWait()
             log { "pocket watch off" }
             return
         }
         if (sensors.registerListener(pocketListener, sensor, SensorManager.SENSOR_DELAY_NORMAL, 0, main)) {
-            // An on-change sensor reports its state when switched on; until then no lock is taken.
+            // An on-change sensor reports its state when switched on; until then no awake lock is
+            // taken, and this short one keeps the phone up so the fallback runs on time.
+            pocketWaitLock.acquire(POCKET_FIRST_READING_MS + POCKET_WAIT_SLACK_MS)
             main.postDelayed(pocketWaitTimeout, POCKET_FIRST_READING_MS)
             log { "pocket watch on" }
         } else {
-            pocketWaitOver = true
+            pocket.onWaitOver()
             log { "pocket watch can't start: no pocket release" }
         }
     }
 
-    /**
-     * Awake mode treats the phone as pocketed while it's covered long enough, or covered from the
-     * start of the watch (already in a pocket as the screen went off), or before the first reading.
-     */
-    private fun pocketed(): Boolean = when {
-        proximityWake == null -> false
-        pocketNear == null -> !pocketWaitOver
-        else -> pocketCovered
-    }
+    /** No awake lock while [pocket] says pocketed (also while waiting for its first reading). */
+    private fun pocketed(): Boolean = proximityWake != null && pocket.pocketed
 
     /** A reading from the wake-up proximity sensor. Main thread. */
     private fun onPocketReading(isNear: Boolean) {
         if (!pocketWatching) return
         val now = SystemClock.elapsedRealtime()
-        val first = pocketNear == null
-        pocketNear = isNear
         main.removeCallbacks(pocketWaitTimeout)
         main.removeCallbacks(pocketCheck)
-        val timed = pocketTimer.onProximity(now, isNear)
-        // Covered as the watch began: in a pocket already, so no lock until it's uncovered.
-        val covered = timed || (isNear && (first || pocketCovered))
-        if (isNear && !covered) main.postDelayed(pocketCheck, pocketTimer.dueInMs(now))
-        log { "pocket ${if (isNear) "near" else "far"}${if (first) " (first)" else ""}" }
-        val changed = first || covered != pocketCovered
-        pocketCovered = covered
+        val changed = pocket.onReading(now, isNear)
+        pocket.recheckInMs(now)?.let { main.postDelayed(pocketCheck, it) }
+        log { "pocket ${if (isNear) "near" else "far"}" }
         if (changed) lastScreenOn?.let { update(it) }
+        // After update(), which may have taken the awake lock: the phone stays up in between.
+        endPocketWait()
     }
 
     /** Covered since the last reading, with no new one: long enough now? Main thread. */
     private fun checkPocket() {
-        if (!pocketWatching || pocketNear != true || pocketCovered) return
+        if (!pocketWatching) return
         val now = SystemClock.elapsedRealtime()
-        if (!pocketTimer.onProximity(now, true)) {
-            main.postDelayed(pocketCheck, pocketTimer.dueInMs(now))
-            return
+        if (pocket.onCheck(now)) {
+            log { "pocket covered" }
+            lastScreenOn?.let { update(it) }
+        } else {
+            pocket.recheckInMs(now)?.let { main.postDelayed(pocketCheck, it) }
         }
-        pocketCovered = true
-        log { "pocket covered ${pocketTimer.coverMs / 1000}s" }
-        lastScreenOn?.let { update(it) }
     }
 
     private fun onPocketWaitOver() {
-        if (!pocketWatching || pocketNear != null) return
-        pocketWaitOver = true
-        log { "pocket watch: no first reading, going on as uncovered" }
-        lastScreenOn?.let { update(it) }
+        if (pocketWatching && pocket.onWaitOver()) {
+            log { "pocket watch: no first reading, going on as uncovered" }
+            lastScreenOn?.let { update(it) }
+        }
+        endPocketWait()
+    }
+
+    private fun endPocketWait() {
+        if (pocketWaitLock.isHeld) pocketWaitLock.release()
     }
 
     /** The phone has lain still for a while, resting at [rest] m/s² (posted from the sensor thread). */
@@ -832,6 +826,8 @@ class MotionHub(
         private const val POCKET_CHECK_TIMEOUT_MS = 300L
         /** Awake mode's pocket watch: how long to wait for the proximity sensor's first reading. */
         private const val POCKET_FIRST_READING_MS = 1_000L
+        /** The pocket-wait lock outlasts the fallback by this much, then times out on its own. */
+        private const val POCKET_WAIT_SLACK_MS = 200L
         private const val ACTION_WAKE_MS = 3_000L
 
         fun canRunScreenOff(context: Context): Boolean =
