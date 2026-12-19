@@ -38,7 +38,7 @@ s9_record() {
     ui_has "Record your gestures" && T=yes
   fi
   result "s9 holding Report a problem opens the recording page" "$([ $T = yes ] && echo ok)" "page: $(ui | tr '>' '\n' | grep -oE 'text="[^"]+"' | head -3 | tr '\n' ' ')"
-  [ $T = yes ] || { home; off chop_on; pref chop_action; return; }
+  [ $T = yes ] || { home; pref chop_on; pref chop_action; return; }
 
   # A plain tap on the button still opens the report choice (separate check, back to Home after).
   # (Covered by the existing Report a problem checks; not repeated here.)
@@ -48,13 +48,17 @@ s9_record() {
   ui_has "Gestura is off. Turn it on in accessibility settings to record." && OFF=yes
   result "s9 the page does not say Gestura is off" "$([ $OFF = no ] && echo ok)" "service off notice shown: $OFF"
 
-  # Start CHOP, record for a few seconds, then leave the page. (debug_fire can't stand in for a chop
-  # here: it enters after MotionHub, where the recording guard is. So this only proves the flashlight stays off.)
+  # Start CHOP, make the service see a chop mid-recording (debug_fire takes the recording guard's real
+  # path while a recording runs), record a few seconds, then leave the page.
   local S=no REC=no; clear_log
   ui_tap "Start" && S=yes
   ui | grep -qF 'text="Recording…' && REC=yes
   result "s9 Start begins the first segment" "$([ $S = yes ] && [ $REC = yes ] && echo ok)" "start tapped: $S, recording shown: $REC"
-  sleep 4
+  pref debug_fire --es value CHOP; sleep 1.5
+  local N=no
+  ui_has "Noticed: Chop chop" && N=yes
+  result "s9 the page shows the chop it noticed" "$([ $N = yes ] && echo ok)" "noticed line: $N | $(glog | grep -E "debug fire|motion" | tail -2 | tr "\n" " ")"
+  sleep 3
   A shell input keyevent KEYCODE_BACK; sleep 2.5   # leaving the page stops the recording
 
   local F ROWS
@@ -73,7 +77,7 @@ s9_record() {
   # No action ran: the flashlight is off, and the log has no action line for the chop.
   local TORCH=off
   torch_on && TORCH=on
-  result "s9 no action ran while recording (flashlight off)" "$([ $TORCH = off ] && [ "$(glog | grep -c "action .* -> true")" = 0 ] && echo ok)" "torch $TORCH | $(glog | grep -E "action" | tail -1)"
+  result "s9 no action ran while recording (a chop was noticed, flashlight stayed off)" "$([ $TORCH = off ] && [ "$(glog | grep -c "action .* -> true")" = 0 ] && echo ok)" "torch $TORCH | $(glog | grep -E "action" | tail -1)"
 
   # Put back.
   A shell run-as com.gestura.app sh -c 'rm -f files/recordings/*' 2>/dev/null

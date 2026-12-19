@@ -5,7 +5,7 @@
     <string name="record_need_service">Gestura ist aus. Schalte es zum Aufzeichnen in den Bedienungshilfen ein.</string>
     <string name="record_normal_title">Normale Nutzung</string>
     <string name="record_step_chop">Zweimal hacken, 5 Mal, mit Pause dazwischen</string>
-    <string name="record_step_twist">Das Handgelenk drehen, 5 Mal</string>
+    <string name="record_step_twist">Das Handgelenk zweimal drehen, 5 Mal, mit Pause dazwischen</string>
     <string name="record_step_back_tap">Zweimal auf die Rückseite des Smartphones tippen, 5 Mal</string>
     <string name="record_step_shake">Das Smartphone schütteln, 5 Mal</string>
     <string name="record_step_normal">Nutze dein Smartphone wie gewohnt: aufnehmen, gehen, in die Tasche stecken und wieder herausnehmen</string>

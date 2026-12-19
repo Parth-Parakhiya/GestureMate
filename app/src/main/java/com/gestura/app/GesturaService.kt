@@ -368,7 +368,8 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
                 prefs.edit().remove(key).apply()
                 MotionHub.Gesture.entries.firstOrNull { it.name == name }?.let {
                     log { "debug fire $it" }
-                    onMotion(it)
+                    // While recording, take the real path (MotionHub reports it and runs nothing).
+                    if (GestureLab.recording.value != null) motion?.debugFire(it) else onMotion(it)
                 }
             }
         }

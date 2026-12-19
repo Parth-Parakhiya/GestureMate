@@ -5,7 +5,7 @@
     <string name="record_need_service">Gestura est désactivé. Activez-le dans les paramètres d\'accessibilité pour enregistrer.</string>
     <string name="record_normal_title">Usage normal</string>
     <string name="record_step_chop">Faites le geste de coupe deux fois, 5 fois, avec une pause entre chaque</string>
-    <string name="record_step_twist">Tournez le poignet, 5 fois</string>
+    <string name="record_step_twist">Tournez le poignet deux fois de suite, 5 fois, avec une pause entre chaque</string>
     <string name="record_step_back_tap">Tapotez deux fois l\'arrière du téléphone, 5 fois</string>
     <string name="record_step_shake">Secouez le téléphone, 5 fois</string>
     <string name="record_step_normal">Utilisez votre téléphone comme d\'habitude : prenez-le, marchez, rangez-le dans une poche et ressortez-le</string>

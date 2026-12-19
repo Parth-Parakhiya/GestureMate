@@ -8,7 +8,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerEventTimeoutCancellationException
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -759,18 +762,37 @@ internal fun ActionRow(
     onClick: () -> Unit,
 ) {
     val haptics = LocalHapticFeedback.current
+    val currentLongPress by rememberUpdatedState(onLongPress)
     var modifier = searchHighlight(title)
     if (onLongPress != null) {
         modifier = modifier
-            .pointerInput(onLongPress) {
-                detectTapGestures(onLongPress = {
-                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                    onLongPress()
-                })
+            // Watches before the button does (Initial pass) so the whole row, button included, can be held.
+            // Keyed on Unit: a recomposition mid-hold must not cancel it.
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                    val held = try {
+                        withTimeout(viewConfiguration.longPressTimeoutMillis) {
+                            waitForUpOrCancellation(PointerEventPass.Initial)
+                        }
+                        false
+                    } catch (_: PointerEventTimeoutCancellationException) {
+                        true
+                    }
+                    if (held) {
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        currentLongPress?.invoke()
+                        // Swallow the rest of this press so the button under the finger doesn't also click.
+                        do {
+                            val e = awaitPointerEvent(PointerEventPass.Initial)
+                            e.changes.forEach { it.consume() }
+                        } while (e.changes.any { it.pressed })
+                    }
+                }
             }
             // TalkBack users can't long press the row; they get the same thing as an action.
             .semantics {
-                customActions = listOf(CustomAccessibilityAction(longPressLabel.orEmpty()) { onLongPress(); true })
+                customActions = listOf(CustomAccessibilityAction(longPressLabel.orEmpty()) { currentLongPress?.invoke(); true })
             }
     }
     ListItem(

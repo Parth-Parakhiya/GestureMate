@@ -5,7 +5,7 @@
     <string name="record_need_service">Gestura está desactivado. Actívalo en los ajustes de accesibilidad para grabar.</string>
     <string name="record_normal_title">Uso normal</string>
     <string name="record_step_chop">Haz el gesto de corte dos veces, 5 veces, con una pausa entre ellas</string>
-    <string name="record_step_twist">Gira la muñeca, 5 veces</string>
+    <string name="record_step_twist">Gira la muñeca dos veces seguidas, 5 veces, con una pausa entre ellas</string>
     <string name="record_step_back_tap">Toca dos veces la parte trasera del teléfono, 5 veces</string>
     <string name="record_step_shake">Agita el teléfono, 5 veces</string>
     <string name="record_step_normal">Usa el teléfono como siempre: cógelo, camina, guárdalo en un bolsillo y sácalo</string>

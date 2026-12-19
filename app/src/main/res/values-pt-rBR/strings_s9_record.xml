@@ -5,7 +5,7 @@
     <string name="record_need_service">O Gestura está desativado. Ative-o nas configurações de acessibilidade para gravar.</string>
     <string name="record_normal_title">Uso normal</string>
     <string name="record_step_chop">Faça o gesto de golpe duas vezes, 5 vezes, com uma pausa entre elas</string>
-    <string name="record_step_twist">Gire o pulso, 5 vezes</string>
+    <string name="record_step_twist">Gire o pulso duas vezes seguidas, 5 vezes, com uma pausa entre elas</string>
     <string name="record_step_back_tap">Toque duas vezes na parte de trás do smartphone, 5 vezes</string>
     <string name="record_step_shake">Balance o smartphone, 5 vezes</string>
     <string name="record_step_normal">Use o smartphone normalmente: pegue, ande, coloque no bolso e tire de novo</string>

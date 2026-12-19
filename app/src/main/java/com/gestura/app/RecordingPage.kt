@@ -34,8 +34,8 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshots.SnapshotStateMap
-import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -50,6 +50,12 @@ import kotlinx.coroutines.withContext
 
 private const val SUPPORT_EMAIL = "parthparakhiya.dev@gmail.com"
 private const val MAIL_SUBJECT = "Gestura gesture recording"
+
+private tailrec fun Context.isChangingConfigurations(): Boolean = when (this) {
+    is android.app.Activity -> isChangingConfigurations
+    is android.content.ContextWrapper -> baseContext.isChangingConfigurations()
+    else -> false
+}
 
 /** Where the recorder (MotionHub) keeps its file. */
 private fun recordingsDir(context: Context) = File(context.filesDir, "recordings")
@@ -88,19 +94,23 @@ fun RecordingPage(status: AppStatus, onBack: () -> Unit) {
     val segments = Segment.entries
     val serviceUp = status.serviceOn && !status.serviceStopped
 
-    var index by remember { mutableIntStateOf(0) }
-    var running by remember { mutableStateOf(false) }
-    var remaining by remember { mutableIntStateOf(0) }
-    var started by remember { mutableStateOf(false) } // a recording file has been opened this visit
-    var ended by remember { mutableStateOf(false) }
+    // Saved: a rotation must not lose the session (the recording itself goes on in the service).
+    var index by rememberSaveable { mutableIntStateOf(0) }
+    var running by rememberSaveable { mutableStateOf(false) }
+    var remaining by rememberSaveable { mutableIntStateOf(0) }
+    var started by rememberSaveable { mutableStateOf(false) } // a recording file has been opened this visit
+    var ended by rememberSaveable { mutableStateOf(false) }
+    var resultMarks by rememberSaveable { mutableStateOf("") } // one char per finished segment: d(one) or s(kipped)
     var noticed by remember { mutableStateOf<Feature?>(null) }
-    val results: SnapshotStateMap<Segment, Boolean> = remember { mutableStateMapOf() }
     var file by remember { mutableStateOf<File?>(null) }
-    var message by remember { mutableStateOf<Int?>(null) }
+    var message by rememberSaveable { mutableStateOf<Int?>(null) }
+    val recordingNow by GestureLab.recording.collectAsState()
     val finished = ended || index >= segments.size
 
-    // Leaving the page (back, rotation, another page) always stops the recording.
-    DisposableEffect(Unit) { onDispose { GestureLab.stopRecording() } }
+    // Leaving the page (back, another page) stops the recording; a rotation only recreates the page.
+    DisposableEffect(Unit) {
+        onDispose { if (!context.isChangingConfigurations()) GestureLab.stopRecording() }
+    }
 
     fun endSession() {
         GestureLab.stopRecording()
@@ -110,7 +120,7 @@ fun RecordingPage(status: AppStatus, onBack: () -> Unit) {
 
     fun finishSegment(done: Boolean) {
         val seg = segments.getOrNull(index) ?: return
-        if (done) results[seg] = true else results[seg] = false
+        resultMarks += if (done) "d" else "s"
         running = false
         index += 1
         noticed = null
@@ -149,13 +159,20 @@ fun RecordingPage(status: AppStatus, onBack: () -> Unit) {
     LaunchedEffect(Unit) {
         GestureLab.events.collect { if (it.hit && GestureLab.recording.value != null) noticed = it.feature }
     }
-    // Once the recorder has closed its file (it does so on its own thread), see whether it holds data.
-    LaunchedEffect(finished) {
-        if (!finished) return@LaunchedEffect
-        if (!started) return@LaunchedEffect
+    // A page that comes back mid-segment after the recording died (process death) has nothing to resume.
+    LaunchedEffect(Unit) {
+        if (running && GestureLab.recording.value == null) endSession()
+    }
+    // Whenever nothing is recording, look for a recording to send or delete: after the last segment, a
+    // gap timeout, a rotation, or a fresh visit. The recorder closes its file on its own thread: wait a moment.
+    LaunchedEffect(recordingNow) {
+        if (recordingNow != null) {
+            file = null
+            return@LaunchedEffect
+        }
         delay(600)
         file = withContext(Dispatchers.IO) { usableRecording(recordingsDir(context)) }
-        if (file == null) message = R.string.record_empty
+        if (file == null && started) message = R.string.record_empty
     }
 
     val pageState = LocalPageState.current
@@ -228,7 +245,7 @@ fun RecordingPage(status: AppStatus, onBack: () -> Unit) {
                         when {
                             current -> Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 if (!running) {
-                                    FilledTonalButton(onClick = { start() }, enabled = serviceUp) {
+                                    FilledTonalButton(onClick = { start() }, enabled = serviceUp && file == null) {
                                         Text(stringResource(R.string.record_start))
                                     }
                                 }
@@ -236,14 +253,14 @@ fun RecordingPage(status: AppStatus, onBack: () -> Unit) {
                                     Text(stringResource(R.string.record_skip))
                                 }
                             }
-                            results[seg] == true -> Text(stringResource(R.string.record_done))
-                            results[seg] == false -> Text(stringResource(R.string.record_skipped))
+                            resultMarks.getOrNull(i) == 'd' -> Text(stringResource(R.string.record_done))
+                            resultMarks.getOrNull(i) == 's' -> Text(stringResource(R.string.record_skipped))
                         }
                     },
                     colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                 )
             }
-            if (finished) {
+            run {
                 message?.let {
                     Text(
                         stringResource(it),
@@ -251,7 +268,7 @@ fun RecordingPage(status: AppStatus, onBack: () -> Unit) {
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                     )
                 }
-                if (file != null) {
+                if (file != null && recordingNow == null) {
                     Text(
                         stringResource(R.string.record_finished),
                         style = MaterialTheme.typography.bodyMedium,

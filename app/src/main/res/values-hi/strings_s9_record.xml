@@ -5,7 +5,7 @@
     <string name="record_need_service">Gestura बंद है. रिकॉर्ड करने के लिए इसे सुलभता सेटिंग में चालू करें.</string>
     <string name="record_normal_title">सामान्य उपयोग</string>
     <string name="record_step_chop">दो बार चॉप करें, 5 बार, बीच में रुककर</string>
-    <string name="record_step_twist">कलाई घुमाएं, 5 बार</string>
+    <string name="record_step_twist">कलाई को दो बार घुमाएं, 5 बार, बीच में रुककर</string>
     <string name="record_step_back_tap">फ़ोन के पीछे दो बार टैप करें, 5 बार</string>
     <string name="record_step_shake">फ़ोन को हिलाएं, 5 बार</string>
     <string name="record_step_normal">फ़ोन को हमेशा की तरह इस्तेमाल करें: उठाएं, चलें, जेब में रखें और निकालें</string>
