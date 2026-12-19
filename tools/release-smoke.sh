@@ -4,10 +4,11 @@
 # so this is the check that minification did not break anything at runtime.
 #
 #   ./gradlew assembleRelease            # needs signing/keystore.properties
-#   tools/release-smoke.sh [serial] [--boot] [--apk path]
+#   tools/release-smoke.sh [serial] [--boot] [--build] [--apk path]
 #
 #   serial   an already-running emulator (default emulator-5574)
 #   --boot   start AVD tapnap_api37_2 headless on port 5574 (and shut it down at the end)
+#   --build  run ./gradlew assembleRelease first if the APK is older than app/src (otherwise just warns)
 #   --apk    release APK (default app/build/outputs/apk/release/app-release.apk)
 #
 # It uninstalls any debug build, installs the release build, enables the service,
@@ -25,6 +26,7 @@ DEBUG_APK="$ROOT/app/build/outputs/apk/debug/app-debug.apk"
 SERIAL=emulator-5574
 AVD=tapnap_api37_2
 BOOT=0
+BUILD=0
 EMU=""
 FAILED=0
 PKG=com.gestura.app
@@ -35,7 +37,8 @@ winpath() { if command -v cygpath >/dev/null 2>&1; then cygpath -m "$1"; else pr
 while [ $# -gt 0 ]; do
   case "$1" in
     --boot) BOOT=1 ;;
-    --apk) shift; APK="$1" ;;
+    --build) BUILD=1 ;;
+    --apk) shift; [ $# -gt 0 ] || { echo "--apk needs a path"; exit 2; }; APK="$1" ;;
     emulator-*) SERIAL="$1" ;;
     *) echo "unknown argument: $1"; exit 2 ;;
   esac
@@ -48,12 +51,53 @@ pass() { echo "PASS $*"; }
 fail() { echo "FAIL $*"; FAILED=1; }
 skip() { echo "SKIP $*"; }
 
-cleanup() { if [ "$BOOT" = 1 ]; then A emu kill >/dev/null 2>&1; [ -n "$EMU" ] && kill "$EMU" 2>/dev/null; fi; }
-trap cleanup EXIT INT TERM
+# Saved device state, put back by the EXIT trap (which also runs after INT/TERM and early exits).
+SAVED=0; SV_TIMEOUT=""; SV_SERVICES=""; SV_ENABLED=""; UNINSTALLED=0; CLEANED=0
+setting_put_or_delete() { # namespace key value ("null" = was unset)
+  if [ "$3" = "null" ] || [ -z "$3" ]; then A shell settings delete "$1" "$2" >/dev/null 2>&1
+  else A shell settings put "$1" "$2" "$3" >/dev/null 2>&1; fi
+}
+cleanup() {
+  [ "$CLEANED" = 1 ] && return; CLEANED=1
+  if [ "$UNINSTALLED" = 1 ]; then
+    # A running accessibility service blocks uninstall, so switch it off first.
+    A shell settings delete secure enabled_accessibility_services >/dev/null 2>&1
+    A shell am force-stop $PKG >/dev/null 2>&1; sleep 1
+    A uninstall $PKG >/dev/null 2>&1
+    if [ -f "$DEBUG_APK" ]; then
+      OUT=$(A install "$(winpath "$DEBUG_APK")" 2>&1)
+      if printf "%s" "$OUT" | grep -q Success; then echo "restored debug build"; else echo "WARN could not reinstall debug build: $OUT"; fi
+    else
+      echo "no debug APK at $DEBUG_APK: Gestura is left uninstalled"
+    fi
+  fi
+  if [ "$SAVED" = 1 ]; then
+    setting_put_or_delete system screen_off_timeout "$SV_TIMEOUT"
+    setting_put_or_delete secure enabled_accessibility_services "$SV_SERVICES"
+    setting_put_or_delete secure accessibility_enabled "$SV_ENABLED"
+  fi
+  A shell rm -f /sdcard/u.xml >/dev/null 2>&1
+  if [ "$BOOT" = 1 ]; then A emu kill >/dev/null 2>&1; [ -n "$EMU" ] && kill "$EMU" 2>/dev/null; fi
+}
+trap cleanup EXIT
+trap 'echo "interrupted"; FAILED=1; exit 130' INT TERM
 
 [ -f "$APK" ] || { echo "FAIL no release APK at $APK (run ./gradlew assembleRelease)"; exit 1; }
 
+# Is the APK older than the sources?
+if [ -n "$(find "$ROOT/app/src" "$ROOT/app/build.gradle.kts" "$ROOT/app/proguard-rules.pro" -type f -newer "$APK" 2>/dev/null | head -1)" ]; then
+  if [ "$BUILD" = 1 ]; then
+    echo "release APK is older than the sources: building"
+    (cd "$ROOT" && JAVA_HOME="${JAVA_HOME:-/c/Program Files/Android/Android Studio1/jbr}" ./gradlew -q assembleRelease) || { echo "FAIL assembleRelease"; exit 1; }
+  else
+    echo "WARN release APK is older than app/src: you may be testing stale code (use --build to rebuild)"
+  fi
+fi
+
 if [ "$BOOT" = 1 ]; then
+  if [ "$("$ADB" -s "$SERIAL" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ] || "$ADB" devices | grep -q "^$SERIAL"; then
+    echo "FAIL --boot: $SERIAL already answers; pass it without --boot instead"; exit 1
+  fi
   PORT=${SERIAL#emulator-}
   "$SDK/emulator/emulator$EXE" -avd $AVD -port "$PORT" -no-window -no-audio -no-boot-anim \
     -no-snapshot -gpu swiftshader_indirect -memory 3072 >/dev/null 2>&1 &
@@ -69,8 +113,15 @@ echo "device $SERIAL: Android $(A shell getprop ro.build.version.release | tr -d
 # --- uiautomator helpers ----------------------------------------------------
 DUMP=""
 dump() {
-  A shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1
-  DUMP=$(A shell cat /sdcard/u.xml 2>/dev/null | tr -d '\r' | sed 's/<node/\n<node/g')
+  local try
+  for try in 1 2 3; do
+    A shell rm -f /sdcard/u.xml >/dev/null 2>&1
+    A shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1
+    DUMP=$(A shell cat /sdcard/u.xml 2>/dev/null | tr -d '\r' | sed 's/<node/\n<node/g')
+    printf '%s' "$DUMP" | grep -q '<node' && return 0
+    sleep 1
+  done
+  return 1
 }
 # centre "x y" of the first node whose text or content-desc equals $1, from $DUMP
 find_xy() {
@@ -95,17 +146,33 @@ tap_label() {
 back() { A shell input keyevent KEYCODE_BACK; sleep 1; }
 to_home_page() { # back out of any sub page until the Back arrow is gone (Home has none)
   local n
-  for n in 1 2 3 4; do dump; has "Back" || return 0; back; done
+  for n in 1 2 3 4; do dump || return 1; has "Back" || return 0; back; done
   return 1
 }
 wakefulness() { A shell dumpsys power | tr -d '\r' | grep -o 'mWakefulness=[A-Za-z]*' | head -1; }
 wake() { A shell input keyevent KEYCODE_WAKEUP; sleep 1; A shell wm dismiss-keyguard; sleep 1; }
 
 # --- install ----------------------------------------------------------------
+SV_TIMEOUT=$(A shell settings get system screen_off_timeout | tr -d '\r')
+SV_SERVICES=$(A shell settings get secure enabled_accessibility_services | tr -d '\r')
+SV_ENABLED=$(A shell settings get secure accessibility_enabled | tr -d '\r')
+SAVED=1
+# Clear logcat before anything starts the app, and enlarge the ring so an early crash survives the walk.
+A logcat -G 16M >/dev/null 2>&1
+A logcat -c
+
+# Prove the APK is a minified release build before trusting a pass.
+if unzip -p "$APK" 'classes*.dex' 2>/dev/null | grep -a -q "StillnessTracker\|TooSoonGuard\|TapSequenceDetector"; then
+  fail "APK still has original class names (StillnessTracker/TooSoonGuard/TapSequenceDetector): R8 did not rename it"
+else
+  pass "APK is R8-processed (internal class names are gone)"
+fi
+
 # A running accessibility service makes uninstall fail, so switch it off first.
 A shell settings delete secure enabled_accessibility_services >/dev/null 2>&1
 A shell am force-stop $PKG >/dev/null 2>&1
 sleep 1
+UNINSTALLED=1
 A uninstall $PKG >/dev/null 2>&1
 OUT=$(A install "$(winpath "$APK")" 2>&1); if printf "%s" "$OUT" | grep -q Success; then pass "install release APK"; else fail "install release APK: $OUT"; exit 1; fi
 if A shell dumpsys package $PKG | grep -q "DEBUGGABLE"; then fail "installed build is debuggable (not a release build)"; else pass "installed build is not debuggable"; fi
@@ -114,7 +181,6 @@ A shell settings put secure enabled_accessibility_services $PKG/$PKG.GesturaServ
 A shell settings put secure accessibility_enabled 1
 A shell settings put system screen_off_timeout 600000
 wake
-A logcat -c
 A shell input keyevent KEYCODE_HOME; sleep 1
 
 # service bound?
@@ -161,6 +227,14 @@ for entry in "${PAGES[@]}"; do
   if has "Back" && has "$expect" && ! has "Search settings"; then pass "page $label"; else fail "page $label: did not render (expected \"$expect\")"; fi
 done
 
+# Settings: the Report row on Home opens a chooser dialog (Email / GitHub); close it with Cancel
+to_home_page
+if tap_label "Report"; then
+  dump
+  if has "Email" && has "GitHub" && has "Cancel"; then pass "settings: Report a problem dialog"; tap_label "Cancel"
+  else fail "settings: Report a problem dialog did not render"; back; fi
+else fail "settings: Report row not found on Home"; fi
+
 # Status: tap the status card at the top of Home
 to_home_page
 for _ in 1 2 3 4 5 6 7; do A shell input swipe 540 700 540 2200 150; done; sleep 1
@@ -175,12 +249,16 @@ to_home_page
 for _ in 1 2 3 4 5 6 7; do A shell input swipe 540 700 540 2200 150; done; sleep 1
 dump; xy=$(find_xy "Search settings"); [ -z "$xy" ] && xy="400 516"
 A shell input tap $xy; sleep 2
-A shell input text "shake"; sleep 2; dump
-if has "Shake" || printf '%s\n' "$DUMP" | grep -q 'text="Motion'; then pass "page Search (query returned a result)"; else fail "page Search: no result for 'shake'"; fi
+A shell input text "zzqx"; sleep 2; dump
+# Home has no "No settings match" text, so this can only come from the Search page reacting to the query
+if has "No settings match"; then pass "page Search (empty query result shown)"; else fail "page Search: no 'No settings match' for a nonsense query"; fi
+A shell input keyevent KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL; A shell input text "shake"; sleep 2; dump
+if has "Shake" && ! has "No settings match" && ! has "Quick check"; then pass "page Search (query returned results)"; else fail "page Search: no results for 'shake'"; fi
 to_home_page
 
 # --- behaviours -------------------------------------------------------------
 A shell input keyevent KEYCODE_HOME; sleep 2
+case "$(wakefulness)" in mWakefulness=Awake) ;; *) fail "double-tap precheck: screen was not awake"; wake ;; esac
 A shell "input tap 540 960; input tap 540 960"; sleep 3
 W=$(wakefulness)
 case "$W" in
@@ -194,6 +272,7 @@ skip "shortcuts panel / edge swipe behaviour: both are off by default and enabli
 
 # --- crash check ------------------------------------------------------------
 LOG=$(A logcat -d 2>/dev/null | tr -d '\r')
+if [ "$(printf '%s\n' "$LOG" | wc -l)" -lt 20 ]; then fail "logcat is empty (adb dropped?); crash scan is meaningless"; fi
 CRASH=$(printf '%s\n' "$LOG" | grep -A4 "FATAL EXCEPTION" | grep -E "Process: $PKG|$PKG" )
 if [ -z "$CRASH" ]; then pass "no FATAL EXCEPTION in $PKG"; else fail "FATAL EXCEPTION in $PKG"; printf '%s\n' "$CRASH" | head -10; fi
 CLS=$(printf '%s\n' "$LOG" | grep -E "ClassNotFoundException|NoSuchMethodError|NoSuchFieldError|NoClassDefFoundError" | grep "com.gestura")
@@ -201,16 +280,7 @@ if [ -z "$CLS" ]; then pass "no class/method lookup errors for com.gestura"; els
 PID=$(A shell pidof $PKG | tr -d '\r')
 if [ -n "$PID" ]; then pass "app process alive (pid $PID)"; else fail "app process not running"; fi
 
-# --- restore debug build ----------------------------------------------------
-if [ -f "$DEBUG_APK" ]; then
-  A shell settings delete secure enabled_accessibility_services >/dev/null 2>&1
-  A shell am force-stop $PKG >/dev/null 2>&1; sleep 1
-  A uninstall $PKG >/dev/null 2>&1
-  OUT=$(A install "$(winpath "$DEBUG_APK")" 2>&1); if printf "%s" "$OUT" | grep -q Success; then echo "restored debug build"; else echo "WARN could not reinstall debug build"; fi
-else
-  echo "no debug APK at $DEBUG_APK: left the release build installed"
-fi
-
+# The EXIT trap restores the debug build and the saved settings.
 echo
 if [ "$FAILED" = 0 ]; then echo "RELEASE SMOKE: PASS"; else echo "RELEASE SMOKE: FAIL"; fi
 exit $FAILED
