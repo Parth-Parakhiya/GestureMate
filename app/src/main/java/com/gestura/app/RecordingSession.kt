@@ -31,3 +31,8 @@ fun recordingHeader(
 /** One sensor reading, no trailing newline. */
 fun recordingRow(segment: Segment, type: Int, tNs: Long, x: Float, y: Float, z: Float): String =
     String.format(Locale.ROOT, "%s,%d,%d,%s,%s,%s", segment.name, type, tNs, x, y, z)
+
+private const val FLUSH_EVERY_NS = 1_000_000_000L
+
+/** True when a second of sensor time has passed since the last flush, so a killed process loses at most that. */
+fun shouldFlush(lastNs: Long?, nowNs: Long): Boolean = lastNs == null || nowNs - lastNs >= FLUSH_EVERY_NS

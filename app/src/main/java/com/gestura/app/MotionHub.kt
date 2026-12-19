@@ -201,7 +201,9 @@ class MotionHub(
     private var mediaStoppedAt = 0L
     private var recorder: BufferedWriter? = null
     /** The tester's labelled recording (all builds), see [GestureLab.recording]. */
-    @Volatile private var session: BufferedWriter? = null
+    private var session: BufferedWriter? = null // sensor thread only: opened, written and closed there, in order
+    private var sessionOpen = false // main thread: whether an open is queued or done
+    private var lastFlushNs: Long? = null // sensor thread
 
     private val playback = object : AudioManager.AudioPlaybackCallback() {
         override fun onPlaybackConfigChanged(configs: MutableList<AudioPlaybackConfiguration>?) {
@@ -550,6 +552,10 @@ class MotionHub(
                 runCatching {
                     w.write(recordingRow(segment, type, event.timestamp, v[0], v[1], v.getOrElse(2) { 0f }))
                     w.write("\n")
+                    if (shouldFlush(lastFlushNs, event.timestamp)) {
+                        w.flush() // a killed process then loses under a second, never half a row
+                        lastFlushNs = event.timestamp
+                    }
                 }
             }
         }
@@ -656,30 +662,43 @@ class MotionHub(
 
     // ---- tester recording (all builds) ----------------------------------------------
 
-    /** Opens the file on the first call of a recording; a segment change keeps writing to it. */
+    /**
+     * Opens the file on the first call of a recording; a segment change keeps writing to it.
+     * Open, write and close all run on the sensor thread in posted order, so a restart within the
+     * same minute (same file name) only opens after the old writer has closed.
+     */
     private fun startSession() {
-        if (session != null) return
-        val dir = File(context.filesDir, "recordings")
-        runCatching {
-            dir.mkdirs()
-            dir.listFiles()?.forEach { it.delete() }
-            val file = File(dir, recordingFileName(java.time.LocalDateTime.now()))
-            val w = file.bufferedWriter()
-            w.write(
-                recordingHeader(
-                    Build.MANUFACTURER, Build.MODEL, Build.VERSION.RELEASE, Build.VERSION.SDK_INT,
-                    BuildConfig.VERSION_NAME, wakeAccel = accelWake != null, wakeGyro = gyroWake != null,
-                ),
-            )
-            session = w
-            log { "recording to $file" }
+        if (sessionOpen) return
+        sessionOpen = true
+        val header = recordingHeader(
+            Build.MANUFACTURER, Build.MODEL, Build.VERSION.RELEASE, Build.VERSION.SDK_INT,
+            BuildConfig.VERSION_NAME, wakeAccel = accelWake != null, wakeGyro = gyroWake != null,
+        )
+        val name = recordingFileName(java.time.LocalDateTime.now())
+        sensorHandler.post {
+            runCatching {
+                val dir = File(context.filesDir, "recordings")
+                dir.mkdirs()
+                dir.listFiles()?.forEach { it.delete() }
+                val file = File(dir, name)
+                val w = file.bufferedWriter()
+                w.write(header)
+                w.flush()
+                lastFlushNs = null
+                session = w
+                log { "recording to $file" }
+            }
         }
     }
 
     private fun stopSession() {
-        val w = session ?: return
-        session = null
-        sensorHandler.post { runCatching { w.flush(); w.close() } }
+        if (!sessionOpen) return
+        sessionOpen = false
+        sensorHandler.post {
+            val w = session ?: return@post
+            session = null
+            runCatching { w.flush(); w.close() }
+        }
     }
 
     // ---- debug recording (debug builds only) ----------------------------------------

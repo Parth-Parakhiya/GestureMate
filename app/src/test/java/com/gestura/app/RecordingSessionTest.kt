@@ -47,3 +47,15 @@ class RecordingSessionTest {
         assertEquals(listOf("CHOP", "TWIST", "BACK_TAP", "SHAKE", "NORMAL"), Segment.entries.map { it.name })
     }
 }
+
+class RecordingFlushTest {
+    @Test fun flushesOncePerSecondOfSensorTime() {
+        assertTrue(shouldFlush(lastNs = 0L, nowNs = 1_000_000_000L))
+        assertTrue(!shouldFlush(lastNs = 0L, nowNs = 999_999_999L))
+        assertTrue(shouldFlush(lastNs = 5_000_000_000L, nowNs = 6_500_000_000L))
+    }
+
+    @Test fun firstRowAlwaysFlushes() {
+        assertTrue(shouldFlush(lastNs = null, nowNs = 42L))
+    }
+}

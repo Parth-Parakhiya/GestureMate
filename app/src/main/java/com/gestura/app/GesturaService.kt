@@ -1504,6 +1504,7 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
         edgeBubble?.hide()
         bubbleMenu?.close()
         bubble?.hide()
+        GestureLab.stopRecording() // a stale flag must not restart a file when the service comes back
         motion?.release()
         volume?.cancel()
         if (::audio.isInitialized) undoFlip()
