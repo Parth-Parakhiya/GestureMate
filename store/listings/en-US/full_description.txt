@@ -1,0 +1,32 @@
+Pixel phones can't lock with a double-tap. Gestura adds it, plus a set of optional gestures.
+
+<b>Double tap</b>
+• Double-tap any empty spot on your home screen to lock. No widget needed.
+• Double-tap the lock screen to turn the display back off.
+• Fingerprint and face unlock keep working, just like pressing the power button.
+• Smart about mistakes: taps in the app drawer, recent apps, on icons or after swipes are ignored.
+• Pick the action: lock, screenshot, flashlight, notifications, Quick Settings, recent apps or power menu.
+• Optional triple-tap for a second action.
+• Optional: double-tap the status bar to lock from inside any app. Games and apps you choose are excluded.
+• Works with the Pixel Launcher, Nova, Niagara and other launchers.
+• Quick Settings tiles, adjustable tap speed and a practice pad.
+• Feedback you can feel: a different vibration for done, switched on, switched off and blocked, with a short message, or vibration only, or nothing.
+• A Status page shows whether everything Gestura needs is still allowed, with a Fix button, and your recent gestures with the reason any was blocked.
+• Pause every gesture from a Quick Settings tile, and resume with one tap.
+• Try it: on a gesture's page, practise it and see that it was noticed, without running its action.
+• Tells you if Android ever switches it off.
+• Search finds any setting and opens it highlighted.
+
+<b>More gestures (each off until you turn it on)</b>
+• Chop twice for the flashlight, twist for the camera, tap the back of the phone, shake, or flip it face down for Do Not Disturb.
+• Put the phone away to lock it, with pocket protection so nothing fires by accident.
+• Edge handles: swipe in, up, down or hold. Hold a handle to drag it anywhere along either edge, from any screen.
+• A floating button, a shortcuts panel, a hand wave over the screen, and a swipe on the status bar for brightness.
+• The floating button fades when idle, tucks into the edge, moves out of the keyboard's way, opens a menu on long press, and can hide for an hour or in apps you choose.
+• Chop and twist can work with the screen off and on the lock screen. On phones without the needed low-power sensors this uses noticeably more battery, and Gestura asks first.
+• New actions: back to the previous app, and app shortcuts such as a contact or a route.
+• The shortcuts panel switches the flashlight, Do Not Disturb, vibrate, silent, media mute, auto-brightness and "stay awake" in place. It shows whether Wi-Fi, Bluetooth, location and battery saver are on, and opens Android's own controls for them, since Android doesn't let apps switch those. It opens as a card beside the thumb over a dimmed screen, or as a narrow strip against the edge, and a long press on a toggle opens its page in Android's settings, as in Quick Settings.
+• Press a volume key twice for an action of your choice.
+• An island around the camera: music with album art, a seek bar, controls, the app's own buttons and a volume slider; calls with the caller's photo; timers, the stopwatch and the recorder in big digits; turn-by-turn navigation; the flashlight with a brightness slider; a volume card with media, ring and alarm sliders; live updates like deliveries and scores; new notifications with their buttons; a charging card with power and temperature; and system moments like headphones, ring mode and Do Not Disturb. Tap, hold or swipe it; with two activities going, swipe sideways to switch between them, or open them all as a stack of cards. Add several home-screen widgets to it. Its alerts are grouped like Android's own settings: battery, connections, and sound and display.
+
+Private by design: no internet access, no ads, no data collection. Gestura uses Android's Accessibility Service only to detect your taps and gestures, show the handles and button you turn on, and run the actions you pick. It never reads what's on your screen.

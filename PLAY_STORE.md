@@ -28,6 +28,8 @@ Before each new release, raise `versionCode` (and usually `versionName`) in `app
 
 ### Store listing
 
+The files uploaded to Play Console are in `store/listings/<locale>/` (`title.txt`, `short_description.txt`, `full_description.txt`) for en-US, de-DE, es-ES, fr-FR, hi-IN, ja-JP and pt-BR. Run `python tools/check_listings.py` to check them against Play's limits (title 30, short 80, full 4000 characters); it exits 1 if a file is missing or over. The full descriptions use Play's HTML subset (`<b>`), and the tags count towards the limit. The English text below is the source; keep `store/listings/en-US` in step with it.
+
 **Short description (max 80 characters):**
 > Double-tap to lock or wake. Plus chop, twist, edge swipes and more gestures.
 
@@ -70,7 +72,7 @@ Before each new release, raise `versionCode` (and usually `versionName`) in `app
 - `store/feature-graphic-1024x500.png`: feature graphic
 - `store/screenshots/`: 6 phone screenshots, 1080×1920 (9:16) with English captions: double-tap, home, motion gestures, shortcuts panel, edge gestures, privacy. Made with `tools/store_screenshots.py` from emulator captures (light theme). For translated listings, recapture in each language and translate the captions in that script.
 
-**Translations:** the app ships in English, Spanish, German, French, Portuguese (Brazil), Hindi and Japanese. Add translated store listings in Play Console for the same languages.
+**Translations:** the app ships in English, Spanish, German, French, Portuguese (Brazil), Hindi and Japanese. Translated store listings for the same languages are in `store/listings/` (see above). Add each in Play Console under its language. Screenshots still need recapturing per language.
 
 ## 4. App content forms
 

@@ -1,0 +1,1 @@
+Double appui pour verrouiller ou réveiller. Aussi hachage, torsion, bords, etc.
