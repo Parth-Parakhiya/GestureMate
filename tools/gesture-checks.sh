@@ -910,7 +910,9 @@ PY
   [[ "$F" == *deskclock* || "$F" == *calendar* ]] && r=ok || r=no
   result "TalkBack reaches into the widget card (focus, double tap opens it)" $r "$F"
   A shell settings put secure enabled_accessibility_services com.gestura.app/com.gestura.app.GesturaService; sleep 3
-  pref island_widget_id --ei value -1; pref island_widget_pkg
+  # Stage 8 keeps the island's widgets in a list (island_widgets): clearing the old single-widget
+  # keys would leave this one bound, and a bound widget gives the idle island a pill to tap.
+  pref island_widgets
   A shell dumpsys battery reset
   home
 else
