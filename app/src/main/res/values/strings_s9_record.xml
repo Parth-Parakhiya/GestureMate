@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="record_title">Record your gestures</string>
+    <string name="record_intro">Help improve Gestura. Follow the steps below and Gestura records your phone\'s motion sensors, labelled by step, along with your phone model and Android version. The recording stays on this phone unless you tap Send recording at the end. No gesture runs its action while you record.</string>
+    <string name="record_need_service">Gestura is off. Turn it on in accessibility settings to record.</string>
+    <string name="record_normal_title">Normal use</string>
+    <string name="record_step_chop">Chop twice, 5 times, with a pause between</string>
+    <string name="record_step_twist">Twist your wrist, 5 times</string>
+    <string name="record_step_back_tap">Tap the back of the phone twice, 5 times</string>
+    <string name="record_step_shake">Shake the phone, 5 times</string>
+    <string name="record_step_normal">Use your phone as usual: pick it up, walk, put it in a pocket and take it out</string>
+    <string name="record_seconds">%1$d seconds</string>
+    <string name="record_start">Start</string>
+    <string name="record_skip">Skip</string>
+    <string name="record_done">Done</string>
+    <string name="record_skipped">Skipped</string>
+    <string name="record_recording">Recording…</string>
+    <string name="record_noticed">Noticed: %1$s</string>
+    <string name="record_noticed_none">Nothing noticed yet</string>
+    <string name="record_finished">All done. Send the recording to the developer, or delete it.</string>
+    <string name="record_send">Send recording</string>
+    <string name="record_delete">Delete</string>
+    <string name="record_deleted">Recording deleted</string>
+    <string name="record_empty">Nothing was recorded. Is Gestura turned on?</string>
+    <string name="record_no_app">No app can send this file</string>
+</resources>

@@ -80,6 +80,10 @@ If you install Gestura from Google Play, it may ask Google Play to show the stan
 
 The "Report a problem" button lets you either email the developer (parthparakhiya.dev@gmail.com) through your own email app, or open a public bug report on GitHub in your browser. Both are pre-filled with your phone model, Android version, Gestura version, home-screen app and two Gestura settings, so the problem can be reproduced. Nothing is sent unless you choose to send it, and you can edit or delete any of it first. Emails are used only to answer your report. GitHub reports are public, and GitHub's own privacy policy applies to them.
 
+## Recording your gestures (testers)
+
+Gestura has a hidden page for people helping to test it (hold "Report a problem" on the main screen to open it). Only while you follow its steps and the page is open, Gestura records your phone's motion sensor readings (accelerometer and gyroscope), labelled by step, together with your phone's make and model, Android version and Gestura version. It does not record what is on your screen, what you type, your location or your apps. The recording is one small file in Gestura's private storage on your phone, is not included in backups, and is deleted when you start the next recording, when you tap Delete, or when you uninstall Gestura. Nothing is sent unless you tap "Send recording": that opens your phone's share sheet, addressed to parthparakhiya.dev@gmail.com, and you choose the app and can read or cancel before anything leaves. Gestura itself still has no internet access.
+
 ## Permissions
 
 | Permission | Why |

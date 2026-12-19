@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="record_title">ジェスチャーを記録</string>
+    <string name="record_intro">Gestura の改善にご協力ください。下の手順に沿って操作すると、Gestura がスマートフォンのモーションセンサーの値を手順ごとのラベル付きで、機種名と Android のバージョンとともに記録します。最後に「記録を送信」をタップしない限り、記録はこのスマートフォンの中にとどまります。記録中は、どのジェスチャーも操作を実行しません。</string>
+    <string name="record_need_service">Gestura がオフです。記録するには、ユーザー補助の設定でオンにしてください。</string>
+    <string name="record_normal_title">通常の使い方</string>
+    <string name="record_step_chop">チョップを 2 回、5 セット、間に間隔をあけて</string>
+    <string name="record_step_twist">手首をひねる動作を 5 回</string>
+    <string name="record_step_back_tap">スマートフォンの背面を 2 回タップする動作を 5 回</string>
+    <string name="record_step_shake">スマートフォンを振る動作を 5 回</string>
+    <string name="record_step_normal">いつもどおり使います。手に取る、歩く、ポケットに入れる、取り出す</string>
+    <string name="record_seconds">%1$d 秒</string>
+    <string name="record_start">開始</string>
+    <string name="record_skip">スキップ</string>
+    <string name="record_done">完了</string>
+    <string name="record_skipped">スキップ済み</string>
+    <string name="record_recording">記録中…</string>
+    <string name="record_noticed">検出: %1$s</string>
+    <string name="record_noticed_none">まだ何も検出されていません</string>
+    <string name="record_finished">完了しました。記録をデベロッパーに送信するか、削除してください。</string>
+    <string name="record_send">記録を送信</string>
+    <string name="record_delete">削除</string>
+    <string name="record_deleted">記録を削除しました</string>
+    <string name="record_empty">何も記録されませんでした。Gestura はオンになっていますか？</string>
+    <string name="record_no_app">このファイルを送信できるアプリがありません</string>
+</resources>

@@ -8,6 +8,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -74,10 +75,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
@@ -109,6 +114,8 @@ fun HomeScreen(
     /** The full-screen disclosure, before Android's switch the first time. */
     onShowDisclosure: () -> Unit,
     onOpenStatus: () -> Unit,
+    /** The testers' recording page: a long press on "Report a problem". */
+    onOpenRecording: () -> Unit,
     /** Ends a pause (the Paused card's button). */
     onResume: () -> Unit,
 ) {
@@ -248,6 +255,8 @@ fun HomeScreen(
                     subtitle = stringResource(R.string.more_feedback_sub),
                     action = stringResource(R.string.more_feedback_btn),
                     onClick = { showReport = true },
+                    onLongPress = onOpenRecording,
+                    longPressLabel = stringResource(R.string.record_title),
                 )
             }
 
@@ -744,8 +753,26 @@ internal fun ActionRow(
     subtitle: String,
     action: String,
     enabled: Boolean = true,
+    /** A hidden extra on a long press of the row (not of its button); [longPressLabel] names it for TalkBack. */
+    onLongPress: (() -> Unit)? = null,
+    longPressLabel: String? = null,
     onClick: () -> Unit,
 ) {
+    val haptics = LocalHapticFeedback.current
+    var modifier = searchHighlight(title)
+    if (onLongPress != null) {
+        modifier = modifier
+            .pointerInput(onLongPress) {
+                detectTapGestures(onLongPress = {
+                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                    onLongPress()
+                })
+            }
+            // TalkBack users can't long press the row; they get the same thing as an action.
+            .semantics {
+                customActions = listOf(CustomAccessibilityAction(longPressLabel.orEmpty()) { onLongPress(); true })
+            }
+    }
     ListItem(
         content = { Text(title) },
         supportingContent = { Text(subtitle) },
@@ -753,7 +780,7 @@ internal fun ActionRow(
             FilledTonalButton(onClick = onClick, enabled = enabled) { Text(action) }
         },
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-        modifier = searchHighlight(title),
+        modifier = modifier,
     )
 }
 

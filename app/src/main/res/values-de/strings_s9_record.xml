@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="record_title">Gesten aufzeichnen</string>
+    <string name="record_intro">Hilf mit, Gestura zu verbessern. Folge den Schritten unten: Gestura zeichnet die Bewegungssensoren deines Smartphones auf, nach Schritt beschriftet, zusammen mit Smartphone-Modell und Android-Version. Die Aufzeichnung bleibt auf diesem Smartphone, solange du am Ende nicht auf „Aufzeichnung senden“ tippst. Während der Aufzeichnung löst keine Geste ihre Aktion aus.</string>
+    <string name="record_need_service">Gestura ist aus. Schalte es zum Aufzeichnen in den Bedienungshilfen ein.</string>
+    <string name="record_normal_title">Normale Nutzung</string>
+    <string name="record_step_chop">Zweimal hacken, 5 Mal, mit Pause dazwischen</string>
+    <string name="record_step_twist">Das Handgelenk drehen, 5 Mal</string>
+    <string name="record_step_back_tap">Zweimal auf die Rückseite des Smartphones tippen, 5 Mal</string>
+    <string name="record_step_shake">Das Smartphone schütteln, 5 Mal</string>
+    <string name="record_step_normal">Nutze dein Smartphone wie gewohnt: aufnehmen, gehen, in die Tasche stecken und wieder herausnehmen</string>
+    <string name="record_seconds">%1$d Sekunden</string>
+    <string name="record_start">Start</string>
+    <string name="record_skip">Überspringen</string>
+    <string name="record_done">Fertig</string>
+    <string name="record_skipped">Übersprungen</string>
+    <string name="record_recording">Aufzeichnung läuft…</string>
+    <string name="record_noticed">Erkannt: %1$s</string>
+    <string name="record_noticed_none">Noch nichts erkannt</string>
+    <string name="record_finished">Fertig. Sende die Aufzeichnung an den Entwickler oder lösche sie.</string>
+    <string name="record_send">Aufzeichnung senden</string>
+    <string name="record_delete">Löschen</string>
+    <string name="record_deleted">Aufzeichnung gelöscht</string>
+    <string name="record_empty">Es wurde nichts aufgezeichnet. Ist Gestura eingeschaltet?</string>
+    <string name="record_no_app">Keine App kann diese Datei senden</string>
+</resources>

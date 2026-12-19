@@ -142,6 +142,7 @@ class MainActivity : ComponentActivity() {
                                 onReportOnGitHub = { reportOnGitHub() },
                                 onSearch = { path, row -> openFromSearch(path, row) },
                                 onOpenStatus = { open(Page.Status) },
+                                onOpenRecording = { open(Page.Record) },
                                 onResume = { Prefs.setPaused(this@MainActivity, false) },
                             )
                             Page.Exclusions -> ExclusionsScreen(onBack = { back() })
@@ -165,6 +166,7 @@ class MainActivity : ComponentActivity() {
                                 paused = status.paused,
                                 onPause = { Prefs.setPaused(this@MainActivity, it) },
                             )
+                            Page.Record -> RecordingPage(status = status, onBack = { back() })
                             Page.Disclosure -> DisclosurePage(
                                 onAgree = { Prefs.agreeToDisclosure(this@MainActivity); back(); openAccessibility() },
                                 onDecline = { back() },

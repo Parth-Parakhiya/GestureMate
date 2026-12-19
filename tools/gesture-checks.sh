@@ -1300,6 +1300,7 @@ A shell cmd notification allow_dnd com.gestura.app; pref chop_action; pref chop_
 # Stage 8: each file adds one s8_* function, using the helpers above.
 for f in "$(dirname "$0")"/checks/s8-*.sh; do . "$f"; done
 s8_motion; s8_edge; s8_widgets; s8_stack; s8_bubble; s8_actions
+. "$(dirname "$0")/checks/s9-record.sh"; s9_record
 # Stage 8's phone-only values (widget list, awake consent, button hide/tuck, app shortcuts) were
 # written above: none of them may reach the backed-up file.
 SET=$(A shell run-as com.gestura.app cat shared_prefs/gestura.xml 2>/dev/null)

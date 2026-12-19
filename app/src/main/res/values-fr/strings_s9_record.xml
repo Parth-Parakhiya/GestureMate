@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="record_title">Enregistrer vos gestes</string>
+    <string name="record_intro">Aidez à améliorer Gestura. Suivez les étapes ci-dessous : Gestura enregistre les capteurs de mouvement du téléphone, étiquetés par étape, avec le modèle du téléphone et la version d\'Android. L\'enregistrement reste sur ce téléphone, sauf si vous touchez Envoyer l\'enregistrement à la fin. Aucun geste n\'exécute son action pendant l\'enregistrement.</string>
+    <string name="record_need_service">Gestura est désactivé. Activez-le dans les paramètres d\'accessibilité pour enregistrer.</string>
+    <string name="record_normal_title">Usage normal</string>
+    <string name="record_step_chop">Faites le geste de coupe deux fois, 5 fois, avec une pause entre chaque</string>
+    <string name="record_step_twist">Tournez le poignet, 5 fois</string>
+    <string name="record_step_back_tap">Tapotez deux fois l\'arrière du téléphone, 5 fois</string>
+    <string name="record_step_shake">Secouez le téléphone, 5 fois</string>
+    <string name="record_step_normal">Utilisez votre téléphone comme d\'habitude : prenez-le, marchez, rangez-le dans une poche et ressortez-le</string>
+    <string name="record_seconds">%1$d secondes</string>
+    <string name="record_start">Démarrer</string>
+    <string name="record_skip">Passer</string>
+    <string name="record_done">Terminé</string>
+    <string name="record_skipped">Passé</string>
+    <string name="record_recording">Enregistrement…</string>
+    <string name="record_noticed">Détecté : %1$s</string>
+    <string name="record_noticed_none">Rien détecté pour l\'instant</string>
+    <string name="record_finished">Terminé. Envoyez l\'enregistrement au développeur ou supprimez-le.</string>
+    <string name="record_send">Envoyer l\'enregistrement</string>
+    <string name="record_delete">Supprimer</string>
+    <string name="record_deleted">Enregistrement supprimé</string>
+    <string name="record_empty">Rien n\'a été enregistré. Gestura est-il activé ?</string>
+    <string name="record_no_app">Aucune application ne peut envoyer ce fichier</string>
+</resources>

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="record_title">Gravar seus gestos</string>
+    <string name="record_intro">Ajude a melhorar o Gestura. Siga os passos abaixo e o Gestura grava os sensores de movimento do smartphone, identificados por passo, junto com o modelo do aparelho e a versão do Android. A gravação fica neste smartphone, a menos que você toque em Enviar gravação no final. Nenhum gesto executa sua ação enquanto você grava.</string>
+    <string name="record_need_service">O Gestura está desativado. Ative-o nas configurações de acessibilidade para gravar.</string>
+    <string name="record_normal_title">Uso normal</string>
+    <string name="record_step_chop">Faça o gesto de golpe duas vezes, 5 vezes, com uma pausa entre elas</string>
+    <string name="record_step_twist">Gire o pulso, 5 vezes</string>
+    <string name="record_step_back_tap">Toque duas vezes na parte de trás do smartphone, 5 vezes</string>
+    <string name="record_step_shake">Balance o smartphone, 5 vezes</string>
+    <string name="record_step_normal">Use o smartphone normalmente: pegue, ande, coloque no bolso e tire de novo</string>
+    <string name="record_seconds">%1$d segundos</string>
+    <string name="record_start">Iniciar</string>
+    <string name="record_skip">Pular</string>
+    <string name="record_done">Concluído</string>
+    <string name="record_skipped">Pulado</string>
+    <string name="record_recording">Gravando…</string>
+    <string name="record_noticed">Detectado: %1$s</string>
+    <string name="record_noticed_none">Nada detectado ainda</string>
+    <string name="record_finished">Pronto. Envie a gravação ao desenvolvedor ou exclua-a.</string>
+    <string name="record_send">Enviar gravação</string>
+    <string name="record_delete">Excluir</string>
+    <string name="record_deleted">Gravação excluída</string>
+    <string name="record_empty">Nada foi gravado. O Gestura está ativado?</string>
+    <string name="record_no_app">Nenhum app pode enviar este arquivo</string>
+</resources>

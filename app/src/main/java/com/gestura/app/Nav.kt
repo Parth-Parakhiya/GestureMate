@@ -13,6 +13,8 @@ sealed interface Page {
     data object Disclosure : Page
     /** What Gestura needs and whether it has it, recent gestures, and pause (Home's status card). */
     data object Status : Page
+    /** Testers' recording page, reached by a long press on "Report a problem". */
+    data object Record : Page
 }
 
 fun Page.encode(): String = when (this) {
@@ -22,6 +24,7 @@ fun Page.encode(): String = when (this) {
     is Page.IslandAlerts -> "Alerts:${group.name}"
     Page.Disclosure -> "Disclosure"
     Page.Status -> "Status"
+    Page.Record -> "Record"
 }
 
 /** The page a token names, or null for anything unknown (an older or newer build's token). */
@@ -34,6 +37,7 @@ fun decodePage(s: String): Page? {
         "Exclusions" -> Page.Exclusions
         "Disclosure" -> Page.Disclosure
         "Status" -> Page.Status
+        "Record" -> Page.Record
         "Alerts" -> AlertGroup.entries.firstOrNull { it.name == arg }?.let { Page.IslandAlerts(it) }
         else -> null
     }
