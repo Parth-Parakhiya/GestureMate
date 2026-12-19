@@ -124,4 +124,64 @@ Accessibility apps that aren't accessibility tools get close review, and each ex
 2. **Closed testing (personal accounts made after 13 November 2023):** Play gives production access only after a closed test with at least 12 testers who stayed opted in for 14 days in a row, and they must still be opted in when you apply. Open testing doesn't count, and organisation accounts are exempt. Ask testers to try the motion gestures too: Gestura's chop, twist and back tap were tuned on one person and one phone.
 3. **Production:** apply for production access in Play Console once the closed test qualifies, then promote the release.
 
-After launch, watch **Android vitals → Excessive partial wake locks**. Since 1 March 2026 Play may hide apps from recommendations, or show a battery warning on the listing, when over 5% of user days hold more than 2 hours of wake locks. Gestura's tags are `gestura:screen-off` (awake mode) and `gestura:motion` (a few seconds after a screen-off gesture).
+After launch, watch **Android vitals → Excessive partial wake locks**. Since 1 March 2026 Play may hide apps from recommendations, or show a battery warning on the listing, when over 5% of user days hold more than 2 hours of wake locks. Gestura's tags are `gestura:screen-off` (awake mode) and `gestura:motion` (a few seconds after a screen-off gesture). Awake mode is capped at 90 minutes a day and is released while the phone is in a pocket, which keeps the total well under that threshold.
+
+## 7. Run the closed test
+
+Section 6 gives the rule (12 testers, 14 days in a row, still opted in when you apply). These are the steps:
+
+1. In Play Console open **Testing → Closed testing**, create a track (the default "Closed testing - Alpha" is fine) and choose **Create new release**.
+2. Upload the signed `.aab` (see the checklist below) and add release notes: "First closed test. Please try the gestures and send a recording."
+3. Under **Testers**, create an email list (for example "Gestura friends") and paste each tester's Google account email, the one they use in the Play Store. Aim for 15 to 20 people, so a few drop-outs still leave 12.
+4. Save, then send the release for review. Closed tracks get reviewed too, so allow a few days.
+5. Once it is live, copy the **opt-in link** from the track's Testers tab ("Copy link") and send it with the invitation below.
+6. Check the tester count in Play Console each day or two. Remind anyone who has left to join again: you need 12 opted in on the day you apply.
+7. After 14 days in a row with 12 or more testers, go to **Dashboard → Apply for production** and answer the questions. Use what testers reported to describe what you changed.
+
+Recordings arrive by email at parthparakhiya.dev@gmail.com with the subject "Gestura gesture recording" and a `.csv` file attached.
+
+## 8. Tester invitation
+
+Copy, fill in `[JOIN LINK]` and `[YOUR NAME]`, and send.
+
+> **Subject:** Help me test Gestura (2 minutes to join, then just use it)
+>
+> Hi!
+>
+> I've made an Android app called Gestura. It lets you lock your phone by double-tapping the home screen, and adds a few optional gestures like chopping the phone twice to turn on the flashlight. Before I can put it on Google Play for everyone, Google needs a group of people to test it for 14 days. Would you be one of them?
+>
+> **How to join (Android phones only)**
+> 1. On your Android phone, open this link: [JOIN LINK]
+> 2. Tap "Become a tester" and accept.
+> 3. Tap the Play Store link on that page and install Gestura.
+> 4. If you already have a Gestura installed from somewhere other than the Play Store, delete it first. Play can't install over it.
+>
+> **Please stay a tester for the next 14 days.** Don't leave the test and don't uninstall before I tell you it's done. Google counts how many people stay in for the full 14 days, and I need at least 12. If you leave early, it can reset my count.
+>
+> **What to try**
+> - When you open Gestura, follow the short setup. Android will ask you to switch on Gestura in its Accessibility settings. That's normal: it's how the app notices your taps. Gestura doesn't read what's on your screen.
+> - Double-tap an empty spot on your home screen. The phone locks.
+> - Double-tap the lock screen. The screen turns off again.
+> - If you like, turn on one or two extra gestures in the app: chop the phone twice for the flashlight, twist your wrist twice for the camera, tap the back of the phone, or shake it.
+> - If you like, try the island, a little bar around the front camera that shows music, calls and timers.
+> - Just use your phone as usual and tell me if anything feels off.
+>
+> **Help me tune the gestures (optional, 5 minutes)**
+> Gestures work differently on different phones, and I've only tried mine. In Gestura, open Settings and press and hold "Report a problem" until "Record your gestures" opens. It walks you through 5 short steps: chop twice, twist, tap the back of the phone, shake, and carry on normally. Tap Start for each one, or Skip any you don't want to do. At the end, tap "Send recording" and choose your email app. The email goes to me, addressed to parthparakhiya.dev@gmail.com, and nothing is sent unless you press send.
+>
+> **If something goes wrong**
+> In Gestura, open Settings and tap "Report a problem" (a quick tap, not a hold). It opens an email with the details filled in. Add a line about what happened and send it. Or just message me.
+>
+> **Privacy:** Gestura has no internet access at all, so it can't send anything anywhere on its own. There are no ads and no tracking.
+>
+> Thank you so much, it really helps.
+>
+> [YOUR NAME]
+
+## 9. Before each upload
+
+- [ ] Raise `versionCode` (and usually `versionName`) in `app/build.gradle.kts`. Play rejects a bundle with a version code it has seen.
+- [ ] `./gradlew -q testDebugUnitTest lintDebug assembleDebug` exits 0.
+- [ ] `python tools/check_listings.py` exits 0 (all seven listings within Play's limits).
+- [ ] Build the release (`./gradlew bundleRelease`) and run `bash tools/release-smoke.sh <emulator-serial>` against it.
+- [ ] `signing/` is backed up (section 1) and nothing from it is committed.
