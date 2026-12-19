@@ -1,5 +1,6 @@
-# Stage 8, the island stack. Sourced by gesture-checks.sh after its island section; uses its A, ibr,
-# itouch, glog, clear_log, home, dp, H and result. Needs a debug build and `appwidget grantbind`.
+# Stage 8, the island stack. Sourced by gesture-checks.sh; uses its A, pref, on, ibr, itouch, glog,
+# clear_log, home, dp, H and result. Needs a debug build and `appwidget grantbind`. Turns on what it
+# needs (the island, notification access, battery unplugged) and puts each back after.
 SW=${S8_WIDGET_1:-com.google.android.deskclock/com.android.alarmclock.DigitalAppWidgetProvider}
 
 # Where a stack card's top is on screen, from the debug build's layout log ("stack card MEDIA top=812").
@@ -15,6 +16,17 @@ s8_open_stack() {
 }
 
 s8_stack() {
+  local LST=com.gestura.app/com.gestura.app.island.IslandListener LST_WAS
+  LST_WAS=$(A shell settings get secure enabled_notification_listeners | grep -c "island.IslandListener")
+  # The song and the timer reach the island as notifications, through its listener.
+  A shell pm grant com.gestura.app android.permission.POST_NOTIFICATIONS 2>/dev/null
+  A shell cmd notification allow_listener $LST
+  # On AC power the island shows a charging activity too, which would be a fourth card.
+  A shell dumpsys battery unplug
+  # An open stack closes after 6 s without a touch; each adb round trip here takes a second or more,
+  # so the checks below would race it. They are about closing by drag, tap and Back: the longest wait.
+  pref island_collapse_s --ei value 60
+  on island_on; sleep 2
   A shell appwidget grantbind --package com.gestura.app
   pref island_widgets
   home; clear_log
@@ -76,5 +88,8 @@ s8_stack() {
   fi
   ibr --ez island_media false; ibr --ez island_timer false
   pref island_widgets
+  pref island_on; pref island_collapse_s
+  [ "$LST_WAS" -ge 1 ] || A shell cmd notification disallow_listener $LST
+  A shell dumpsys battery reset
   home
 }
