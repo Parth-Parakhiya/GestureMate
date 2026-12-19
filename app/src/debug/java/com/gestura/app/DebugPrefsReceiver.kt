@@ -43,7 +43,8 @@ import java.time.LocalDate
  *   --es island_gesture TAP|LONG_PRESS|SWIPE_UP|…   act as if the island was touched
  *   --ez island_timer true|false        post/remove an ongoing 5-minute count-down notification
  *   --ez island_media true|false        start/stop a fake playing media session ("Test song");
- *       add --ez island_media_remote true for one that plays remotely with its own volume (like Cast)
+ *       add --ez island_media_remote true for one that plays remotely with its own volume (like Cast),
+ *       --es island_media_title "..." / --es island_media_artist "..." to name it (default "Test song" / "Gestura")
  *   --es island_reply_peek "text"       a notification peek with a real Reply action; what arrives is logged (length only)
  *   --es island_peek "title|text"       a notification peek built the way a posted one's is
  *   --es island_widget pkg/cls          add that widget to the island (up to 4; run `appwidget grantbind --package com.gestura.app` first)
@@ -235,7 +236,10 @@ class DebugPrefsReceiver : BroadcastReceiver() {
             return true
         }
         if (intent.hasExtra("island_media")) {
-            media(context(), intent.getBooleanExtra("island_media", false), remote = intent.getBooleanExtra("island_media_remote", false))
+            media(
+                context(), intent.getBooleanExtra("island_media", false), remote = intent.getBooleanExtra("island_media_remote", false),
+                title = intent.getStringExtra("island_media_title") ?: "Test song", artist = intent.getStringExtra("island_media_artist") ?: "Gestura",
+            )
             return true
         }
         intent.getStringExtra("island_widget")?.let { flat ->
@@ -404,7 +408,7 @@ class DebugPrefsReceiver : BroadcastReceiver() {
     }
 
     /** [remote]: the session plays "on another device", with a volume of its own (0..20), like Cast. */
-    private fun media(context: Context, on: Boolean, remote: Boolean = false) {
+    private fun media(context: Context, on: Boolean, remote: Boolean = false, title: String = "Test song", artist: String = "Gestura") {
         session?.release()
         session = null
         if (!on) return
@@ -421,8 +425,8 @@ class DebugPrefsReceiver : BroadcastReceiver() {
             .build()
         s.setMetadata(
             MediaMetadata.Builder()
-                .putString(MediaMetadata.METADATA_KEY_TITLE, "Test song")
-                .putString(MediaMetadata.METADATA_KEY_ARTIST, "Gestura")
+                .putString(MediaMetadata.METADATA_KEY_TITLE, title)
+                .putString(MediaMetadata.METADATA_KEY_ARTIST, artist)
                 .putLong(MediaMetadata.METADATA_KEY_DURATION, 200_000)
                 .build(),
         )
