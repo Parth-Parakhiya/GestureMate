@@ -761,15 +761,16 @@ internal fun NoteText(text: String) {
  */
 @Composable
 private fun MotionOptions(feature: Feature, slot: Slot, sensKey: String, screenOffKey: String?, hasWakeSensor: Boolean) {
-    val awakeOk = rememberPref(Prefs.KEY_MOTION_AWAKE_OK) { Prefs.device(it).getBoolean(Prefs.KEY_MOTION_AWAKE_OK, false) }
-    // A switch restored from a backup is off here until the user agrees to awake mode on this phone.
+    val awakeOk = rememberPref(Prefs.KEY_MOTION_AWAKE_OK) { feature.name in Prefs.awakeConsent(it) }
+    // A switch restored from a backup is off here until the user agrees to awake mode on this phone,
+    // for this gesture: agreeing for chop doesn't turn on twist's, nor the reverse.
     val screenOff = screenOffKey?.let { prefOn(it) } == true && (hasWakeSensor || awakeOk)
     Section(stringResource(R.string.g_action)) {
         SlotRow(stringResource(feature.title), slot, screenOff = screenOff)
     }
     Section(stringResource(R.string.g_options)) {
         SensitivitySlider(sensKey)
-        if (screenOffKey != null) ScreenOffSwitch(screenOffKey, screenOff, hasWakeSensor)
+        if (screenOffKey != null) ScreenOffSwitch(feature, screenOffKey, screenOff, hasWakeSensor)
         PrefSwitch(stringResource(R.string.g_lock_screen), stringResource(R.string.g_lock_screen_sub), GesturePrefs.MOTION_LOCK_SCREEN)
     }
     if (prefAction(slot).action == TapAction.FLASHLIGHT) FlashlightOptions()
@@ -780,7 +781,7 @@ private fun MotionOptions(feature: Feature, slot: Slot, sensKey: String, screenO
  * turning it on asks first, and a second switch can keep it working while the phone lies still.
  */
 @Composable
-private fun ScreenOffSwitch(key: String, on: Boolean, hasWakeSensor: Boolean) {
+private fun ScreenOffSwitch(feature: Feature, key: String, on: Boolean, hasWakeSensor: Boolean) {
     val context = LocalContext.current
     var asking by remember { mutableStateOf(false) }
     // Stillness release needs significant motion to wake the phone again; without it the phone is
@@ -805,7 +806,7 @@ private fun ScreenOffSwitch(key: String, on: Boolean, hasWakeSensor: Boolean) {
             confirmButton = {
                 TextButton(onClick = {
                     asking = false
-                    context.put(Prefs.KEY_MOTION_AWAKE_OK, true)
+                    Prefs.agreeAwake(context, feature)
                     context.put(key, true)
                 }) { Text(stringResource(R.string.s8_awake_ok)) }
             },

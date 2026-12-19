@@ -33,7 +33,7 @@ import com.gestura.app.island.LiveDetail
  *       --es key triple_action --es value FLASHLIGHT
  *
  * Booleans/ints: pass --ez / --ei instead of the second --es.
- * Key debug_awake_ok writes motion_awake_ok, awake mode's consent from its dialog.
+ * Key debug_awake_ok (--ez value true|false) grants or takes back awake mode's consent for chop and twist.
  *
  * Island hooks (no key needed), acting on the running service's island:
  *   --es island_alert "text"            post a test alert
@@ -98,8 +98,15 @@ class DebugPrefsReceiver : BroadcastReceiver() {
             return
         }
         if (island(intent)) return
-        // debug_awake_ok: awake mode's consent, as if the user had agreed in its dialog.
-        val key = intent.getStringExtra("key")?.let { if (it == DEBUG_AWAKE_OK) Prefs.KEY_MOTION_AWAKE_OK else it } ?: return
+        val key = intent.getStringExtra("key") ?: return
+        if (key == DEBUG_AWAKE_OK) {
+            // Awake mode's consent for both chop and twist, as if the user had agreed in both dialogs.
+            // --ez value true grants it; false, or no value, takes it back.
+            val grant = intent.getBooleanExtra("value", false)
+            Prefs.setAwakeConsent(context, if (grant) setOf(Feature.CHOP.name, Feature.TWIST.name) else emptySet())
+            Log.d("Gestura", "debug pref ${Prefs.KEY_MOTION_AWAKE_OK}=$grant")
+            return
+        }
         if (key == "debug_widget_remove") {
             // --es key debug_widget_remove --ei value <id>: takes that widget out of the island.
             val id = intent.getIntExtra("value", -1)

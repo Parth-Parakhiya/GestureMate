@@ -14,6 +14,35 @@ class AwakeModeTest {
         assertEquals(ScreenOffMode.AWAKE, screenOffMode(true, false, true))
     }
 
+    // ---- consent is per gesture ----
+
+    private val chop = Feature.CHOP.name
+    private val twist = Feature.TWIST.name
+
+    /** Agreeing in chop's dialog doesn't start twist's restored "Screen off too", nor the reverse. */
+    @Test fun consentIsPerGesture() {
+        val chopAgreed = awakeConsent(stored = null, screenOffOn = emptySet()) + chop
+        assertEquals(ScreenOffMode.AWAKE, screenOffMode(true, false, chop in chopAgreed))
+        assertEquals(ScreenOffMode.OFF, screenOffMode(true, false, twist in chopAgreed))
+        val twistAgreed = awakeConsent(stored = setOf(twist), screenOffOn = setOf(chop, twist))
+        assertEquals(ScreenOffMode.OFF, screenOffMode(true, false, chop in twistAgreed))
+        assertEquals(ScreenOffMode.AWAKE, screenOffMode(true, false, twist in twistAgreed))
+    }
+
+    /** The old one-for-both true: consent for whichever gesture has "Screen off too" on now. */
+    @Test fun oldConsentCoversWhatIsOnNow() {
+        assertEquals(setOf(chop), awakeConsent(stored = true, screenOffOn = setOf(chop)))
+        assertEquals(setOf(chop, twist), awakeConsent(stored = true, screenOffOn = setOf(chop, twist)))
+        assertEquals(emptySet<String>(), awakeConsent(stored = true, screenOffOn = emptySet()))
+        assertEquals(emptySet<String>(), awakeConsent(stored = false, screenOffOn = setOf(chop, twist)))
+    }
+
+    /** Nothing stored, or a stored set, is read as it is; the screen-off switches don't widen it. */
+    @Test fun storedSetIsReadAsItIs() {
+        assertEquals(emptySet<String>(), awakeConsent(stored = null, screenOffOn = setOf(chop, twist)))
+        assertEquals(setOf(twist), awakeConsent(stored = setOf(twist), screenOffOn = setOf(chop, twist)))
+    }
+
     @Test fun offWhenNotWanted() = assertEquals(ScreenOffMode.OFF, screenOffMode(false, false, true))
 
     // ---- the lock and stillness, as MotionHub.update decides them ----

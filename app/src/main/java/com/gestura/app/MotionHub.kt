@@ -54,6 +54,17 @@ fun screenOffMode(wanted: Boolean, hasWakeSensor: Boolean, awakeOk: Boolean): Sc
 }
 
 /**
+ * The gestures ([Feature] names) the user agreed, on this phone, may use awake mode, from the
+ * stored [Prefs.KEY_MOTION_AWAKE_OK]. Older versions stored one true for both: it counts for each
+ * gesture whose "Screen off too" is on now ([screenOffOn]), not for one turned on later.
+ */
+fun awakeConsent(stored: Any?, screenOffOn: Set<String>): Set<String> = when (stored) {
+    is Set<*> -> stored.filterIsInstance<String>().toSet()
+    true -> screenOffOn
+    else -> emptySet()
+}
+
+/**
  * What awake mode does now. [holdLock]: hold the screen-off lock with the normal sensors on.
  * [watchStill]: feed [StillnessTracker] to let go once the phone lies still. [endStillness]: a
  * stillness release is over (screen on, switched off, or "Also while it lies still" turned on).
@@ -231,9 +242,14 @@ class MotionHub(
         fun on(f: Feature) = (!paused && GesturePrefs.on(context, f.onKey)) || testing == f
         val chopOn = on(Feature.CHOP)
         val twistOn = on(Feature.TWIST) && gyro != null
-        val awakeOk = Prefs.device(context).getBoolean(Prefs.KEY_MOTION_AWAKE_OK, false)
-        val chopOff = screenOffMode(chopOn && GesturePrefs.on(context, GesturePrefs.CHOP_SCREEN_OFF), accelWake != null, awakeOk)
-        val twistOff = screenOffMode(twistOn && GesturePrefs.on(context, GesturePrefs.TWIST_SCREEN_OFF), gyroWake != null, awakeOk)
+        // Per gesture: agreeing for chop mustn't start twist's restored "Screen off too".
+        val awakeOk = Prefs.awakeConsent(context)
+        val chopOff = screenOffMode(
+            chopOn && GesturePrefs.on(context, GesturePrefs.CHOP_SCREEN_OFF), accelWake != null, Feature.CHOP.name in awakeOk,
+        )
+        val twistOff = screenOffMode(
+            twistOn && GesturePrefs.on(context, GesturePrefs.TWIST_SCREEN_OFF), gyroWake != null, Feature.TWIST.name in awakeOk,
+        )
         val decision = awakeDecision(
             screenOn, chopOff, twistOff,
             hasSignificantMotion = significantMotion != null,
