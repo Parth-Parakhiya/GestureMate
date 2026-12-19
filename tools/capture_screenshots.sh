@@ -1,0 +1,121 @@
+#!/bin/bash
+# Raw emulator captures for the Play Store screenshots: the 8 scenes in one language.
+#
+#   ADB=/path/to/adb tools/capture_screenshots.sh <serial> <locale> [out dir]
+#   locale: en-US de-DE es-ES fr-FR hi-IN ja-JP pt-BR (the store/listings folder names)
+#   out dir: defaults to build/screenshots-raw/<locale> (git-ignored)
+#
+# Then frame them (caption + phone) with: python tools/store_screenshots.py build/screenshots-raw store/screenshots
+#
+# Needs an emulator that is already booted (1080x2400, 420 dpi) with the debug build installed and
+# Gestura's accessibility service on. Never run it against a phone: it changes the app's settings,
+# the UI mode and the status bar. Everything it touches is put back at the end.
+# Scenes: welcome (onboarding page 1), home, motion (home scrolled to the Motion section), stack
+# (the island's card stack: a song and a widget), panel (shortcuts panel from an edge swipe and
+# hold), bubble (floating button's long-press menu), edge (the Edge gestures page), privacy (the
+# bottom of home). Light theme, demo-mode status bar.
+set -u
+SERIAL=${1:?usage: capture_screenshots.sh <serial> <locale> [out dir]}
+LOCALE=${2:?usage: capture_screenshots.sh <serial> <locale> [out dir]}
+ADB=${ADB:-adb}
+export MSYS_NO_PATHCONV=1
+case "$LOCALE" in
+  en-US) TAG=en-US ;; de-DE) TAG=de ;; es-ES) TAG=es ;; fr-FR) TAG=fr ;; hi-IN) TAG=hi ;; ja-JP) TAG=ja ;; pt-BR) TAG=pt-BR ;;
+  *) echo "unknown locale $LOCALE"; exit 1 ;;
+esac
+OUT=${3:-$(dirname "$0")/../build/screenshots-raw/$LOCALE}
+mkdir -p "$OUT"
+A() { "$ADB" -s "$SERIAL" "$@"; }
+APP=com.gestura.app
+SVC=$APP/$APP.GesturaService
+pref() { A shell am broadcast -n $APP/.DebugPrefsReceiver --es key "$1" "${@:2}" >/dev/null; sleep 0.5; }
+on()  { pref "$1" --ez value true; }
+off() { pref "$1" --ez value false; }
+ibr() { A shell am broadcast -n $APP/.DebugPrefsReceiver "$@" >/dev/null; sleep 0.8; }
+shot() { A exec-out screencap -p > "$OUT/$1.png"; echo "  $1"; }
+home() { A shell input keyevent KEYCODE_HOME; sleep 1.5; }
+fresh_app() { A shell am start --activity-clear-task -n $APP/.MainActivity >/dev/null; sleep 3.5; }
+demo() { A shell am broadcast -a com.android.systemui.demo "$@" >/dev/null; }
+swipe_up() { A shell input swipe 540 $1 540 $2 400; sleep 0.8; }
+
+# Restores what this run changed (the UI mode, status bar, island, handles, button).
+cleanup() {
+  demo -e command exit
+  A shell settings put global sysui_demo_allowed 0
+  ibr --ez island_media false; pref island_widgets
+  for k in island_on edge_on edge_left_on edge_right_on bubble_on; do pref $k; done
+  pref onboarded --ez value true
+  A shell dumpsys battery reset >/dev/null
+}
+trap cleanup EXIT INT TERM
+
+echo "== $LOCALE ($TAG) on $SERIAL"
+A shell cmd uimode night no >/dev/null
+A shell cmd locale set-app-locales $APP --locales $TAG
+A shell settings put secure enabled_accessibility_services $SVC
+A shell settings put secure accessibility_enabled 1
+A shell pm grant $APP android.permission.POST_NOTIFICATIONS 2>/dev/null
+A shell cmd notification allow_listener $APP/$APP.island.IslandListener
+A shell appwidget grantbind --package $APP
+A shell locksettings set-disabled true >/dev/null
+A shell dumpsys battery unplug   # no charging card on the island, no bolt in the status bar
+A shell settings put global sysui_demo_allowed 1
+demo -e command enter
+demo -e command clock -e hhmm 1200
+demo -e command battery -e level 100 -e plugged false
+demo -e command network -e wifi show -e level 4 -e mobile show -e datatype none -e level 4 -e fully true
+demo -e command notifications -e visible false
+sleep 1
+# Known starting point: gestures at their defaults, nothing overlaying the screen.
+for k in island_on edge_on edge_left_on edge_right_on bubble_on; do pref $k; done
+pref island_widgets
+pref island_collapse_s --ei value 600   # an open stack closes after 6 s by default; the shot takes longer
+
+# 1 welcome: the first onboarding page.
+# (With the service on, Gestura skips the intro for what it takes to be an existing user.)
+A shell settings delete secure enabled_accessibility_services; sleep 3
+pref onboarded --ez value false
+home; fresh_app; shot welcome
+A shell settings put secure enabled_accessibility_services $SVC
+
+# 2 home, 3 motion section, 8 privacy note (bottom).
+pref onboarded --ez value true
+fresh_app; shot home
+swipe_up 1800 600; swipe_up 1800 1150; sleep 1.5; shot motion
+for _ in 1 2 3 4 5 6 7 8; do swipe_up 1900 500; done; sleep 1; shot privacy
+
+# 4 the island stack: a song and a widget, opened by tapping the pill.
+home
+on island_on; sleep 2
+ibr --ez island_media true
+ibr --es island_widget com.google.android.deskclock/com.android.alarmclock.DigitalAppWidgetProvider
+sleep 1.5
+A shell input tap 540 64; sleep 2.5
+shot stack
+A shell input keyevent KEYCODE_BACK; sleep 1
+ibr --ez island_media false; pref island_widgets; off island_on; home
+
+# 5 the shortcuts panel: swipe in from the right edge handle and hold.
+pref edge_right_position --ei value 500; pref edge_right_length_dp --ei value 200
+on edge_on; on edge_right_on; sleep 2
+A shell "input motionevent DOWN 1077 1200; input motionevent MOVE 1050 1200; input motionevent MOVE 923 1200; input motionevent MOVE 1000 1200"
+sleep 1.8; shot panel
+A shell "input motionevent UP 1000 1200"; sleep 1
+A shell input tap 540 2300; sleep 1.5   # outside the card closes it
+off edge_on; off edge_right_on; home
+
+# 6 the floating button's menu: long press (its default long action).
+on bubble_on; home; sleep 2
+A shell input swipe 990 1033 990 1033 900; sleep 2
+shot bubble
+A shell input tap 540 2300; sleep 1
+off bubble_on; home
+
+# 7 the Edge gestures page, with edge gestures on.
+on edge_on; on edge_left_on; on edge_right_on; sleep 1.5
+ibr --es open_settings EDGE; sleep 3.5
+shot edge
+off edge_on; off edge_left_on; off edge_right_on
+pref edge_on; pref edge_left_on; pref edge_right_on; pref edge_right_position; pref edge_right_length_dp
+home
+echo "done: $OUT"

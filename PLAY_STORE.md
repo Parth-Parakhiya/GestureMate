@@ -70,9 +70,9 @@ The files uploaded to Play Console are in `store/listings/<locale>/` (`title.txt
 **Graphics (ready in `store/`):**
 - `store/icon-512.png`: 512×512 app icon
 - `store/feature-graphic-1024x500.png`: feature graphic
-- `store/screenshots/`: 6 phone screenshots, 1080×1920 (9:16) with English captions: double-tap, home, motion gestures, shortcuts panel, edge gestures, privacy. Made with `tools/store_screenshots.py` from emulator captures (light theme). For translated listings, recapture in each language and translate the captions in that script.
+- `store/screenshots/<locale>/`: 8 phone screenshots per language (en-US, de-DE, es-ES, fr-FR, hi-IN, ja-JP, pt-BR), 1080×1920 (9:16), numbered 1–8: double-tap, home, motion gestures, island stack, shortcuts panel, floating button menu, edge gestures, privacy. Upload each folder under its language in Play Console. Made from emulator captures in light theme: `tools/capture_screenshots.sh <serial> <locale>` records the raw shots and `python tools/store_screenshots.py build/screenshots-raw store/screenshots` frames them with captions (captions per locale live in that script).
 
-**Translations:** the app ships in English, Spanish, German, French, Portuguese (Brazil), Hindi and Japanese. Translated store listings for the same languages are in `store/listings/` (see above). Add each in Play Console under its language. Screenshots still need recapturing per language.
+**Translations:** the app ships in English, Spanish, German, French, Portuguese (Brazil), Hindi and Japanese. Translated store listings for the same languages are in `store/listings/` (see above). Add each in Play Console under its language.
 
 ## 4. App content forms
 
