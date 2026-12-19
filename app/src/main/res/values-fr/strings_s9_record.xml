@@ -17,10 +17,11 @@
     <string name="record_recording">Enregistrement…</string>
     <string name="record_noticed">Détecté : %1$s</string>
     <string name="record_noticed_none">Rien détecté pour l\'instant</string>
-    <string name="record_finished">Terminé. Envoyez l\'enregistrement au développeur ou supprimez-le.</string>
     <string name="record_send">Envoyer l\'enregistrement</string>
     <string name="record_delete">Supprimer</string>
     <string name="record_deleted">Enregistrement supprimé</string>
     <string name="record_empty">Rien n\'a été enregistré. Gestura est-il activé ?</string>
     <string name="record_no_app">Aucune application ne peut envoyer ce fichier</string>
+    <string name="record_ready">Un enregistrement est prêt à être envoyé.</string>
+    <string name="record_again">Enregistrer à nouveau</string>
 </resources>

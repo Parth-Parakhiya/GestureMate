@@ -24,3 +24,13 @@ fun usableRecording(dir: File): File? {
         ?: return null
     return newest.takeIf { f -> runCatching { f.useLines { isUsableRecording(it) } }.getOrDefault(false) }
 }
+
+/** What the recording page shows: the steps to follow, a running recording, or a recording ready to send. */
+enum class RecordingView { STEPS, RECORDING, READY }
+
+/** A usable file with nothing recording means READY (the steps would only offer a Start that deletes it). */
+fun recordingView(recording: Boolean, hasUsableFile: Boolean): RecordingView = when {
+    recording -> RecordingView.RECORDING
+    hasUsableFile -> RecordingView.READY
+    else -> RecordingView.STEPS
+}

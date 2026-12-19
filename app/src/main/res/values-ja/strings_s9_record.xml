@@ -17,10 +17,11 @@
     <string name="record_recording">記録中…</string>
     <string name="record_noticed">検出: %1$s</string>
     <string name="record_noticed_none">まだ何も検出されていません</string>
-    <string name="record_finished">完了しました。記録をデベロッパーに送信するか、削除してください。</string>
     <string name="record_send">記録を送信</string>
     <string name="record_delete">削除</string>
     <string name="record_deleted">記録を削除しました</string>
     <string name="record_empty">何も記録されませんでした。Gestura はオンになっていますか？</string>
     <string name="record_no_app">このファイルを送信できるアプリがありません</string>
+    <string name="record_ready">送信できる記録があります。</string>
+    <string name="record_again">もう一度記録</string>
 </resources>

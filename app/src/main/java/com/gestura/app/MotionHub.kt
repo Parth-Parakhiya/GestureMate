@@ -642,7 +642,9 @@ class MotionHub(
     }
 
     /** Debug builds: as if the detector had fired (the emulator checks), through the same recording guard. */
-    fun debugFire(g: Gesture) = fire(g)
+    fun debugFire(g: Gesture) {
+        if (BuildConfig.DEBUG) fire(g)
+    }
 
     private fun fire(g: Gesture) {
         // Screen off: stay awake until the action has run (GesturaService releases it).

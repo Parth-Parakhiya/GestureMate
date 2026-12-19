@@ -17,10 +17,11 @@
     <string name="record_recording">रिकॉर्ड हो रहा है…</string>
     <string name="record_noticed">पहचाना गया: %1$s</string>
     <string name="record_noticed_none">अभी कुछ नहीं पहचाना गया</string>
-    <string name="record_finished">हो गया. रिकॉर्डिंग डेवलपर को भेजें या उसे हटा दें.</string>
     <string name="record_send">रिकॉर्डिंग भेजें</string>
     <string name="record_delete">हटाएं</string>
     <string name="record_deleted">रिकॉर्डिंग हटा दी गई</string>
     <string name="record_empty">कुछ भी रिकॉर्ड नहीं हुआ. क्या Gestura चालू है?</string>
     <string name="record_no_app">कोई भी ऐप यह फ़ाइल नहीं भेज सकता</string>
+    <string name="record_ready">भेजने के लिए एक रिकॉर्डिंग तैयार है.</string>
+    <string name="record_again">फिर से रिकॉर्ड करें</string>
 </resources>

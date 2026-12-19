@@ -17,10 +17,11 @@
     <string name="record_recording">Aufzeichnung läuft…</string>
     <string name="record_noticed">Erkannt: %1$s</string>
     <string name="record_noticed_none">Noch nichts erkannt</string>
-    <string name="record_finished">Fertig. Sende die Aufzeichnung an den Entwickler oder lösche sie.</string>
     <string name="record_send">Aufzeichnung senden</string>
     <string name="record_delete">Löschen</string>
     <string name="record_deleted">Aufzeichnung gelöscht</string>
     <string name="record_empty">Es wurde nichts aufgezeichnet. Ist Gestura eingeschaltet?</string>
     <string name="record_no_app">Keine App kann diese Datei senden</string>
+    <string name="record_ready">Eine Aufzeichnung ist zum Senden bereit.</string>
+    <string name="record_again">Erneut aufzeichnen</string>
 </resources>

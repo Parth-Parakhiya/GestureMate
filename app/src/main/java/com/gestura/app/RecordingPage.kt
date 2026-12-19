@@ -106,6 +106,7 @@ fun RecordingPage(status: AppStatus, onBack: () -> Unit) {
     var message by rememberSaveable { mutableStateOf<Int?>(null) }
     val recordingNow by GestureLab.recording.collectAsState()
     val finished = ended || index >= segments.size
+    val view = recordingView(recording = recordingNow != null, hasUsableFile = file != null)
 
     // Leaving the page (back, another page) stops the recording; a rotation only recreates the page.
     DisposableEffect(Unit) {
@@ -116,6 +117,23 @@ fun RecordingPage(status: AppStatus, onBack: () -> Unit) {
         GestureLab.stopRecording()
         running = false
         ended = true
+    }
+
+    fun resetSession() {
+        GestureLab.stopRecording()
+        index = 0
+        running = false
+        remaining = 0
+        started = false
+        ended = false
+        resultMarks = ""
+        noticed = null
+        message = null
+    }
+
+    fun deleteRecordings() {
+        recordingsDir(context).listFiles()?.forEach { it.delete() }
+        file = null
     }
 
     fun finishSegment(done: Boolean) {
@@ -210,57 +228,84 @@ fun RecordingPage(status: AppStatus, onBack: () -> Unit) {
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                 )
             }
-            segments.forEachIndexed { i, seg ->
-                val current = i == index && !finished
-                ListItem(
-                    content = { Text(stringResource(seg.title())) },
-                    supportingContent = {
-                        Column {
-                            Text(stringResource(seg.instruction()))
-                            if (current) {
-                                Text(
-                                    if (running) {
-                                        stringResource(R.string.record_recording) + " " +
-                                            stringResource(R.string.record_seconds, remaining)
-                                    } else {
-                                        stringResource(R.string.record_seconds, seg.seconds)
-                                    },
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = MaterialTheme.colorScheme.primary,
-                                )
-                                if (running) {
-                                    val f = noticed
-                                    Text(
-                                        if (f == null) {
-                                            stringResource(R.string.record_noticed_none)
-                                        } else {
-                                            stringResource(R.string.record_noticed, stringResource(f.title))
-                                        },
-                                    )
-                                }
-                            }
+            if (view == RecordingView.READY) {
+                Text(
+                    stringResource(R.string.record_ready),
+                    style = MaterialTheme.typography.bodyLarge,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                )
+                Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(onClick = {
+                        val f = usableRecording(recordingsDir(context))
+                        if (f == null) {
+                            file = null
+                            resetSession()
+                            message = R.string.record_empty
+                        } else if (!sendRecording(context, f)) {
+                            Toast.makeText(context, R.string.record_no_app, Toast.LENGTH_LONG).show()
                         }
-                    },
-                    trailingContent = {
-                        when {
-                            current -> Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                if (!running) {
-                                    FilledTonalButton(onClick = { start() }, enabled = serviceUp && file == null) {
-                                        Text(stringResource(R.string.record_start))
+                    }) { Text(stringResource(R.string.record_send)) }
+                    FilledTonalButton(onClick = {
+                        deleteRecordings()
+                        resetSession()
+                    }) { Text(stringResource(R.string.record_again)) }
+                    OutlinedButton(onClick = {
+                        deleteRecordings()
+                        resetSession()
+                        message = R.string.record_deleted
+                    }) { Text(stringResource(R.string.record_delete)) }
+                }
+            } else {
+                segments.forEachIndexed { i, seg ->
+                    val current = i == index && !finished
+                    ListItem(
+                        content = { Text(stringResource(seg.title())) },
+                        supportingContent = {
+                            Column {
+                                Text(stringResource(seg.instruction()))
+                                if (current) {
+                                    Text(
+                                        if (running) {
+                                            stringResource(R.string.record_recording) + " " +
+                                                stringResource(R.string.record_seconds, remaining)
+                                        } else {
+                                            stringResource(R.string.record_seconds, seg.seconds)
+                                        },
+                                        style = MaterialTheme.typography.labelLarge,
+                                        color = MaterialTheme.colorScheme.primary,
+                                    )
+                                    if (running) {
+                                        val f = noticed
+                                        Text(
+                                            if (f == null) {
+                                                stringResource(R.string.record_noticed_none)
+                                            } else {
+                                                stringResource(R.string.record_noticed, stringResource(f.title))
+                                            },
+                                        )
                                     }
                                 }
-                                TextButton(onClick = { finishSegment(done = running) }) {
-                                    Text(stringResource(R.string.record_skip))
-                                }
                             }
-                            resultMarks.getOrNull(i) == 'd' -> Text(stringResource(R.string.record_done))
-                            resultMarks.getOrNull(i) == 's' -> Text(stringResource(R.string.record_skipped))
-                        }
-                    },
-                    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                )
-            }
-            run {
+                        },
+                        trailingContent = {
+                            when {
+                                current -> Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    if (!running) {
+                                        FilledTonalButton(onClick = { start() }, enabled = serviceUp) {
+                                            Text(stringResource(R.string.record_start))
+                                        }
+                                    }
+                                    TextButton(onClick = { finishSegment(done = running) }) {
+                                        Text(stringResource(R.string.record_skip))
+                                    }
+                                }
+                                resultMarks.getOrNull(i) == 'd' -> Text(stringResource(R.string.record_done))
+                                resultMarks.getOrNull(i) == 's' -> Text(stringResource(R.string.record_skipped))
+                            }
+                        },
+                        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                    )
+                }
                 message?.let {
                     Text(
                         stringResource(it),
@@ -268,31 +313,12 @@ fun RecordingPage(status: AppStatus, onBack: () -> Unit) {
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                     )
                 }
-                if (file != null && recordingNow == null) {
-                    Text(
-                        stringResource(R.string.record_finished),
-                        style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                    )
-                    Row(
-                        Modifier.padding(horizontal = 16.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        Button(onClick = {
-                            val f = usableRecording(recordingsDir(context))
-                            if (f == null) {
-                                file = null
-                                message = R.string.record_empty
-                            } else if (!sendRecording(context, f)) {
-                                Toast.makeText(context, R.string.record_no_app, Toast.LENGTH_LONG).show()
-                            }
-                        }) { Text(stringResource(R.string.record_send)) }
-                        OutlinedButton(onClick = {
-                            recordingsDir(context).listFiles()?.forEach { it.delete() }
-                            file = null
-                            message = R.string.record_deleted
-                        }) { Text(stringResource(R.string.record_delete)) }
-                    }
+                // The session ended with nothing usable: start over here instead of leaving the page.
+                if (finished && recordingNow == null && message != null) {
+                    FilledTonalButton(
+                        onClick = { resetSession() },
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                    ) { Text(stringResource(R.string.record_again)) }
                 }
             }
         }

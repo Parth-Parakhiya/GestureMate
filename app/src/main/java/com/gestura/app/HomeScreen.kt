@@ -770,10 +770,18 @@ internal fun ActionRow(
             // Keyed on Unit: a recomposition mid-hold must not cancel it.
             .pointerInput(Unit) {
                 awaitEachGesture {
-                    awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                    val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                    // Held still for the long-press time; lifting, moving past the touch slop (a scroll)
+                    // or someone else consuming the touch cancels it.
                     val held = try {
                         withTimeout(viewConfiguration.longPressTimeoutMillis) {
-                            waitForUpOrCancellation(PointerEventPass.Initial)
+                            while (true) {
+                                val e = awaitPointerEvent(PointerEventPass.Initial)
+                                val c = e.changes.firstOrNull { it.id == down.id }
+                                if (c == null || !c.pressed || c.isConsumed ||
+                                    (c.position - down.position).getDistance() > viewConfiguration.touchSlop
+                                ) break
+                            }
                         }
                         false
                     } catch (_: PointerEventTimeoutCancellationException) {

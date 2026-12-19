@@ -17,10 +17,11 @@
     <string name="record_recording">Grabando…</string>
     <string name="record_noticed">Detectado: %1$s</string>
     <string name="record_noticed_none">Aún no se ha detectado nada</string>
-    <string name="record_finished">Listo. Envía la grabación al desarrollador o bórrala.</string>
     <string name="record_send">Enviar grabación</string>
     <string name="record_delete">Borrar</string>
     <string name="record_deleted">Grabación borrada</string>
     <string name="record_empty">No se grabó nada. ¿Está activado Gestura?</string>
     <string name="record_no_app">Ninguna app puede enviar este archivo</string>
+    <string name="record_ready">Hay una grabación lista para enviar.</string>
+    <string name="record_again">Grabar de nuevo</string>
 </resources>

@@ -17,10 +17,11 @@
     <string name="record_recording">Recording…</string>
     <string name="record_noticed">Noticed: %1$s</string>
     <string name="record_noticed_none">Nothing noticed yet</string>
-    <string name="record_finished">All done. Send the recording to the developer, or delete it.</string>
     <string name="record_send">Send recording</string>
     <string name="record_delete">Delete</string>
     <string name="record_deleted">Recording deleted</string>
     <string name="record_empty">Nothing was recorded. Is Gestura turned on?</string>
     <string name="record_no_app">No app can send this file</string>
+    <string name="record_ready">A recording is ready to send.</string>
+    <string name="record_again">Record again</string>
 </resources>

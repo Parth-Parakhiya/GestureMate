@@ -54,3 +54,18 @@ class RecordingFlowTest {
         assertNull(usableRecording(dir))
     }
 }
+
+class RecordingViewTest {
+    @Test fun recordingWins() {
+        assertEquals(RecordingView.RECORDING, recordingView(recording = true, hasUsableFile = false))
+        assertEquals(RecordingView.RECORDING, recordingView(recording = true, hasUsableFile = true))
+    }
+
+    @Test fun aFileWithNothingRecordingIsReady() {
+        assertEquals(RecordingView.READY, recordingView(recording = false, hasUsableFile = true))
+    }
+
+    @Test fun otherwiseTheSteps() {
+        assertEquals(RecordingView.STEPS, recordingView(recording = false, hasUsableFile = false))
+    }
+}
