@@ -71,6 +71,20 @@ object GestureLab {
     private val _testing = MutableStateFlow<Feature?>(null)
     val testing: StateFlow<Feature?> = _testing.asStateFlow()
 
+    private val _recording = MutableStateFlow<Segment?>(null)
+
+    /** The segment being recorded, or null when not recording. While set, no gesture runs its action. */
+    val recording: StateFlow<Segment?> = _recording.asStateFlow()
+
+    /** Starts recording, or relabels the running recording (same file) with [segment]. */
+    fun startRecording(segment: Segment) {
+        _recording.value = segment
+    }
+
+    fun stopRecording() {
+        _recording.value = null
+    }
+
     private val _events = MutableSharedFlow<Event>(extraBufferCapacity = 16)
     val events: SharedFlow<Event> = _events.asSharedFlow()
 

@@ -58,6 +58,7 @@ fun SettingsSearch(onOpen: (path: List<Page>, highlight: String) -> Unit, modifi
             is Page.IslandAlerts -> res.getString(R.string.search_in, res.getString(R.string.island_title), res.getString(page.group.title))
             Page.Disclosure -> res.getString(R.string.disclosure_title)
             Page.Status -> res.getString(R.string.status_title)
+            Page.Record -> res.getString(R.string.record_title)
         }
     }
     val input: @Composable () -> Unit = {

@@ -281,6 +281,13 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
             }
         }
 
+        // The recording page started, relabelled or stopped a recording.
+        scope.launch {
+            GestureLab.recording.collect {
+                motion?.update(power.isInteractive)
+            }
+        }
+
         // A gesture page in the app is open: run its detector for the live tester.
         scope.launch {
             GestureLab.testing.collect {
@@ -363,7 +370,8 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
                 prefs.edit().remove(key).apply()
                 MotionHub.Gesture.entries.firstOrNull { it.name == name }?.let {
                     log { "debug fire $it" }
-                    onMotion(it)
+                    // While recording, take the real path (MotionHub reports it and runs nothing).
+                    if (GestureLab.recording.value != null) motion?.debugFire(it) else onMotion(it)
                 }
             }
         }
@@ -1499,6 +1507,7 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
         edgeBubble?.hide()
         bubbleMenu?.close()
         bubble?.hide()
+        GestureLab.stopRecording() // a stale flag must not restart a file when the service comes back
         motion?.release()
         volume?.cancel()
         if (::audio.isInitialized) undoFlip()

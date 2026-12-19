@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="record_title">अपने जेस्चर रिकॉर्ड करें</string>
+    <string name="record_intro">Gestura को बेहतर बनाने में मदद करें. नीचे दिए चरणों का पालन करें. Gestura आपके फ़ोन के मोशन सेंसर रिकॉर्ड करता है, हर चरण के लेबल के साथ, और फ़ोन का मॉडल व Android वर्शन भी. जब तक आप आखिर में “रिकॉर्डिंग भेजें” पर टैप नहीं करते, रिकॉर्डिंग इसी फ़ोन में रहती है. रिकॉर्ड करते समय कोई भी जेस्चर अपनी कार्रवाई नहीं चलाता.</string>
+    <string name="record_need_service">Gestura बंद है. रिकॉर्ड करने के लिए इसे सुलभता सेटिंग में चालू करें.</string>
+    <string name="record_normal_title">सामान्य उपयोग</string>
+    <string name="record_step_chop">दो बार चॉप करें, 5 बार, बीच में रुककर</string>
+    <string name="record_step_twist">कलाई को दो बार घुमाएं, 5 बार, बीच में रुककर</string>
+    <string name="record_step_back_tap">फ़ोन के पीछे दो बार टैप करें, 5 बार</string>
+    <string name="record_step_shake">फ़ोन को हिलाएं, 5 बार</string>
+    <string name="record_step_normal">फ़ोन को हमेशा की तरह इस्तेमाल करें: उठाएं, चलें, जेब में रखें और निकालें</string>
+    <string name="record_seconds">%1$d सेकंड</string>
+    <string name="record_start">शुरू करें</string>
+    <string name="record_skip">छोड़ें</string>
+    <string name="record_done">हो गया</string>
+    <string name="record_skipped">छोड़ा गया</string>
+    <string name="record_recording">रिकॉर्ड हो रहा है…</string>
+    <string name="record_noticed">पहचाना गया: %1$s</string>
+    <string name="record_noticed_none">अभी कुछ नहीं पहचाना गया</string>
+    <string name="record_send">रिकॉर्डिंग भेजें</string>
+    <string name="record_delete">हटाएं</string>
+    <string name="record_deleted">रिकॉर्डिंग हटा दी गई</string>
+    <string name="record_empty">कुछ भी रिकॉर्ड नहीं हुआ. क्या Gestura चालू है?</string>
+    <string name="record_no_app">कोई भी ऐप यह फ़ाइल नहीं भेज सकता</string>
+    <string name="record_ready">भेजने के लिए एक रिकॉर्डिंग तैयार है.</string>
+    <string name="record_again">फिर से रिकॉर्ड करें</string>
+</resources>

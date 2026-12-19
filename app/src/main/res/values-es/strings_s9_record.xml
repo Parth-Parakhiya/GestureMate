@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="record_title">Graba tus gestos</string>
+    <string name="record_intro">Ayuda a mejorar Gestura. Sigue los pasos de abajo y Gestura grabará los sensores de movimiento del teléfono, etiquetados por paso, junto con el modelo del teléfono y la versión de Android. La grabación se queda en este teléfono salvo que toques Enviar grabación al final. Ningún gesto ejecuta su acción mientras grabas.</string>
+    <string name="record_need_service">Gestura está desactivado. Actívalo en los ajustes de accesibilidad para grabar.</string>
+    <string name="record_normal_title">Uso normal</string>
+    <string name="record_step_chop">Haz el gesto de corte dos veces, 5 veces, con una pausa entre ellas</string>
+    <string name="record_step_twist">Gira la muñeca dos veces seguidas, 5 veces, con una pausa entre ellas</string>
+    <string name="record_step_back_tap">Toca dos veces la parte trasera del teléfono, 5 veces</string>
+    <string name="record_step_shake">Agita el teléfono, 5 veces</string>
+    <string name="record_step_normal">Usa el teléfono como siempre: cógelo, camina, guárdalo en un bolsillo y sácalo</string>
+    <string name="record_seconds">%1$d segundos</string>
+    <string name="record_start">Empezar</string>
+    <string name="record_skip">Omitir</string>
+    <string name="record_done">Hecho</string>
+    <string name="record_skipped">Omitido</string>
+    <string name="record_recording">Grabando…</string>
+    <string name="record_noticed">Detectado: %1$s</string>
+    <string name="record_noticed_none">Aún no se ha detectado nada</string>
+    <string name="record_send">Enviar grabación</string>
+    <string name="record_delete">Borrar</string>
+    <string name="record_deleted">Grabación borrada</string>
+    <string name="record_empty">No se grabó nada. ¿Está activado Gestura?</string>
+    <string name="record_no_app">Ninguna app puede enviar este archivo</string>
+    <string name="record_ready">Hay una grabación lista para enviar.</string>
+    <string name="record_again">Grabar de nuevo</string>
+</resources>
