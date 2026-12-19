@@ -331,6 +331,8 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
     }
 
     override fun onSharedPreferenceChanged(prefs: SharedPreferences?, key: String?) {
+        // Awake mode's budget, written by MotionHub itself every few minutes: nothing to redo.
+        if (key == Prefs.KEY_AWAKE_BUDGET_DAY || key == Prefs.KEY_AWAKE_BUDGET_MS) return
         GesturePrefs.invalidateAssigned()
         // Previous app unassigned: forget the remembered app now, not at the next window event.
         if (!GesturePrefs.anyAssigned(this, TapAction.PREVIOUS_APP)) RecentApps.previousApp.reset()

@@ -8,4 +8,5 @@
     <string name="s8_awake_ok">オンにする</string>
     <string name="s8_still_too">置いたままのときも</string>
     <string name="s8_still_too_sub">スマートフォンを置いたままにした後も動作します。夜間のバッテリー消費が増えます。</string>
+    <string name="awake_paused">明日まで一時停止中：画面オフ時の検出で、今日はスマートフォンを 90 分間起きた状態に保ちました。これはバッテリーを節約するための 1 日の上限です。</string>
 </resources>

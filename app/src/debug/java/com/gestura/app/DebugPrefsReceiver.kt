@@ -25,6 +25,7 @@ import com.gestura.app.island.IslandController
 import com.gestura.app.island.IslandGesture
 import com.gestura.app.island.IslandPriority
 import com.gestura.app.island.LiveDetail
+import java.time.LocalDate
 
 /**
  * Debug builds only: lets on-device tests change settings from the PC.
@@ -34,6 +35,7 @@ import com.gestura.app.island.LiveDetail
  *
  * Booleans/ints: pass --ez / --ei instead of the second --es.
  * Key debug_awake_ok (--ez value true|false) grants or takes back awake mode's consent for chop and twist.
+ * Key debug_awake_budget_ms (--ei value <ms>) sets how long awake mode's lock has been held today; no value forgets it.
  *
  * Island hooks (no key needed), acting on the running service's island:
  *   --es island_alert "text"            post a test alert
@@ -105,6 +107,19 @@ class DebugPrefsReceiver : BroadcastReceiver() {
             val grant = intent.getBooleanExtra("value", false)
             Prefs.setAwakeConsent(context, if (grant) setOf(Feature.CHOP.name, Feature.TWIST.name) else emptySet())
             Log.d("Gestura", "debug pref ${Prefs.KEY_MOTION_AWAKE_OK}=$grant")
+            return
+        }
+        if (key == DEBUG_AWAKE_BUDGET_MS) {
+            // Today's awake-mode budget, as if the lock had been held that long today. Read at the next
+            // screen event, or at the next count while the lock is held.
+            @Suppress("DEPRECATION") // --ei or --el: untyped, as below
+            val ms = (intent.extras?.get("value") as? Number)?.toLong()
+            if (ms == null) {
+                Prefs.device(context).edit().remove(Prefs.KEY_AWAKE_BUDGET_DAY).remove(Prefs.KEY_AWAKE_BUDGET_MS).apply()
+            } else {
+                Prefs.setAwakeBudget(context, AwakeBudget(dayKey(LocalDate.now()), ms))
+            }
+            Log.d("Gestura", "debug pref awake budget ${ms ?: "forgotten"}")
             return
         }
         if (key == "debug_widget_remove") {
@@ -455,6 +470,7 @@ class DebugPrefsReceiver : BroadcastReceiver() {
         private const val CALL_ID = 4245
         private const val ACTION_BUTTON = "com.gestura.app.DEBUG_BUTTON"
         private const val DEBUG_AWAKE_OK = "debug_awake_ok"
+        private const val DEBUG_AWAKE_BUDGET_MS = "debug_awake_budget_ms"
         private var session: MediaSession? = null
     }
 }

@@ -9,4 +9,5 @@
     <string name="s8_awake_ok">Turn on</string>
     <string name="s8_still_too">Also while it lies still</string>
     <string name="s8_still_too_sub">Works even after the phone has lain still. Uses more battery overnight.</string>
+    <string name="awake_paused">Paused until tomorrow: screen-off detection kept the phone awake for 90 minutes today, the daily limit that saves battery.</string>
 </resources>
