@@ -75,7 +75,7 @@ CAPTIONS = {
         "Vos raccourcis,\nà un balayage",
         "Maintenez le bouton flottant\npour son menu",
         "Gestes sur les bords :\nplacez-les où vous voulez",
-        "Privé par conception.\nSans accès à internet.",
+        "Confidentialité par conception.\nSans accès à internet.",
     ],
     "hi-IN": [
         "डबल-टैप करके अपना\nफ़ोन लॉक करें",
@@ -118,12 +118,16 @@ CAPTION_PX, CAPTION_MAX_W = 76, 980
 # its Windows wheels. Those locales' captions are drawn by a headless browser instead.
 BROWSER_CAPTION = {"hi-IN": "Nirmala UI"}
 BROWSERS = ["C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
-            "C:/Program Files/Google/Chrome/Application/chrome.exe"]
+            "C:/Program Files/Microsoft/Edge/Application/msedge.exe",
+            "C:/Program Files/Google/Chrome/Application/chrome.exe",
+            "C:/Program Files (x86)/Google/Chrome/Application/chrome.exe"]
 
 
 def browser_caption(locale, caption):
     """The caption as a transparent RGBA image (W x 300), rendered by headless Edge or Chrome."""
-    exe = next(b for b in BROWSERS if os.path.exists(b))
+    exe = next((b for b in BROWSERS if os.path.exists(b)), None)
+    if exe is None:
+        sys.exit("%s captions need Edge or Chrome (headless) to shape the text; install one or add its path to BROWSERS" % locale)
     lines = "<br>".join(caption.split("\n"))
     html = ("<meta charset=utf-8><body style='margin:0;background:transparent;width:%dpx;height:300px;"
             "text-align:center;font:bold %dpx/1.25 %s;color:#1f2140;padding-top:0'>%s" %
@@ -131,9 +135,14 @@ def browser_caption(locale, caption):
     with tempfile.TemporaryDirectory() as tmp:
         page, png = os.path.join(tmp, "c.html"), os.path.join(tmp, "c.png")
         open(page, "w", encoding="utf-8").write(html)
-        subprocess.run([exe, "--headless", "--disable-gpu", "--hide-scrollbars", "--default-background-color=00000000",
-                        "--window-size=%d,300" % W, "--screenshot=" + png, "file:///" + page.replace("\\", "/")],
-                       check=True, capture_output=True)
+        # A fresh profile: without one the browser can hand the page to an already-running Edge or Chrome
+        # and exit without writing a screenshot.
+        run = subprocess.run([exe, "--headless", "--disable-gpu", "--hide-scrollbars", "--no-first-run",
+                              "--user-data-dir=" + os.path.join(tmp, "profile"), "--default-background-color=00000000",
+                              "--window-size=%d,300" % W, "--screenshot=" + png, "file:///" + page.replace("\\", "/")],
+                             capture_output=True, timeout=120)
+        if not os.path.exists(png):
+            sys.exit("%s did not write the %s caption: %s" % (os.path.basename(exe), locale, run.stderr.decode(errors="replace")[-300:]))
         return Image.open(png).convert("RGBA")
 
 PHONE_W, PHONE_TOP, BEZEL, RADIUS = 860, 440, 22, 76
@@ -195,6 +204,8 @@ def compose(raw_path, caption, bg, locale, crop_top):
 if __name__ == "__main__":
     raw_dir, out_dir = sys.argv[1], sys.argv[2]
     bg = background()
+    for loc, caps in CAPTIONS.items():
+        assert len(caps) == len(SHOTS), "%s has %d captions for %d shots" % (loc, len(caps), len(SHOTS))
     for locale in sys.argv[3:] or list(CAPTIONS):
         os.makedirs(os.path.join(out_dir, locale), exist_ok=True)
         for (raw, name, crop_top), caption in zip(SHOTS, CAPTIONS[locale]):

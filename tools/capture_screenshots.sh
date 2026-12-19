@@ -8,8 +8,10 @@
 # Then frame them (caption + phone) with: python tools/store_screenshots.py build/screenshots-raw store/screenshots
 #
 # Needs an emulator that is already booted (1080x2400, 420 dpi) with the debug build installed and
-# Gestura's accessibility service on. Never run it against a phone: it changes the app's settings,
-# the UI mode and the status bar. Everything it touches is put back at the end.
+# Gestura's accessibility service on. It refuses any serial that is not an emulator. At the end it puts
+# back what it changed: app locale, UI mode, lock screen setting, accessibility and notification
+# listener lists, POST_NOTIFICATIONS, demo-mode status bar, battery state and the gesture settings it
+# toggles. Not undone: `appwidget grantbind` (no revoke command; harmless on a debug emulator).
 # Scenes: welcome (onboarding page 1), home, motion (home scrolled to the Motion section), stack
 # (the island's card stack: a song and a widget), panel (shortcuts panel from an edge swipe and
 # hold), bubble (floating button's long-press menu), edge (the Edge gestures page), privacy (the
@@ -31,6 +33,15 @@ esac
 OUT=${3:-$(dirname "$0")/../build/screenshots-raw/$LOCALE}
 mkdir -p "$OUT"
 A() { "$ADB" -s "$SERIAL" "$@"; }
+# Only ever an emulator: this turns the lock screen off and changes system settings.
+case "$SERIAL" in
+  emulator-*) ;;
+  *) echo "refusing $SERIAL: not an emulator serial"; exit 1 ;;
+esac
+for prop in ro.kernel.qemu ro.boot.qemu; do
+  [ "$(A shell getprop $prop | tr -d '\r')" = 1 ] && IS_EMU=1
+done
+[ "${IS_EMU:-}" = 1 ] || { echo "refusing $SERIAL: not running as an emulator (qemu property is not 1)"; exit 1; }
 APP=com.gestura.app
 SVC=$APP/$APP.GesturaService
 pref() { A shell am broadcast -n $APP/.DebugPrefsReceiver --es key "$1" "${@:2}" >/dev/null; sleep 0.5; }
@@ -57,14 +68,51 @@ scroll_to() {
 }
 swipe_up() { A shell input swipe 540 $1 540 $2 400; sleep 0.8; }
 
-# Restores what this run changed (the UI mode, status bar, island, handles, button).
+# Gesture/app prefs the run touches: the old value (or none) is read first and put back at the end.
+PREF_KEYS="island_on edge_on edge_left_on edge_right_on bubble_on chop_on twist_on island_collapse_s edge_right_position edge_right_length_dp onboarded"
+pref_save() {
+  local line
+  line=$(A shell run-as $APP sh -c 'cat shared_prefs/*.xml' 2>/dev/null | tr -d '\r' | grep -E "name=\"$1\"" | head -1)
+  printf -v "SAVED_$1" '%s' "$line"
+}
+pref_restore() {
+  local var="SAVED_$1" line type val
+  line=${!var}
+  if [ -z "$line" ]; then pref "$1"; return; fi   # was unset: delete it
+  type=$(sed -E 's/.*<(boolean|int).*/\1/' <<< "$line")
+  val=$(sed -E 's/.*value="([^"]*)".*/\1/' <<< "$line")
+  case "$type" in boolean) pref "$1" --ez value "$val" ;; int) pref "$1" --ei value "$val" ;; *) pref "$1" ;; esac
+}
+# Settings values: "null" means unset, which is put back as a delete.
+setting_get() { A shell settings get "$1" "$2" | tr -d '\r'; }
+setting_put() { if [ "$3" = null ] || [ -z "$3" ]; then A shell settings delete "$1" "$2" >/dev/null; else A shell settings put "$1" "$2" "$3"; fi; }
+
+OLD_LOCALES=$(A shell cmd locale get-app-locales $APP | tr -d '\r' | grep -oE '\[[^]]*\]' | tr -d '[]' | head -1)
+OLD_NIGHT=$(A shell cmd uimode night | tr -d '\r' | sed -E 's/.*: *//')
+OLD_LOCK_DISABLED=$(A shell locksettings get-disabled | tr -d '\r' | grep -oE 'true|false' | head -1)
+OLD_A11Y=$(setting_get secure enabled_accessibility_services)
+OLD_A11Y_ON=$(setting_get secure accessibility_enabled)
+OLD_LISTENERS=$(setting_get secure enabled_notification_listeners)
+OLD_DEMO=$(setting_get global sysui_demo_allowed)
+A shell dumpsys package $APP | grep -q "POST_NOTIFICATIONS: granted=true" && OLD_POST_NOTIF=1 || OLD_POST_NOTIF=0
+for k in $PREF_KEYS; do pref_save $k; done
+
+# Puts back what this run changed.
 cleanup() {
+  trap - EXIT
+  A shell "input motionevent UP 1000 1200" >/dev/null 2>&1   # a touch left held by an aborted run
   demo -e command exit
-  A shell settings put global sysui_demo_allowed 0
+  setting_put global sysui_demo_allowed "$OLD_DEMO"
   ibr --ez island_media false; pref island_widgets
-  for k in island_on edge_on edge_left_on edge_right_on bubble_on chop_on twist_on; do pref $k; done
-  pref onboarded --ez value true
+  for k in $PREF_KEYS; do pref_restore $k; done
   A shell dumpsys battery reset >/dev/null
+  [ "$OLD_POST_NOTIF" = 1 ] || A shell pm revoke $APP android.permission.POST_NOTIFICATIONS 2>/dev/null
+  setting_put secure enabled_notification_listeners "$OLD_LISTENERS"
+  setting_put secure enabled_accessibility_services "$OLD_A11Y"
+  setting_put secure accessibility_enabled "$OLD_A11Y_ON"
+  A shell locksettings set-disabled "${OLD_LOCK_DISABLED:-false}" >/dev/null
+  [ -n "$OLD_NIGHT" ] && A shell cmd uimode night "$OLD_NIGHT" >/dev/null
+  if [ -n "$OLD_LOCALES" ]; then A shell cmd locale set-app-locales $APP --locales "$OLD_LOCALES"; else A shell cmd locale set-app-locales $APP; fi
 }
 trap cleanup EXIT
 trap "exit 130" INT TERM
