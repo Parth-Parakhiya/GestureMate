@@ -19,6 +19,14 @@ class RecordingFlowTest {
         assertEquals(Segment.TWIST, Segment.CHOP.next())
         assertEquals(Segment.NORMAL, Segment.SHAKE.next())
         assertNull(Segment.NORMAL.next())
+        assertNull(Segment.PAUSE.next())
+    }
+
+    @Test fun usableStopsReadingAtTheFirstRow() {
+        var read = 0
+        val lines = (header + row(1)).lineSequence() + generateSequence { read++; "never read" }.take(3)
+        assertTrue(isUsableRecording(lines))
+        assertEquals(0, read)
     }
 
     @Test fun headerAloneIsNotUsable() {

@@ -2,17 +2,22 @@ package com.gestura.app
 
 import java.io.File
 
-/** The segment after this one, or null after the last. */
-fun Segment.next(): Segment? = Segment.entries.getOrNull(ordinal + 1)
+/** The step after this one, or null after the last (and for [Segment.PAUSE], which is no step). */
+fun Segment.next(): Segment? = RECORDING_STEPS.indexOf(this).takeIf { it >= 0 }?.let { RECORDING_STEPS.getOrNull(it + 1) }
 
-/** How long the page waits between segments before it ends the session (the recording keeps running meanwhile). */
+/**
+ * How long the page waits between segments before it ends the session (meanwhile the recording stays
+ * open as [Segment.PAUSE]: no rows, no gesture actions).
+ */
 const val RECORDING_GAP_LIMIT_S = 180
 
 /** Sensor rows in a recording's lines: not blank, not a `#` comment, not the column line. */
-fun dataRowCount(lines: Sequence<String>): Int =
-    lines.count { it.isNotBlank() && !it.startsWith("#") && !it.startsWith("segment,") }
+fun dataRowCount(lines: Sequence<String>): Int = lines.count(::isDataRow)
 
-fun isUsableRecording(lines: Sequence<String>): Boolean = dataRowCount(lines) > 0
+/** Stops reading at the first sensor row: a recording is several MB. */
+fun isUsableRecording(lines: Sequence<String>): Boolean = lines.any(::isDataRow)
+
+private fun isDataRow(line: String) = line.isNotBlank() && !line.startsWith("#") && !line.startsWith("segment,")
 
 /**
  * The newest recording in [dir] if it holds at least one sensor row, else null. The recorder swallows

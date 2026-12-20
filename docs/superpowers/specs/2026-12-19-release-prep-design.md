@@ -45,7 +45,7 @@ Pure logic goes in a new `AwakeBudget.kt` (day key, used ms, `remaining`, `exhau
 
 ## 2. Tester recordings (owner: opt-in, hidden)
 
-**Entry:** a long press on Settings → "Report a problem" opens a new page, "Record your gestures" **(call)**. Testers are told about it in the tester instructions; everyone else never sees it.
+**Entry:** a long press on the "Report a problem" row (More section, at the bottom of the main Home page; the app has no Settings page) opens a new page, "Record your gestures" **(call)**. Testers are told about it in the tester instructions; everyone else never sees it.
 
 **Guided session (call):** the page walks through segments, each with an instruction and a countdown; the user taps Start for each:
 1. Chop twice, 5 times, with a pause between (30 s)
@@ -56,7 +56,7 @@ Pure logic goes in a new `AwakeBudget.kt` (day key, used ms, `remaining`, `exhau
 
 Segments can be skipped. Every sensor row carries the segment name, so the traces arrive labelled.
 
-**Recording:** accelerometer and gyroscope at the fastest rate, written to `files/recordings/gestura-<yyyyMMdd-HHmm>.csv` in the existing `sensors.csv` row format plus a header (phone make/model, Android version, Gestura version, whether wake-up accelerometer/gyroscope exist) and the segment label. While recording, no motion gesture runs an action; the page shows a live "noticed: chop" line when a detector fires, so the tester can see what Gestura made of it. Recording stops when the page closes or the last segment ends. One file at a time; older recordings are deleted when a new one starts.
+**Recording:** accelerometer and gyroscope at the fastest rate, written to `files/recordings/gestura-<yyyyMMdd-HHmm>.csv` in the existing `sensors.csv` row format plus a header (phone make/model, Android version, Gestura version, whether wake-up accelerometer/gyroscope exist) and the segment label. While recording, no motion gesture runs an action; the page shows a live "noticed: chop" line when a detector fires, so the tester can see what Gestura made of it. Rows are written only while a segment runs; between segments the recording stays open (no actions) as an unwritten pause. The screen stays on while the session is open, and each segment holds a timed `gestura:recording` partial wake lock (its seconds + 5 s), so a segment still records to its end if the tester turns the screen off. Recording stops when the page is left (back, or Home/another app with the screen on), the last segment ends, or a segment ends while the page is out of sight. Rows reach the file whole, one write per second. One file at a time; older recordings are deleted when a new one starts.
 
 **Sending:** "Send recording" opens the share sheet (`ACTION_SEND`, `text/csv` through a `FileProvider`) addressed to parthparakhiya.dev@gmail.com with subject "Gestura gesture recording". "Delete" removes it. Nothing leaves the phone unless the tester sends it.
 

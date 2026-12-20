@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="record_title">Gesten aufzeichnen</string>
-    <string name="record_intro">Hilf mit, Gestura zu verbessern. Folge den Schritten unten: Gestura zeichnet die Bewegungssensoren deines Smartphones auf, nach Schritt beschriftet, zusammen mit Smartphone-Modell und Android-Version. Die Aufzeichnung bleibt auf diesem Smartphone, solange du am Ende nicht auf „Aufzeichnung senden“ tippst. Während der Aufzeichnung löst keine Geste ihre Aktion aus.</string>
+    <string name="record_intro">Hilf mit, Gestura zu verbessern. Folge den Schritten unten: Gestura zeichnet die Bewegungssensoren deines Smartphones auf, nach Schritt beschriftet, zusammen mit Hersteller und Modell des Smartphones, Android-Version, Gestura-Version und welche stromsparenden Bewegungssensoren es hat. Die Aufzeichnung bleibt auf diesem Smartphone, solange du am Ende nicht auf „Aufzeichnung senden“ tippst. Während der Aufzeichnung löst keine Geste ihre Aktion aus.</string>
     <string name="record_need_service">Gestura ist aus. Schalte es zum Aufzeichnen in den Bedienungshilfen ein.</string>
     <string name="record_normal_title">Normale Nutzung</string>
     <string name="record_step_chop">Zweimal hacken, 5 Mal, mit Pause dazwischen</string>

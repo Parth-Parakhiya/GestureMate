@@ -1,6 +1,6 @@
 # Gestura Privacy Policy
 
-_Last updated: 8 December 2026_
+_Last updated: 19 December 2026_
 
 Gestura is an Android app that lets you double-tap your home screen to lock your phone, and double-tap your lock screen to turn the display off. It also has optional extra gestures, such as chop for the flashlight, back tap, edge swipes and a floating button.
 
@@ -58,9 +58,9 @@ Every extra gesture is off until you turn it on in **Gestures**. Depending on wh
 - mutes or unmutes media volume, and keeps the screen on with "Stay awake" until you turn it off or the screen goes off, only when you choose those actions;
 - checks whether Wi-Fi, Bluetooth, location and battery saver are on, only to show their state in the shortcuts panel when you add them. Gestura can't switch these itself; tapping one opens Android's own controls.
 
-**Only if you turn on "Screen off too" for chop or twist on a phone without low-power wake-up motion sensors**, Gestura asks you first, for each of the two, then keeps the phone partly awake while the screen is off so it can keep reading the motion sensor. It lets the phone sleep again once the phone has lain still for 15 minutes, and wakes it again when the phone is moved. With "Also while it lies still" on, or on phones without a significant-motion sensor (which Gestura needs to notice the phone being moved again), it doesn't let the phone sleep when it lies still: the phone stays partly awake whenever the screen is off. This uses noticeably more battery; it reads nothing else.
+**Only if you turn on "Screen off too" for chop or twist on a phone without low-power wake-up motion sensors**, Gestura asks you first, for each of the two, then keeps the phone partly awake while the screen is off so it can keep reading the motion sensor. It lets the phone sleep again once the phone has lain still for 15 minutes, and wakes it again when the phone is moved. With "Also while it lies still" on, or on phones without a significant-motion sensor (which Gestura needs to notice the phone being moved again), it doesn't let the phone sleep when it lies still: the phone stays partly awake whenever the screen is off. Either way, it keeps the phone awake for at most 90 minutes a day (after that, screen-off detection pauses until midnight), and on phones with a wake-up proximity sensor it lets the phone sleep while it is in a pocket (the sensor covered for 10 seconds). This uses noticeably more battery; it reads nothing else.
 
-Sensor readings are used in the moment to recognise a gesture, and then thrown away. They are never stored or sent anywhere.
+Sensor readings are used in the moment to recognise a gesture, and then thrown away. They are never stored or sent anywhere, except a recording you make yourself on the testers' page (see "Recording your gestures" below).
 
 Gestura does **not** read text on your screen and does not record what you type. Unless you turn on recent apps in the shortcuts panel or assign Previous app to a gesture, it does not keep track of which apps you use. Nothing it observes leaves your phone.
 
@@ -82,7 +82,7 @@ The "Report a problem" button lets you either email the developer (parthparakhiy
 
 ## Recording your gestures (testers)
 
-Gestura has a hidden page for people helping to test it (hold "Report a problem" on the main screen to open it). Only while you follow its steps and the page is open, Gestura records your phone's motion sensor readings (accelerometer and gyroscope), labelled by step, together with your phone's make and model, Android version and Gestura version. It does not record what is on your screen, what you type, your location or your apps. The recording is one small file in Gestura's private storage on your phone, is not included in backups, and is deleted when you start the next recording, when you tap Delete, or when you uninstall Gestura. Nothing is sent unless you tap "Send recording": that opens your phone's share sheet, addressed to parthparakhiya.dev@gmail.com, and you choose the app and can read or cancel before anything leaves. Gestura itself still has no internet access.
+Gestura has a hidden page for people helping to test it (hold "Report a problem" in the More section at the bottom of the main screen to open it). Only while you follow its steps, Gestura records your phone's motion sensor readings (accelerometer and gyroscope), labelled by step, together with your phone's make and model, Android version, Gestura version and which low-power (wake-up) motion sensors it has. It does not record what is on your screen, what you type, your location or your apps. Leaving the page stops the recording. The screen stays on while a step runs; if you turn it off during a step, that step is still recorded to its end (Gestura keeps the phone awake for it, at most 65 seconds), and nothing more after it. The recording is one file (a few megabytes) in Gestura's private storage on your phone, is not included in backups, and is deleted when you start the next recording, when you tap Delete, or when you uninstall Gestura. Nothing is sent unless you tap "Send recording": that opens your phone's share sheet, addressed to parthparakhiya.dev@gmail.com, and you choose the app and can read or cancel before anything leaves. Gestura itself still has no internet access.
 
 ## Permissions
 
@@ -100,7 +100,7 @@ Gestura has a hidden page for people helping to test it (hold "Report a problem"
 | Notification access | Optional, granted in Android settings: the island's music, calls, timers, navigation, live updates and notification previews |
 | Nearby devices | Optional, asked for only when you turn on the island's Bluetooth devices alert: device names and battery |
 | High-rate sensors | Back tap needs the motion sensor read quickly to tell a tap from a bump |
-| Prevent the phone from sleeping | When any motion gesture is noticed with the screen off: holds the phone partly awake for a few seconds, so its action can finish. And, after asking, while the screen is off for "Screen off too" on a phone without wake-up motion sensors (see above) |
+| Prevent the phone from sleeping | When any motion gesture is noticed with the screen off: holds the phone partly awake for a few seconds, so its action can finish. And, after asking, while the screen is off for "Screen off too" on a phone without wake-up motion sensors (see above), at most 90 minutes a day. On the testers' recording page: during one step, at most 65 seconds, so the step is recorded even if you turn the screen off |
 | Advanced Protection status | Only reads whether Android's Advanced Protection is on, to explain why Gestura's service is off |
 
 Gestura does not request internet, location, contacts, storage, camera or microphone access. The flashlight action and the island's flashlight brightness use Android's torch API, which needs no camera permission. The camera action opens your camera app; Gestura itself never uses the camera.
