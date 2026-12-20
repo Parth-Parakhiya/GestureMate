@@ -32,7 +32,7 @@ import androidx.compose.runtime.setValue
 import com.google.android.play.core.review.ReviewManagerFactory
 
 private const val REVIEW_AFTER_SUCCESSES = 20
-private const val ISSUES_URL = "https://github.com/Parth-Parakhiya/TapNap/issues/new"
+private const val ISSUES_URL = "https://github.com/Parth-Parakhiya/Gestura/issues/new"
 private const val SUPPORT_EMAIL = "parthparakhiya.dev@gmail.com"
 private const val KEY_STACK = "stack"
 private const val KEY_ONBOARDING = "onboarding"

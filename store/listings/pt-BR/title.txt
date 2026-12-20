@@ -1,1 +1,1 @@
-Toque duplo: bloquear tela
+Gestura: desligue com gestos

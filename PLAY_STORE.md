@@ -18,13 +18,13 @@ Before each new release, raise `versionCode` (and usually `versionName`) in `app
 
 ## 3. Create the app in Play Console
 
-- **App name (store title):** Double Tap Screen Off & Lock (28 of 30 characters). This is what people search for; the installed app is still called **Gestura** (that comes from `app_name` in the APK). Keep the title free of extra keywords: Play rejects keyword-stuffed titles.
+- **App name (store title):** Gestura: Screen Off Gestures (28 of 30 characters), and the same pattern in each language (`store/listings/<locale>/title.txt`). The name comes first and matches the installed app (`app_name` in the APK); the short phrase after it tells Play search what the app does. Keep it to that one phrase: Play rejects keyword-stuffed titles.
 - **Package:** `com.gestura.app`. It can't change after the first upload.
 - **Default language:** English
 - **App or game:** App. **Free or paid:** Free
 - **Category:** Tools
 - **Contact email:** parthparakhiya.dev@gmail.com (the in-app "Report a problem" email goes here too)
-- **Privacy policy URL:** https://parth-parakhiya.github.io/TapNap/PRIVACY.html (served by GitHub Pages from `PRIVACY.md`; edit that file and push to update it)
+- **Privacy policy URL:** https://parth-parakhiya.github.io/Gestura/PRIVACY.html (served by GitHub Pages from `PRIVACY.md`; edit that file and push to update it)
 
 ### Store listing
 

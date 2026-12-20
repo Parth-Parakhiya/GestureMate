@@ -1,1 +1,1 @@
-Doppeltippen Display sperren
+Gestura: Display-aus-Gesten

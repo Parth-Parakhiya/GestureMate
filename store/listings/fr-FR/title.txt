@@ -1,1 +1,1 @@
-Double appui pour verrouiller
+Gestura : éteindre par gestes

@@ -1,1 +1,1 @@
-Double Tap Screen Off & Lock
+Gestura: Screen Off Gestures

@@ -1,1 +1,1 @@
-Doble toque: apagar pantalla
+Gestura: apagar con gestos
