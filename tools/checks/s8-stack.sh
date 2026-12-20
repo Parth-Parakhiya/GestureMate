@@ -16,10 +16,10 @@ s8_open_stack() {
 }
 
 s8_stack() {
-  local LST=com.gestura.app/com.gestura.app.island.IslandListener LST_WAS
+  local LST=com.gesturemate.app/com.gesturemate.app.island.IslandListener LST_WAS
   LST_WAS=$(A shell settings get secure enabled_notification_listeners | grep -c "island.IslandListener")
   # The song and the timer reach the island as notifications, through its listener.
-  A shell pm grant com.gestura.app android.permission.POST_NOTIFICATIONS 2>/dev/null
+  A shell pm grant com.gesturemate.app android.permission.POST_NOTIFICATIONS 2>/dev/null
   A shell cmd notification allow_listener $LST
   # On AC power the island shows a charging activity too, which would be a fourth card.
   A shell dumpsys battery unplug
@@ -27,7 +27,7 @@ s8_stack() {
   # so the checks below would race it. They are about closing by drag, tap and Back: the longest wait.
   pref island_collapse_s --ei value 60
   on island_on; sleep 2
-  A shell appwidget grantbind --package com.gestura.app
+  A shell appwidget grantbind --package com.gesturemate.app
   pref island_widgets
   home; clear_log
   ibr --ez island_media true; ibr --ez island_timer true; ibr --es island_widget "$SW"; sleep 1.5

@@ -7,7 +7,7 @@
 #   tools/release-smoke.sh [serial] [--boot] [--build] [--apk path]
 #
 #   serial   an already-running emulator (default emulator-5574)
-#   --boot   start AVD tapnap_api37_2 headless on port 5574 (and shut it down at the end)
+#   --boot   start AVD gesturemate_api37_2 headless on port 5574 (and shut it down at the end)
 #   --build  run ./gradlew assembleRelease first if the APK is older than app/src (otherwise just warns)
 #   --apk    release APK (default app/build/outputs/apk/release/app-release.apk)
 #
@@ -24,12 +24,12 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 APK="$ROOT/app/build/outputs/apk/release/app-release.apk"
 DEBUG_APK="$ROOT/app/build/outputs/apk/debug/app-debug.apk"
 SERIAL=emulator-5574
-AVD=tapnap_api37_2
+AVD=gesturemate_api37_2
 BOOT=0
 BUILD=0
 EMU=""
 FAILED=0
-PKG=com.gestura.app
+PKG=com.gesturemate.app
 export MSYS_NO_PATHCONV=1
 # Windows adb needs Windows-style host paths (no conversion because of the line above).
 winpath() { if command -v cygpath >/dev/null 2>&1; then cygpath -m "$1"; else printf "%s" "$1"; fi; }
@@ -68,7 +68,7 @@ cleanup() {
       OUT=$(A install "$(winpath "$DEBUG_APK")" 2>&1)
       if printf "%s" "$OUT" | grep -q Success; then echo "restored debug build"; else echo "WARN could not reinstall debug build: $OUT"; fi
     else
-      echo "no debug APK at $DEBUG_APK: Gestura is left uninstalled"
+      echo "no debug APK at $DEBUG_APK: GestureMate is left uninstalled"
     fi
   fi
   if [ "$SAVED" = 1 ]; then
@@ -181,7 +181,7 @@ A uninstall $PKG >/dev/null 2>&1
 OUT=$(A install "$(winpath "$APK")" 2>&1); if printf "%s" "$OUT" | grep -q Success; then pass "install release APK"; else fail "install release APK: $OUT"; exit 1; fi
 if A shell dumpsys package $PKG | grep -q "DEBUGGABLE"; then fail "installed build is debuggable (not a release build)"; else pass "installed build is not debuggable"; fi
 A shell pm grant $PKG android.permission.POST_NOTIFICATIONS >/dev/null 2>&1
-A shell settings put secure enabled_accessibility_services $PKG/$PKG.GesturaService
+A shell settings put secure enabled_accessibility_services $PKG/com.gesturemate.app.GestureMateService
 A shell settings put secure accessibility_enabled 1
 A shell settings put system screen_off_timeout 600000
 wake
@@ -189,7 +189,7 @@ A shell input keyevent KEYCODE_HOME; sleep 1
 
 # service bound?
 sleep 6
-if A shell dumpsys accessibility | tr -d '\r' | grep -q "Bound services:.*label=Gestura"; then pass "accessibility service bound"; else fail "accessibility service not bound"; fi
+if A shell dumpsys accessibility | tr -d '\r' | grep -q "Bound services:.*label=GestureMate"; then pass "accessibility service bound"; else fail "accessibility service not bound"; fi
 
 # --- open the app, clear onboarding -----------------------------------------
 A shell am start -n $PKG/.MainActivity >/dev/null; sleep 4
@@ -309,8 +309,8 @@ LOG=$(A logcat -d 2>/dev/null | tr -d '\r')
 if [ "$(printf '%s\n' "$LOG" | wc -l)" -lt 20 ]; then fail "logcat is empty (adb dropped?); crash scan is meaningless"; fi
 CRASH=$(printf '%s\n' "$LOG" | grep -A4 "FATAL EXCEPTION" | grep -E "Process: $PKG|$PKG" )
 if [ -z "$CRASH" ]; then pass "no FATAL EXCEPTION in $PKG"; else fail "FATAL EXCEPTION in $PKG"; printf '%s\n' "$CRASH" | head -10; fi
-CLS=$(printf '%s\n' "$LOG" | grep -E "ClassNotFoundException|NoSuchMethodError|NoSuchFieldError|NoClassDefFoundError" | grep "com.gestura")
-if [ -z "$CLS" ]; then pass "no class/method lookup errors for com.gestura"; else fail "class/method lookup errors"; printf '%s\n' "$CLS" | head -10; fi
+CLS=$(printf '%s\n' "$LOG" | grep -E "ClassNotFoundException|NoSuchMethodError|NoSuchFieldError|NoClassDefFoundError" | grep "com.gesturemate")
+if [ -z "$CLS" ]; then pass "no class/method lookup errors for com.gesturemate"; else fail "class/method lookup errors"; printf '%s\n' "$CLS" | head -10; fi
 PID=$(A shell pidof $PKG | tr -d '\r')
 if [ -n "$PID" ]; then pass "app process alive (pid $PID)"; else fail "app process not running"; fi
 

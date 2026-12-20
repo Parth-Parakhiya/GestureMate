@@ -9,12 +9,12 @@
     </plurals>
     <string name="status_all_off_title">सभी जेस्चर बंद हैं</string>
     <string name="status_all_off_body">सभी जेस्चर बंद हैं। चालू करने के लिए नीचे कोई एक खोलें।</string>
-    <string name="status_off_title">Gestura बंद है</string>
-    <string name="status_off_body">स्क्रीन लॉक करने के लिए, Android को Gestura की सुलभता सेवा चालू करने की ज़रूरत है.</string>
-    <string name="status_stopped_title">Gestura रुक गया</string>
-    <string name="status_stopped_body">Android ने Gestura की सेवा रोक दी है. सुलभता सेटिंग में Gestura को बंद करके फिर से चालू करें.</string>
+    <string name="status_off_title">GestureMate बंद है</string>
+    <string name="status_off_body">स्क्रीन लॉक करने के लिए, Android को GestureMate की सुलभता सेवा चालू करने की ज़रूरत है.</string>
+    <string name="status_stopped_title">GestureMate रुक गया</string>
+    <string name="status_stopped_body">Android ने GestureMate की सेवा रोक दी है. सुलभता सेटिंग में GestureMate को बंद करके फिर से चालू करें.</string>
     <string name="status_off_button">सुलभता सेटिंग खोलें</string>
-    <string name="status_off_steps">सुलभता → Gestura → Gestura का इस्तेमाल करें</string>
+    <string name="status_off_steps">सुलभता → GestureMate → GestureMate का इस्तेमाल करें</string>
 
     <!-- Conflict -->
     <string name="conflict_title">दो बार टैप करने वाला कोई दूसरा ऐप भी चालू है</string>
@@ -23,7 +23,7 @@
 
     <!-- Quick check -->
     <string name="check_title">झटपट जांच</string>
-    <string name="check_body">इनमें से हर एक को एक बार आज़माएं. Gestura अपने-आप इन पर सही का निशान लगा देगा. Android अपडेट के बाद यह फिर से पूछेगा, क्योंकि अपडेट से वे स्क्रीन बदल सकती हैं जिन पर Gestura निर्भर है.</string>
+    <string name="check_body">इनमें से हर एक को एक बार आज़माएं. GestureMate अपने-आप इन पर सही का निशान लगा देगा. Android अपडेट के बाद यह फिर से पूछेगा, क्योंकि अपडेट से वे स्क्रीन बदल सकती हैं जिन पर GestureMate निर्भर है.</string>
     <string name="check_home">होम स्क्रीन पर दो बार टैप करें</string>
     <string name="check_lock_screen">फ़ोन की स्क्रीन चालू करें और लॉक स्क्रीन पर दो बार टैप करें</string>
     <string name="check_drawer">ऐप ड्रॉअर खोलें और किसी खाली जगह पर दो बार टैप करें. फ़ोन लॉक नहीं होना चाहिए.</string>
@@ -50,7 +50,7 @@
     </plurals>
 
     <!-- Exclusions screen -->
-    <string name="excluded_intro">इन ऐप्लिकेशन में Gestura बीच में नहीं आता: स्टेटस बार पर दो बार टैप, स्लाइड करके चमक बदलना, किनारे के हैंडल, फ़्लोटिंग बटन और आइलैंड बंद रहते हैं.</string>
+    <string name="excluded_intro">इन ऐप्लिकेशन में GestureMate बीच में नहीं आता: स्टेटस बार पर दो बार टैप, स्लाइड करके चमक बदलना, किनारे के हैंडल, फ़्लोटिंग बटन और आइलैंड बंद रहते हैं.</string>
     <string name="excluded_games">सभी गेम</string>
     <string name="excluded_games_sub">गेम अक्सर स्क्रीन के ऊपरी हिस्से का इस्तेमाल करते हैं</string>
     <string name="excluded_search">ऐप्लिकेशन खोजें</string>
@@ -65,7 +65,7 @@
     <string name="setting_triple_hint">दो बार टैप करने के बाद, तीसरे टैप के लिए थोड़ा इंतज़ार किया जाता है</string>
     <string name="setting_haptics">वाइब्रेट करें</string>
     <string name="setting_feedback">फ़ीडबैक</string>
-    <string name="setting_feedback_sub">कोई कार्रवाई होने पर Gestura आपको कैसे बताए</string>
+    <string name="setting_feedback_sub">कोई कार्रवाई होने पर GestureMate आपको कैसे बताए</string>
     <string name="feedback_all">वाइब्रेशन और मैसेज</string>
     <string name="feedback_vibration">सिर्फ़ वाइब्रेशन</string>
     <string name="feedback_off">बंद</string>
@@ -96,7 +96,7 @@
 
     <!-- More -->
     <string name="section_more">ज़्यादा</string>
-    <string name="setting_remind">Gestura रुकने पर मुझे बताएं</string>
+    <string name="setting_remind">GestureMate रुकने पर मुझे बताएं</string>
     <string name="setting_remind_sub">Android के सेवा बंद करने पर सूचना भेजता है</string>
     <string name="more_tile">फटाफट सेटिंग टाइल</string>
     <string name="more_tile_sub">सूचना पैनल से लॉक करें</string>
@@ -105,17 +105,17 @@
     <string name="more_lock_sub">आपका फ़ोन अभी लॉक हो जाएगा</string>
     <string name="more_lock_btn">लॉक करें</string>
 
-    <string name="privacy_note">Gestura सिर्फ़ यह देखता है कि कौन-सी स्क्रीन या ऐप दिख रहा है और छूना टैप था या स्वाइप, साथ ही आपके चालू किए गए जेस्चर के लिए मोशन सेंसर और वॉल्यूम बटन। यह आपकी स्क्रीन से कभी कुछ नहीं पढ़ता, सेव करता या भेजता, और इसे इंटरनेट की अनुमति नहीं है।</string>
+    <string name="privacy_note">GestureMate सिर्फ़ यह देखता है कि कौन-सी स्क्रीन या ऐप दिख रहा है और छूना टैप था या स्वाइप, साथ ही आपके चालू किए गए जेस्चर के लिए मोशन सेंसर और वॉल्यूम बटन। यह आपकी स्क्रीन से कभी कुछ नहीं पढ़ता, सेव करता या भेजता, और इसे इंटरनेट की अनुमति नहीं है।</string>
 
     <!-- Accessibility disclosure -->
-    <string name="disclosure_title">Gestura चालू करने से पहले</string>
-    <string name="disclosure_intro">Gestura, Android के सुलभता सेवा एपीआई का इस्तेमाल करता है. Android में सिर्फ़ इसी तरीके से कोई ऐप्लिकेशन, होम स्क्रीन पर दो बार टैप करने की पहचान करके फ़ोन लॉक कर सकता है.</string>
-    <string name="disclosure_uses">इस अनुमति से Gestura देखता है कि सामने कौनसी स्क्रीन है (होम स्क्रीन, लॉक स्क्रीन या कोई दूसरा ऐप्लिकेशन). यह पहचानता है कि आपकी उंगली ने स्क्रीन को कब छुआ और वह टैप था या स्वाइप. इसके बाद, यह आपकी चुनी हुई कार्रवाई करता है, जैसे कि स्क्रीन लॉक करना.</string>
-    <string name="disclosure_apps">स्टेटस बार पर दो बार टैप करने की सुविधा चालू करने पर, Gestura यह भी देखता है कि कौनसा ऐप्लिकेशन खुला है, ताकि बाहर रखे गए ऐप्लिकेशन छोड़े जा सकें. यह स्टेटस बार पर किए गए एक टैप को ऐप्लिकेशन तक पहुंचा देता है.</string>
+    <string name="disclosure_title">GestureMate चालू करने से पहले</string>
+    <string name="disclosure_intro">GestureMate, Android के सुलभता सेवा एपीआई का इस्तेमाल करता है. Android में सिर्फ़ इसी तरीके से कोई ऐप्लिकेशन, होम स्क्रीन पर दो बार टैप करने की पहचान करके फ़ोन लॉक कर सकता है.</string>
+    <string name="disclosure_uses">इस अनुमति से GestureMate देखता है कि सामने कौनसी स्क्रीन है (होम स्क्रीन, लॉक स्क्रीन या कोई दूसरा ऐप्लिकेशन). यह पहचानता है कि आपकी उंगली ने स्क्रीन को कब छुआ और वह टैप था या स्वाइप. इसके बाद, यह आपकी चुनी हुई कार्रवाई करता है, जैसे कि स्क्रीन लॉक करना.</string>
+    <string name="disclosure_apps">स्टेटस बार पर दो बार टैप करने की सुविधा चालू करने पर, GestureMate यह भी देखता है कि कौनसा ऐप्लिकेशन खुला है, ताकि बाहर रखे गए ऐप्लिकेशन छोड़े जा सकें. यह स्टेटस बार पर किए गए एक टैप को ऐप्लिकेशन तक पहुंचा देता है.</string>
     <string name="disclosure_agree">सहमति दें और जारी रखें</string>
     <string name="disclosure_decline">अभी नहीं</string>
-    <string name="disclosure_uses_title">Gestura किन चीज़ों का इस्तेमाल करता है</string>
-    <string name="disclosure_never_title">Gestura कभी क्या नहीं करता</string>
+    <string name="disclosure_uses_title">GestureMate किन चीज़ों का इस्तेमाल करता है</string>
+    <string name="disclosure_never_title">GestureMate कभी क्या नहीं करता</string>
     <string name="disclosure_never_text">आपकी स्क्रीन का टेक्स्ट कभी नहीं पढ़ता</string>
     <string name="disclosure_never_keys">आप जो टाइप करते हैं, उसे कभी नहीं पढ़ता</string>
     <string name="disclosure_never_keys_sub">सिर्फ़ आवाज़ के बटन, और सिर्फ़ तब जब आवाज़ से जुड़ी कोई सेटिंग चालू हो</string>
@@ -125,50 +125,50 @@
     <string name="restricted_title">पहले पाबंदी वाली सेटिंग की अनुमति दें</string>
     <string name="restricted_body">फ़ाइल से इंस्टॉल किए गए ऐप्लिकेशन के लिए Android यह सेटिंग ब्लॉक करता है. ऐप्लिकेशन की जानकारी खोलें, ⋮ (सबसे ऊपर दाईं ओर) पर टैप करें, फिर “पाबंदी वाली सेटिंग की अनुमति दें” पर टैप करें, और वापस आएं.</string>
     <string name="restricted_button">ऐप्लिकेशन की जानकारी खोलें</string>
-    <string name="status_ap_title">ऐडवांस सुरक्षा ने Gestura को बंद कर दिया</string>
-    <string name="status_ap_body">Android की ऐडवांस सुरक्षा सिर्फ़ सुलभता टूल को चलने देती है, और Gestura ऐसा टूल नहीं है. ऐडवांस सुरक्षा चालू रहने तक यह नहीं चल सकता.</string>
+    <string name="status_ap_title">ऐडवांस सुरक्षा ने GestureMate को बंद कर दिया</string>
+    <string name="status_ap_body">Android की ऐडवांस सुरक्षा सिर्फ़ सुलभता टूल को चलने देती है, और GestureMate ऐसा टूल नहीं है. ऐडवांस सुरक्षा चालू रहने तक यह नहीं चल सकता.</string>
     <string name="status_ap_button">सुरक्षा सेटिंग खोलें</string>
-    <string name="notif_ap_title">ऐडवांस सुरक्षा ने Gestura को बंद कर दिया</string>
-    <string name="notif_ap_text">Android की ऐडवांस सुरक्षा चालू रहने तक Gestura नहीं चल सकता. सुरक्षा सेटिंग खोलने के लिए टैप करें.</string>
+    <string name="notif_ap_title">ऐडवांस सुरक्षा ने GestureMate को बंद कर दिया</string>
+    <string name="notif_ap_text">Android की ऐडवांस सुरक्षा चालू रहने तक GestureMate नहीं चल सकता. सुरक्षा सेटिंग खोलने के लिए टैप करें.</string>
 
     <!-- Onboarding -->
     <string name="onb_welcome_title">लॉक करने के लिए दो बार टैप करें</string>
     <string name="onb_welcome_body">होम स्क्रीन पर किसी भी खाली जगह पर दो बार टैप करके अपना फ़ोन लॉक करें. डिसप्ले फिर से बंद करने के लिए, लॉक स्क्रीन पर दो बार टैप करें. फ़िंगरप्रिंट और चेहरे से अनलॉक करने की सुविधा पहले की तरह काम करती रहेगी.</string>
     <string name="onb_start">शुरू करें</string>
-    <string name="onb_turn_on_title">Gestura चालू करें</string>
+    <string name="onb_turn_on_title">GestureMate चालू करें</string>
     <string name="onb_turn_on_1">“सुलभता सेटिंग खोलें” पर टैप करें</string>
-    <string name="onb_turn_on_2">Gestura पर टैप करें. यह सूची में हाइलाइट किया गया है.</string>
-    <string name="onb_turn_on_3">“Gestura का इस्तेमाल करें” को चालू करें और पुष्टि करें</string>
-    <string name="onb_turn_on_waiting">Gestura के चालू होने का इंतज़ार किया जा रहा है…</string>
-    <string name="onb_turn_on_done">Gestura चालू है</string>
+    <string name="onb_turn_on_2">GestureMate पर टैप करें. यह सूची में हाइलाइट किया गया है.</string>
+    <string name="onb_turn_on_3">“GestureMate का इस्तेमाल करें” को चालू करें और पुष्टि करें</string>
+    <string name="onb_turn_on_waiting">GestureMate के चालू होने का इंतज़ार किया जा रहा है…</string>
+    <string name="onb_turn_on_done">GestureMate चालू है</string>
     <string name="onb_later">बाद में</string>
     <string name="onb_try_title">आज़माकर देखें</string>
     <string name="onb_try_body">होम स्क्रीन पर जाएं और किसी खाली जगह पर दो बार टैप करें. क्या आप पहले प्रैक्टिस करना चाहते हैं? नीचे दिए गए पैड पर दो बार टैप करें.</string>
-    <string name="onb_try_more">कार्रवाइयां, टैप करने की रफ़्तार, स्टेटस बार पर दो बार टैप करने की सुविधा वगैरह, Gestura की सेटिंग में मौजूद हैं.</string>
+    <string name="onb_try_more">कार्रवाइयां, टैप करने की रफ़्तार, स्टेटस बार पर दो बार टैप करने की सुविधा वगैरह, GestureMate की सेटिंग में मौजूद हैं.</string>
     <string name="onb_done">हो गया</string>
 
     <!-- Notifications -->
     <string name="notif_channel">सेवा की स्थिति</string>
-    <string name="notif_off_title">Gestura बंद है</string>
-    <string name="notif_off_text">Gestura को फिर से चालू करने तक, दो बार टैप करने की सुविधा काम नहीं करेगी. ठीक करने के लिए टैप करें.</string>
-    <string name="notif_stopped_title">Gestura ने काम करना बंद कर दिया</string>
-    <string name="notif_stopped_text">Android ने Gestura की सेवा रोक दी है. टैप करें, फिर सुलभता सेटिंग में Gestura को बंद करके फिर से चालू करें.</string>
+    <string name="notif_off_title">GestureMate बंद है</string>
+    <string name="notif_off_text">GestureMate को फिर से चालू करने तक, दो बार टैप करने की सुविधा काम नहीं करेगी. ठीक करने के लिए टैप करें.</string>
+    <string name="notif_stopped_title">GestureMate ने काम करना बंद कर दिया</string>
+    <string name="notif_stopped_text">Android ने GestureMate की सेवा रोक दी है. टैप करें, फिर सुलभता सेटिंग में GestureMate को बंद करके फिर से चालू करें.</string>
 
     <!-- System surfaces -->
     <string name="tile_label">स्क्रीन लॉक करें</string>
-    <string name="accessibility_description">Gestura को वे जेस्चर चलाने देता है जो आप चालू करते हैं: होम स्क्रीन, लॉक स्क्रीन या स्टेटस बार पर डबल-टैप, किनारे के हैंडल, फ़्लोटिंग बटन, पलटने या हिलाने जैसे मोशन जेस्चर, वॉल्यूम बटन दो बार दबाना और कैमरा आइलैंड। यह देखता है कि कौन सी स्क्रीन या ऐप दिख रहा है और छूना टैप था या स्वाइप, सेंसर और वॉल्यूम बटन सिर्फ़ चालू जेस्चर के लिए इस्तेमाल करता है, और आपकी स्क्रीन की कोई चीज़ कभी पढ़ता, सेव या भेजता नहीं है।</string>
-    <string name="toast_enable_service">Gestura: पहले सुलभता सेटिंग में सेवा चालू करें</string>
+    <string name="accessibility_description">GestureMate को वे जेस्चर चलाने देता है जो आप चालू करते हैं: होम स्क्रीन, लॉक स्क्रीन या स्टेटस बार पर डबल-टैप, किनारे के हैंडल, फ़्लोटिंग बटन, पलटने या हिलाने जैसे मोशन जेस्चर, वॉल्यूम बटन दो बार दबाना और कैमरा आइलैंड। यह देखता है कि कौन सी स्क्रीन या ऐप दिख रहा है और छूना टैप था या स्वाइप, सेंसर और वॉल्यूम बटन सिर्फ़ चालू जेस्चर के लिए इस्तेमाल करता है, और आपकी स्क्रीन की कोई चीज़ कभी पढ़ता, सेव या भेजता नहीं है।</string>
+    <string name="toast_enable_service">GestureMate: पहले सुलभता सेटिंग में सेवा चालू करें</string>
 
     <!-- Feedback and TalkBack -->
     <string name="more_feedback">समस्या की शिकायत करें</string>
     <string name="more_feedback_sub">डेवलपर को ईमेल करें या गड़बड़ी की रिपोर्ट खोलें. इसमें आपके फ़ोन का मॉडल और Android वर्शन पहले से भरा होता है</string>
     <string name="more_feedback_btn">शिकायत करें</string>
     <string name="talkback_title">TalkBack चालू है</string>
-    <string name="talkback_body">TalkBack चालू होने पर, Android हर टच को खुद संभालता है. इसलिए, दो बार टैप करने की जानकारी Gestura तक नहीं पहुंचती. लॉक करने के लिए, फटाफट सेटिंग टाइल का इस्तेमाल करें.</string>
+    <string name="talkback_body">TalkBack चालू होने पर, Android हर टच को खुद संभालता है. इसलिए, दो बार टैप करने की जानकारी GestureMate तक नहीं पहुंचती. लॉक करने के लिए, फटाफट सेटिंग टाइल का इस्तेमाल करें.</string>
     <string name="feedback_choose">आप समस्या की शिकायत कैसे करना चाहते हैं? ईमेल सिर्फ़ डेवलपर को जाता है. GitHub पर रिपोर्ट सार्वजनिक होती हैं और इसके लिए GitHub खाते की ज़रूरत होती है.</string>
     <string name="feedback_email">ईमेल</string>
     <string name="feedback_github">GitHub</string>
-    <string name="feedback_email_subject">Gestura में समस्या</string>
+    <string name="feedback_email_subject">GestureMate में समस्या</string>
     <string name="feedback_email_body">क्या हुआ और आपको क्या उम्मीद थी?</string>
     <string name="feedback_no_email">कोई ईमेल ऐप्लिकेशन नहीं मिला. %1$s पर लिखें</string>
     <string name="onboarding_step">चरण %1$d / %2$d</string>
@@ -187,9 +187,9 @@
     <string name="recent_blocked_lock">रोका गया: लॉक स्क्रीन</string>
     <string name="recent_needs_access">अनुमति चाहिए</string>
     <string name="check_accessibility">सुलभता सेवा</string>
-    <string name="check_accessibility_problem">Gestura बंद है, इसलिए कोई जेस्चर काम नहीं करता</string>
+    <string name="check_accessibility_problem">GestureMate बंद है, इसलिए कोई जेस्चर काम नहीं करता</string>
     <string name="check_notifications">सूचनाएं</string>
-    <string name="check_notifications_problem">बंद: Gestura रुकने पर आपको चेतावनी नहीं दे सकता</string>
+    <string name="check_notifications_problem">बंद: GestureMate रुकने पर आपको चेतावनी नहीं दे सकता</string>
     <string name="check_listener">सूचना ऐक्सेस</string>
     <string name="check_listener_problem">आइलैंड की लाइव गतिविधियों और अलर्ट के लिए ज़रूरी</string>
     <string name="check_dnd">परेशान न करें ऐक्सेस</string>
@@ -197,7 +197,7 @@
     <string name="check_write">सिस्टम सेटिंग बदलें</string>
     <string name="check_write_problem">ऑटो-रोटेट, ऑटो-ब्राइटनेस या ब्राइटनेस स्लाइड के लिए ज़रूरी</string>
     <string name="check_battery">बैटरी</string>
-    <string name="check_battery_problem">Android बैकग्राउंड में Gestura को सीमित करता है, इसलिए यह रुक सकता है</string>
+    <string name="check_battery_problem">Android बैकग्राउंड में GestureMate को सीमित करता है, इसलिए यह रुक सकता है</string>
     <string name="status_attention_body">क्या है और ठीक करने के लिए टैप करें</string>
     <string name="status_attention_button">देखें</string>
     <string name="status_open_label">स्थिति खोलें</string>

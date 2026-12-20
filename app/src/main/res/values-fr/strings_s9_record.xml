@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="record_title">Enregistrer vos gestes</string>
-    <string name="record_intro">Aidez à améliorer Gestura. Suivez les étapes ci-dessous : Gestura enregistre les capteurs de mouvement du téléphone, étiquetés par étape, avec la marque et le modèle du téléphone, la version d\'Android, la version de Gestura et les capteurs de mouvement basse consommation dont il dispose. L\'enregistrement reste sur ce téléphone, sauf si vous touchez Envoyer l\'enregistrement à la fin. Aucun geste n\'exécute son action pendant l\'enregistrement.</string>
-    <string name="record_need_service">Gestura est désactivé. Activez-le dans les paramètres d\'accessibilité pour enregistrer.</string>
+    <string name="record_intro">Aidez à améliorer GestureMate. Suivez les étapes ci-dessous : GestureMate enregistre les capteurs de mouvement du téléphone, étiquetés par étape, avec la marque et le modèle du téléphone, la version d\'Android, la version de GestureMate et les capteurs de mouvement basse consommation dont il dispose. L\'enregistrement reste sur ce téléphone, sauf si vous touchez Envoyer l\'enregistrement à la fin. Aucun geste n\'exécute son action pendant l\'enregistrement.</string>
+    <string name="record_need_service">GestureMate est désactivé. Activez-le dans les paramètres d\'accessibilité pour enregistrer.</string>
     <string name="record_normal_title">Usage normal</string>
     <string name="record_step_chop">Faites le geste de coupe deux fois, 5 fois, avec une pause entre chaque</string>
     <string name="record_step_twist">Tournez le poignet deux fois de suite, 5 fois, avec une pause entre chaque</string>
@@ -20,7 +20,7 @@
     <string name="record_send">Envoyer l\'enregistrement</string>
     <string name="record_delete">Supprimer</string>
     <string name="record_deleted">Enregistrement supprimé</string>
-    <string name="record_empty">Rien n\'a été enregistré. Gestura est-il activé ?</string>
+    <string name="record_empty">Rien n\'a été enregistré. GestureMate est-il activé ?</string>
     <string name="record_no_app">Aucune application ne peut envoyer ce fichier</string>
     <string name="record_ready">Un enregistrement est prêt à être envoyé.</string>
     <string name="record_again">Enregistrer à nouveau</string>

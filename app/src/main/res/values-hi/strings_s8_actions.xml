@@ -8,5 +8,5 @@
     <string name="s8_shortcut_missing">ऐप शॉर्टकट — दोबारा सेट करें</string>
     <string name="hud_shortcut_missing">इस फ़ोन पर शॉर्टकट सेट नहीं है</string>
     <string name="recent_unavailable">चल नहीं सका</string>
-    <string name="disclosure_previous_app">जब तक “पिछला ऐप” किसी जेस्चर को असाइन है, Gestura इससे पहले इस्तेमाल किया गया ऐप याद रखता है, सिर्फ़ मेमोरी में.</string>
+    <string name="disclosure_previous_app">जब तक “पिछला ऐप” किसी जेस्चर को असाइन है, GestureMate इससे पहले इस्तेमाल किया गया ऐप याद रखता है, सिर्फ़ मेमोरी में.</string>
 </resources>

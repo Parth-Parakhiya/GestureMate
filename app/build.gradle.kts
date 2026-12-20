@@ -12,7 +12,7 @@ val signingProps = Properties().apply {
 }
 
 android {
-    namespace = "com.gestura.app"
+    namespace = "com.gesturemate.app"
     // Android 17 (API 37.2). targetSdk 37 tested on Android 12 and 17 emulators;
     // Android 13–16 were tested with targetSdk 36.
     compileSdk {
@@ -20,7 +20,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.gestura.app"
+        applicationId = "com.gesturemate.app"
         minSdk = 31
         targetSdk = 37
         versionCode = 1

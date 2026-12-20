@@ -1,1 +1,1 @@
-Gestura：ジェスチャー＆画面オフ
+GestureMate：画面オフ＆ロック

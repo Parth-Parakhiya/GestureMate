@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="record_title">Record your gestures</string>
-    <string name="record_intro">Help improve Gestura. Follow the steps below and Gestura records your phone\'s motion sensors, labelled by step, along with your phone\'s make and model, Android version, Gestura version and which low-power motion sensors it has. The recording stays on this phone unless you tap Send recording at the end. No gesture runs its action while you record.</string>
-    <string name="record_need_service">Gestura is off. Turn it on in accessibility settings to record.</string>
+    <string name="record_intro">Help improve GestureMate. Follow the steps below and GestureMate records your phone\'s motion sensors, labelled by step, along with your phone\'s make and model, Android version, GestureMate version and which low-power motion sensors it has. The recording stays on this phone unless you tap Send recording at the end. No gesture runs its action while you record.</string>
+    <string name="record_need_service">GestureMate is off. Turn it on in accessibility settings to record.</string>
     <string name="record_normal_title">Normal use</string>
     <string name="record_step_chop">Chop twice, 5 times, with a pause between</string>
     <string name="record_step_twist">Twist twice, 5 times, with a pause between</string>
@@ -20,7 +20,7 @@
     <string name="record_send">Send recording</string>
     <string name="record_delete">Delete</string>
     <string name="record_deleted">Recording deleted</string>
-    <string name="record_empty">Nothing was recorded. Is Gestura turned on?</string>
+    <string name="record_empty">Nothing was recorded. Is GestureMate turned on?</string>
     <string name="record_no_app">No app can send this file</string>
     <string name="record_ready">A recording is ready to send.</string>
     <string name="record_again">Record again</string>

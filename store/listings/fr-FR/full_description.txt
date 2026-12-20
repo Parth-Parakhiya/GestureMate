@@ -1,4 +1,4 @@
-Les Pixel ne se verrouillent pas d'un double appui. Gestura l'ajoute, avec des gestes facultatifs.
+Les Pixel ne se verrouillent pas d'un double appui. GestureMate l'ajoute, avec des gestes facultatifs.
 
 <b>Double appui</b>
 • Appuyez deux fois sur un espace vide de l'écran d'accueil pour verrouiller. Aucun widget nécessaire.
@@ -11,7 +11,7 @@ Les Pixel ne se verrouillent pas d'un double appui. Gestura l'ajoute, avec des g
 • Compatible Pixel Launcher, Nova, Niagara, etc.
 • Blocs Réglages rapides, vitesse d'appui réglable, zone d'entraînement.
 • Un retour que l'on sent : vibration différente pour terminé, activé, désactivé et bloqué, avec message, vibration seule ou rien.
-• Une page État indique si tout ce dont Gestura a besoin est autorisé (bouton Corriger) et liste vos derniers gestes avec la raison de tout blocage.
+• Une page État indique si tout ce dont GestureMate a besoin est autorisé (bouton Corriger) et liste vos derniers gestes avec la raison de tout blocage.
 • Pause de tous les gestes depuis un bloc Réglages rapides, reprise d'un appui.
 • Essayez un geste et vérifiez qu'il est détecté, sans exécuter son action.
 • Vous prévient si Android le désactive.
@@ -23,10 +23,10 @@ Les Pixel ne se verrouillent pas d'un double appui. Gestura l'ajoute, avec des g
 • Poignées de bord : balayez vers l'intérieur, le haut, le bas ou maintenez. Maintenez une poignée pour la déplacer sur les bords.
 • Un bouton flottant, un panneau de raccourcis, un geste de la main au-dessus de l'écran et un balayage sur la barre d'état pour la luminosité.
 • Le bouton flottant s'estompe au repos, se glisse contre le bord, évite le clavier, ouvre un menu par appui long et se masque une heure ou dans les applis de votre choix.
-• Hachage et torsion peuvent fonctionner écran éteint. Sans capteurs basse consommation, la batterie s'use nettement plus ; Gestura demande d'abord.
+• Hachage et torsion peuvent fonctionner écran éteint. Sans capteurs basse consommation, la batterie s'use nettement plus ; GestureMate demande d'abord.
 • Nouvelles actions : retour à l'appli précédente et raccourcis, comme un contact ou un itinéraire.
 • Le panneau bascule sur place lampe de poche, Ne pas déranger, vibreur, silence, son des médias, luminosité auto et « garder l'écran allumé », et indique si Wi-Fi, Bluetooth, localisation et économie d'énergie sont actifs (il ouvre alors les commandes d'Android). Il s'ouvre en carte près du pouce ou en bandeau au bord.
 • Appuyez deux fois sur une touche de volume pour l'action de votre choix.
 • Une île autour de la caméra : musique avec pochette et volume ; appels avec la photo de l'appelant ; minuteurs, chronomètre et enregistreur en grands chiffres ; navigation ; lampe de poche avec luminosité ; volume des médias, sonnerie et alarme ; mises à jour en direct comme livraisons et scores ; notifications avec leurs boutons ; carte de charge avec puissance et température ; moments système comme écouteurs et Ne pas déranger. Touchez, maintenez ou balayez ; avec deux activités, balayez sur le côté pour changer, ou ouvrez-les en pile de cartes. Widgets d'accueil disponibles. Alertes regroupées : batterie, connexions, son et affichage.
 
-Confidentialité par conception : pas d'accès à internet, pas de publicité, aucune collecte de données. Gestura utilise le service d'accessibilité uniquement pour détecter vos appuis et gestes, afficher les poignées et le bouton activés, et exécuter les actions choisies. Il ne lit jamais le contenu de votre écran.
+Confidentialité par conception : pas d'accès à internet, pas de publicité, aucune collecte de données. GestureMate utilise le service d'accessibilité uniquement pour détecter vos appuis et gestes, afficher les poignées et le bouton activés, et exécuter les actions choisies. Il ne lit jamais le contenu de votre écran.

@@ -9,12 +9,12 @@
     </plurals>
     <string name="status_all_off_title">Alle Gesten sind aus</string>
     <string name="status_all_off_body">Alle Gesten sind aus. Öffne unten eine, um sie einzuschalten.</string>
-    <string name="status_off_title">Gestura ist aus</string>
-    <string name="status_off_body">Damit Gestura den Bildschirm sperren kann, musst du den Bedienungshilfen-Dienst von Gestura aktivieren.</string>
-    <string name="status_stopped_title">Gestura wurde beendet</string>
-    <string name="status_stopped_body">Android hat den Dienst von Gestura beendet. Deaktiviere Gestura in den Einstellungen für Bedienungshilfen und aktiviere es wieder.</string>
+    <string name="status_off_title">GestureMate ist aus</string>
+    <string name="status_off_body">Damit GestureMate den Bildschirm sperren kann, musst du den Bedienungshilfen-Dienst von GestureMate aktivieren.</string>
+    <string name="status_stopped_title">GestureMate wurde beendet</string>
+    <string name="status_stopped_body">Android hat den Dienst von GestureMate beendet. Deaktiviere GestureMate in den Einstellungen für Bedienungshilfen und aktiviere es wieder.</string>
     <string name="status_off_button">Bedienungshilfen öffnen</string>
-    <string name="status_off_steps">Bedienungshilfen → Gestura → Gestura verwenden</string>
+    <string name="status_off_steps">Bedienungshilfen → GestureMate → GestureMate verwenden</string>
 
     <!-- Conflict -->
     <string name="conflict_title">Eine andere Doppeltipp-App ist aktiv</string>
@@ -23,7 +23,7 @@
 
     <!-- Quick check -->
     <string name="check_title">Kurzer Check</string>
-    <string name="check_body">Probiere jeden Punkt einmal aus. Gestura hakt ihn selbst ab. Nach Android-Updates fragt Gestura erneut, weil Updates die Bildschirme ändern können, auf die Gestura angewiesen ist.</string>
+    <string name="check_body">Probiere jeden Punkt einmal aus. GestureMate hakt ihn selbst ab. Nach Android-Updates fragt GestureMate erneut, weil Updates die Bildschirme ändern können, auf die GestureMate angewiesen ist.</string>
     <string name="check_home">Tippe zweimal auf den Startbildschirm</string>
     <string name="check_lock_screen">Aktiviere das Display und tippe zweimal auf den Sperrbildschirm</string>
     <string name="check_drawer">Öffne die App-Übersicht und tippe zweimal auf eine freie Stelle. Das Smartphone sollte nicht gesperrt werden.</string>
@@ -50,7 +50,7 @@
     </plurals>
 
     <!-- Exclusions screen -->
-    <string name="excluded_intro">In diesen Apps hält sich Gestura zurück: kein Doppeltippen auf die Statusleiste, kein Helligkeitswischen, keine Randgriffe, keine schwebende Taste und keine Insel.</string>
+    <string name="excluded_intro">In diesen Apps hält sich GestureMate zurück: kein Doppeltippen auf die Statusleiste, kein Helligkeitswischen, keine Randgriffe, keine schwebende Taste und keine Insel.</string>
     <string name="excluded_games">Alle Spiele</string>
     <string name="excluded_games_sub">Spiele nutzen oft den oberen Bildschirmrand</string>
     <string name="excluded_search">Apps suchen</string>
@@ -65,7 +65,7 @@
     <string name="setting_triple_hint">Doppeltippen wartet kurz, ob ein dritter Tipp folgt</string>
     <string name="setting_haptics">Vibrieren</string>
     <string name="setting_feedback">Rückmeldung</string>
-    <string name="setting_feedback_sub">Wie Gestura zeigt, dass eine Aktion ausgeführt wurde</string>
+    <string name="setting_feedback_sub">Wie GestureMate zeigt, dass eine Aktion ausgeführt wurde</string>
     <string name="feedback_all">Vibration und Meldungen</string>
     <string name="feedback_vibration">Nur Vibration</string>
     <string name="feedback_off">Aus</string>
@@ -96,7 +96,7 @@
 
     <!-- More -->
     <string name="section_more">Mehr</string>
-    <string name="setting_remind">Benachrichtigen, wenn Gestura beendet wird</string>
+    <string name="setting_remind">Benachrichtigen, wenn GestureMate beendet wird</string>
     <string name="setting_remind_sub">Sendet eine Benachrichtigung, wenn Android den Dienst deaktiviert</string>
     <string name="more_tile">Kachel für Schnelleinstellungen</string>
     <string name="more_tile_sub">Über die Benachrichtigungsleiste sperren</string>
@@ -105,17 +105,17 @@
     <string name="more_lock_sub">Sperrt dein Smartphone sofort</string>
     <string name="more_lock_btn">Sperren</string>
 
-    <string name="privacy_note">Gestura prüft nur, welcher Bildschirm oder welche App angezeigt wird und ob eine Berührung ein Tippen oder Wischen war, sowie die Bewegungssensoren und Lautstärketasten für Gesten, die du einschaltest. Es liest, speichert oder sendet nie etwas von deinem Bildschirm und hat keinen Internetzugriff.</string>
+    <string name="privacy_note">GestureMate prüft nur, welcher Bildschirm oder welche App angezeigt wird und ob eine Berührung ein Tippen oder Wischen war, sowie die Bewegungssensoren und Lautstärketasten für Gesten, die du einschaltest. Es liest, speichert oder sendet nie etwas von deinem Bildschirm und hat keinen Internetzugriff.</string>
 
     <!-- Accessibility disclosure -->
-    <string name="disclosure_title">Bevor du Gestura aktivierst</string>
-    <string name="disclosure_intro">Gestura nutzt die Bedienungshilfen-API von Android. Nur so kann eine App Doppeltipps auf dem Startbildschirm erkennen und das Smartphone sperren.</string>
-    <string name="disclosure_uses">Mit dieser Berechtigung prüft Gestura, welcher Bildschirm im Vordergrund ist (Startbildschirm, Sperrbildschirm oder eine andere App), erkennt, wenn dein Finger das Display berührt, und ob es ein Tippen oder Wischen war. Danach führt es die von dir gewählte Aktion aus, zum Beispiel das Sperren des Bildschirms.</string>
-    <string name="disclosure_apps">Wenn du Doppeltippen auf die Statusleiste aktivierst, prüft Gestura außerdem, welche App geöffnet ist, um ausgenommene Apps zu überspringen, und leitet einzelne Tipps auf die Statusleiste an die App weiter.</string>
+    <string name="disclosure_title">Bevor du GestureMate aktivierst</string>
+    <string name="disclosure_intro">GestureMate nutzt die Bedienungshilfen-API von Android. Nur so kann eine App Doppeltipps auf dem Startbildschirm erkennen und das Smartphone sperren.</string>
+    <string name="disclosure_uses">Mit dieser Berechtigung prüft GestureMate, welcher Bildschirm im Vordergrund ist (Startbildschirm, Sperrbildschirm oder eine andere App), erkennt, wenn dein Finger das Display berührt, und ob es ein Tippen oder Wischen war. Danach führt es die von dir gewählte Aktion aus, zum Beispiel das Sperren des Bildschirms.</string>
+    <string name="disclosure_apps">Wenn du Doppeltippen auf die Statusleiste aktivierst, prüft GestureMate außerdem, welche App geöffnet ist, um ausgenommene Apps zu überspringen, und leitet einzelne Tipps auf die Statusleiste an die App weiter.</string>
     <string name="disclosure_agree">Zustimmen und weiter</string>
     <string name="disclosure_decline">Nicht jetzt</string>
-    <string name="disclosure_uses_title">Was Gestura nutzt</string>
-    <string name="disclosure_never_title">Was Gestura nie tut</string>
+    <string name="disclosure_uses_title">Was GestureMate nutzt</string>
+    <string name="disclosure_never_title">Was GestureMate nie tut</string>
     <string name="disclosure_never_text">Liest nie den Text auf deinem Bildschirm</string>
     <string name="disclosure_never_keys">Liest nie, was du tippst</string>
     <string name="disclosure_never_keys_sub">Nur die Lautstärketasten, und nur solange eine Lautstärke-Einstellung an ist</string>
@@ -125,50 +125,50 @@
     <string name="restricted_title">Zuerst eingeschränkte Einstellungen zulassen</string>
     <string name="restricted_body">Android sperrt diese Einstellung für Apps, die aus einer Datei installiert wurden. Öffne „App-Info“, tippe oben rechts auf ⋮, dann auf „Eingeschränkte Einstellungen zulassen“ und komm zurück.</string>
     <string name="restricted_button">App-Info öffnen</string>
-    <string name="status_ap_title">Der Erweiterte Schutz hat Gestura ausgeschaltet</string>
-    <string name="status_ap_body">Der Erweiterte Schutz von Android lässt nur Bedienungshilfen-Tools zu, und Gestura ist keins. Solange er an ist, kann Gestura nicht laufen.</string>
+    <string name="status_ap_title">Der Erweiterte Schutz hat GestureMate ausgeschaltet</string>
+    <string name="status_ap_body">Der Erweiterte Schutz von Android lässt nur Bedienungshilfen-Tools zu, und GestureMate ist keins. Solange er an ist, kann GestureMate nicht laufen.</string>
     <string name="status_ap_button">Sicherheitseinstellungen öffnen</string>
-    <string name="notif_ap_title">Der Erweiterte Schutz hat Gestura ausgeschaltet</string>
-    <string name="notif_ap_text">Gestura kann nicht laufen, solange der Erweiterte Schutz von Android an ist. Tippe, um die Sicherheitseinstellungen zu öffnen.</string>
+    <string name="notif_ap_title">Der Erweiterte Schutz hat GestureMate ausgeschaltet</string>
+    <string name="notif_ap_text">GestureMate kann nicht laufen, solange der Erweiterte Schutz von Android an ist. Tippe, um die Sicherheitseinstellungen zu öffnen.</string>
 
     <!-- Onboarding -->
     <string name="onb_welcome_title">Doppeltippen zum Sperren</string>
     <string name="onb_welcome_body">Sperre dein Smartphone, indem du zweimal auf eine freie Stelle auf dem Startbildschirm tippst. Tippe zweimal auf den Sperrbildschirm, um das Display wieder auszuschalten. Entsperren per Fingerabdruck und Gesichtserkennung funktioniert weiterhin.</string>
     <string name="onb_start">Los geht\'s</string>
-    <string name="onb_turn_on_title">Gestura aktivieren</string>
+    <string name="onb_turn_on_title">GestureMate aktivieren</string>
     <string name="onb_turn_on_1">Tippe auf „Bedienungshilfen öffnen“</string>
-    <string name="onb_turn_on_2">Tippe auf Gestura. Es ist in der Liste hervorgehoben.</string>
-    <string name="onb_turn_on_3">Aktiviere „Gestura verwenden“ und bestätige</string>
-    <string name="onb_turn_on_waiting">Warten, bis Gestura aktiviert ist…</string>
-    <string name="onb_turn_on_done">Gestura ist aktiv</string>
+    <string name="onb_turn_on_2">Tippe auf GestureMate. Es ist in der Liste hervorgehoben.</string>
+    <string name="onb_turn_on_3">Aktiviere „GestureMate verwenden“ und bestätige</string>
+    <string name="onb_turn_on_waiting">Warten, bis GestureMate aktiviert ist…</string>
+    <string name="onb_turn_on_done">GestureMate ist aktiv</string>
     <string name="onb_later">Später</string>
     <string name="onb_try_title">Ausprobieren</string>
     <string name="onb_try_body">Gehe zum Startbildschirm und tippe zweimal auf eine freie Stelle. Möchtest du erst üben? Tippe zweimal auf das Feld unten.</string>
-    <string name="onb_try_more">Aktionen, Tippgeschwindigkeit, Doppeltippen auf die Statusleiste und mehr findest du in den Einstellungen von Gestura.</string>
+    <string name="onb_try_more">Aktionen, Tippgeschwindigkeit, Doppeltippen auf die Statusleiste und mehr findest du in den Einstellungen von GestureMate.</string>
     <string name="onb_done">Fertig</string>
 
     <!-- Notifications -->
     <string name="notif_channel">Dienststatus</string>
-    <string name="notif_off_title">Gestura ist deaktiviert</string>
-    <string name="notif_off_text">Doppeltippen funktioniert erst wieder, wenn du Gestura aktivierst. Zum Beheben tippen.</string>
-    <string name="notif_stopped_title">Gestura funktioniert nicht mehr</string>
-    <string name="notif_stopped_text">Android hat den Dienst von Gestura beendet. Tippe hier und deaktiviere Gestura in den Bedienungshilfen und aktiviere es wieder.</string>
+    <string name="notif_off_title">GestureMate ist deaktiviert</string>
+    <string name="notif_off_text">Doppeltippen funktioniert erst wieder, wenn du GestureMate aktivierst. Zum Beheben tippen.</string>
+    <string name="notif_stopped_title">GestureMate funktioniert nicht mehr</string>
+    <string name="notif_stopped_text">Android hat den Dienst von GestureMate beendet. Tippe hier und deaktiviere GestureMate in den Bedienungshilfen und aktiviere es wieder.</string>
 
     <!-- System surfaces -->
     <string name="tile_label">Bildschirm sperren</string>
-    <string name="accessibility_description">Damit kann Gestura die Gesten ausführen, die du einschaltest: zweimal Tippen auf Startbildschirm, Sperrbildschirm oder Statusleiste, Randgriffe, die schwebende Taste, Bewegungsgesten wie Umdrehen oder Schütteln, zweimal eine Lautstärketaste drücken und die Kamera-Insel. Gestura prüft, welcher Bildschirm oder welche App zu sehen ist und ob eine Berührung ein Tippen oder Wischen war, nutzt Sensoren und Lautstärketasten nur für eingeschaltete Gesten und liest, speichert oder sendet nie etwas von deinem Bildschirm.</string>
-    <string name="toast_enable_service">Gestura: Aktiviere zuerst den Dienst in den Bedienungshilfen</string>
+    <string name="accessibility_description">Damit kann GestureMate die Gesten ausführen, die du einschaltest: zweimal Tippen auf Startbildschirm, Sperrbildschirm oder Statusleiste, Randgriffe, die schwebende Taste, Bewegungsgesten wie Umdrehen oder Schütteln, zweimal eine Lautstärketaste drücken und die Kamera-Insel. GestureMate prüft, welcher Bildschirm oder welche App zu sehen ist und ob eine Berührung ein Tippen oder Wischen war, nutzt Sensoren und Lautstärketasten nur für eingeschaltete Gesten und liest, speichert oder sendet nie etwas von deinem Bildschirm.</string>
+    <string name="toast_enable_service">GestureMate: Aktiviere zuerst den Dienst in den Bedienungshilfen</string>
 
     <!-- Feedback and TalkBack -->
     <string name="more_feedback">Problem melden</string>
     <string name="more_feedback_sub">Schreibe dem Entwickler eine E-Mail oder erstelle einen Fehlerbericht, mit Smartphone-Modell und Android-Version</string>
     <string name="more_feedback_btn">Melden</string>
     <string name="talkback_title">TalkBack ist aktiviert</string>
-    <string name="talkback_body">Wenn TalkBack aktiviert ist, verarbeitet Android jede Berührung selbst, sodass Doppeltipps Gestura nicht erreichen. Sperre stattdessen über die Kachel in den Schnelleinstellungen.</string>
+    <string name="talkback_body">Wenn TalkBack aktiviert ist, verarbeitet Android jede Berührung selbst, sodass Doppeltipps GestureMate nicht erreichen. Sperre stattdessen über die Kachel in den Schnelleinstellungen.</string>
     <string name="feedback_choose">Wie möchtest du das Problem melden? E-Mails gehen nur an den Entwickler. Berichte auf GitHub sind öffentlich und erfordern ein GitHub-Konto.</string>
     <string name="feedback_email">E-Mail</string>
     <string name="feedback_github">GitHub</string>
-    <string name="feedback_email_subject">Problem mit Gestura</string>
+    <string name="feedback_email_subject">Problem mit GestureMate</string>
     <string name="feedback_email_body">Was ist passiert und was hast du erwartet?</string>
     <string name="feedback_no_email">Keine E-Mail-App gefunden. Schreibe an %1$s</string>
     <string name="onboarding_step">Schritt %1$d von %2$d</string>
@@ -187,9 +187,9 @@
     <string name="recent_blocked_lock">Blockiert: Sperrbildschirm</string>
     <string name="recent_needs_access">Zugriff nötig</string>
     <string name="check_accessibility">Bedienungshilfe-Dienst</string>
-    <string name="check_accessibility_problem">Gestura ist aus, daher funktioniert keine Geste</string>
+    <string name="check_accessibility_problem">GestureMate ist aus, daher funktioniert keine Geste</string>
     <string name="check_notifications">Benachrichtigungen</string>
-    <string name="check_notifications_problem">Aus: Gestura kann dich nicht warnen, wenn es stoppt</string>
+    <string name="check_notifications_problem">Aus: GestureMate kann dich nicht warnen, wenn es stoppt</string>
     <string name="check_listener">Benachrichtigungszugriff</string>
     <string name="check_listener_problem">Nötig für Live-Aktivitäten und Hinweise der Insel</string>
     <string name="check_dnd">Zugriff auf „Bitte nicht stören“</string>
@@ -197,7 +197,7 @@
     <string name="check_write">Systemeinstellungen ändern</string>
     <string name="check_write_problem">Nötig für automatisches Drehen, automatische Helligkeit oder den Helligkeitsregler</string>
     <string name="check_battery">Akku</string>
-    <string name="check_battery_problem">Android schränkt Gestura im Hintergrund ein, daher kann es stoppen</string>
+    <string name="check_battery_problem">Android schränkt GestureMate im Hintergrund ein, daher kann es stoppen</string>
     <string name="status_attention_body">Tippe, um zu sehen, was es ist, und es zu beheben</string>
     <string name="status_attention_button">Ansehen</string>
     <string name="status_open_label">Status öffnen</string>

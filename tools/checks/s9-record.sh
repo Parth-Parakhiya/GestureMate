@@ -18,15 +18,15 @@ s9_center() {
 }
 
 # Recordings kept by the app, read through run-as (the debug build is debuggable).
-s9_files() { A shell run-as com.gestura.app ls files/recordings 2>/dev/null | tr -d '\r' | grep '^gestura-.*\.csv$'; }
-s9_rows() { A shell run-as com.gestura.app cat "files/recordings/$1" 2>/dev/null | tr -d '\r' | grep -vcE '^(#|segment,|$)'; }
+s9_files() { A shell run-as com.gesturemate.app ls files/recordings 2>/dev/null | tr -d '\r' | grep '^gesturemate-.*\.csv$'; }
+s9_rows() { A shell run-as com.gesturemate.app cat "files/recordings/$1" 2>/dev/null | tr -d '\r' | grep -vcE '^(#|segment,|$)'; }
 # Deletes every recording; true when none is left. The command goes to the device as one string, so
 # its own shell keeps '*.csv' for find (a glob on this side, or in "sh -c", was never expanded in the
 # app's folder: old files survived). Then each listed file once more, in case find lacks -delete.
 s9_clean() {
   local f
-  A shell "run-as com.gestura.app find files/recordings -name '*.csv' -delete" >/dev/null 2>&1
-  for f in $(s9_files); do A shell run-as com.gestura.app rm -f "files/recordings/$f" >/dev/null 2>&1; done
+  A shell "run-as com.gesturemate.app find files/recordings -name '*.csv' -delete" >/dev/null 2>&1
+  for f in $(s9_files); do A shell run-as com.gesturemate.app rm -f "files/recordings/$f" >/dev/null 2>&1; done
   [ -z "$(s9_files)" ]
 }
 # True once the newest recording file is growing (rows keep arriving), within $1 seconds. Read through
@@ -54,8 +54,8 @@ s9_record() {
 
   # Home first, then hold "Report a problem" (its title, not its button: a tap on the button opens the
   # email/GitHub choice). input swipe with the same start and end is a long press.
-  awake; A shell pm grant com.gestura.app android.permission.POST_NOTIFICATIONS 2>/dev/null
-  A shell am start --activity-clear-task -n com.gestura.app/.MainActivity >/dev/null; sleep 6
+  awake; A shell pm grant com.gesturemate.app android.permission.POST_NOTIFICATIONS 2>/dev/null
+  A shell am start --activity-clear-task -n com.gesturemate.app/com.gesturemate.app.MainActivity >/dev/null; sleep 6
   local XY T=no
   if XY=$(s9_center "Report a problem"); then
     read -r X Y <<<"$XY"
@@ -76,8 +76,8 @@ s9_record() {
 
   # Service must be on: the page disables Start otherwise.
   local OFF=no
-  ui_has "Gestura is off. Turn it on in accessibility settings to record." && OFF=yes
-  result "s9 the page does not say Gestura is off" "$([ $OFF = no ] && echo ok)" "service off notice shown: $OFF"
+  ui_has "GestureMate is off. Turn it on in accessibility settings to record." && OFF=yes
+  result "s9 the page does not say GestureMate is off" "$([ $OFF = no ] && echo ok)" "service off notice shown: $OFF"
 
   # Start CHOP, fire a chop mid-recording (debug_fire takes the same path as a detected chop), then
   # leave the page. Nothing below reads the screen until the recording has ended (see s9_growing).
@@ -97,8 +97,8 @@ s9_record() {
   ROWS=$(s9_rows "$F")
   result "s9 a recording file exists with more than 100 rows" "$([ -n "$F" ] && [ "${ROWS:-0}" -gt 100 ] && echo ok)" "file=${F:-none} rows=${ROWS:-0}"
   local HDR
-  HDR=$(A shell run-as com.gestura.app head -n 10 "files/recordings/$F" 2>/dev/null | tr -d '\r')
-  result "s9 the file has its header and CHOP rows" "$(grep -q '^# device:' <<<"$HDR" && grep -q '^segment,type,t_ns,x,y,z' <<<"$HDR" && A shell run-as com.gestura.app grep -c '^CHOP,' "files/recordings/$F" | grep -qv '^0' && echo ok)" "header: $(tr '\n' '|' <<<"$HDR" | cut -c1-120)"
+  HDR=$(A shell run-as com.gesturemate.app head -n 10 "files/recordings/$F" 2>/dev/null | tr -d '\r')
+  result "s9 the file has its header and CHOP rows" "$(grep -q '^# device:' <<<"$HDR" && grep -q '^segment,type,t_ns,x,y,z' <<<"$HDR" && A shell run-as com.gesturemate.app grep -c '^CHOP,' "files/recordings/$F" | grep -qv '^0' && echo ok)" "header: $(tr '\n' '|' <<<"$HDR" | cut -c1-120)"
 
   # Leaving the page stopped it: no more rows arrive.
   local R1 R2

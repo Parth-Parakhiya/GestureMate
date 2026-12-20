@@ -1,1 +1,1 @@
-Gestura : gestes, écran éteint
+GestureMate : éteindre l'écran

@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="record_title">ジェスチャーを記録</string>
-    <string name="record_intro">Gestura の改善にご協力ください。下の手順に沿って操作すると、Gestura がスマートフォンのモーションセンサーの値を手順ごとのラベル付きで、メーカー名と機種名、Android のバージョン、Gestura のバージョン、省電力のモーションセンサーの有無とともに記録します。最後に「記録を送信」をタップしない限り、記録はこのスマートフォンの中にとどまります。記録中は、どのジェスチャーも操作を実行しません。</string>
-    <string name="record_need_service">Gestura がオフです。記録するには、ユーザー補助の設定でオンにしてください。</string>
+    <string name="record_intro">GestureMate の改善にご協力ください。下の手順に沿って操作すると、GestureMate がスマートフォンのモーションセンサーの値を手順ごとのラベル付きで、メーカー名と機種名、Android のバージョン、GestureMate のバージョン、省電力のモーションセンサーの有無とともに記録します。最後に「記録を送信」をタップしない限り、記録はこのスマートフォンの中にとどまります。記録中は、どのジェスチャーも操作を実行しません。</string>
+    <string name="record_need_service">GestureMate がオフです。記録するには、ユーザー補助の設定でオンにしてください。</string>
     <string name="record_normal_title">通常の使い方</string>
     <string name="record_step_chop">チョップを 2 回、5 セット、間に間隔をあけて</string>
     <string name="record_step_twist">手首を 2 回ひねる動作を 5 セット、間に間隔をあけて</string>
@@ -20,7 +20,7 @@
     <string name="record_send">記録を送信</string>
     <string name="record_delete">削除</string>
     <string name="record_deleted">記録を削除しました</string>
-    <string name="record_empty">何も記録されませんでした。Gestura はオンになっていますか？</string>
+    <string name="record_empty">何も記録されませんでした。GestureMate はオンになっていますか？</string>
     <string name="record_no_app">このファイルを送信できるアプリがありません</string>
     <string name="record_ready">送信できる記録があります。</string>
     <string name="record_again">もう一度記録</string>

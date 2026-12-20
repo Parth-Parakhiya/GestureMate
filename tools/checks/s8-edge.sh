@@ -2,8 +2,8 @@
 # Stage 8, edge handles: touch and hold, then drag to move. Sourced by tools/gesture-checks.sh
 # (helpers: A, pref, on, off, result, glog, clear_log, M, dp, home, awake). Needs EX, EY, W, H.
 s8_edge() {
-  local pos_file="shared_prefs/gestura_device.xml" before after L
-  edge_pos() { A shell run-as com.gestura.app cat $pos_file | grep -o 'name="edge_right_position" value="[0-9]*"' | grep -o '[0-9]*"$' | tr -d '"'; }
+  local pos_file="shared_prefs/gesturemate_device.xml" before after L
+  edge_pos() { A shell run-as com.gesturemate.app cat $pos_file | grep -o 'name="edge_right_position" value="[0-9]*"' | grep -o '[0-9]*"$' | tr -d '"'; }
   pref edge_right_position --ei value 500
   on edge_on; on edge_right_on; off edge_lock
   home; sleep 1

@@ -48,7 +48,7 @@
     <string name="hud_brightness">明るさ %1$d%%</string>
     <string name="hud_adaptive_off">画面がオフになるまで明るさの自動調節を一時停止中</string>
     <string name="hud_adaptive_on">明るさの自動調節がオンになっています</string>
-    <string name="hud_needs_access">先に Gestura を開いてアクセスを許可してください</string>
+    <string name="hud_needs_access">先に GestureMate を開いてアクセスを許可してください</string>
     <string name="hud_next_track">次の曲</string>
     <string name="hud_previous_track">前の曲</string>
     <string name="hud_paused">一時停止</string>
@@ -120,11 +120,11 @@
     <string name="g_lock_screen">ロック画面で使用</string>
     <string name="g_lock_screen_sub">スマートフォンがロックされているときも動作します</string>
     <string name="g_try">試してみる</string>
-    <string name="g_try_sub">このページを開いている間、Gestura はジェスチャーを認識したことを表示するだけで、他の操作は実行しません。</string>
+    <string name="g_try_sub">このページを開いている間、GestureMate はジェスチャーを認識したことを表示するだけで、他の操作は実行しません。</string>
     <string name="g_try_idle">ジェスチャーを行ってください</string>
     <string name="g_try_hit">認識しました</string>
     <string name="g_try_strength">直前の動き: 必要な強さの %1$d%%</string>
-    <string name="g_try_off">ジェスチャーを試すには Gestura をオンにしてください</string>
+    <string name="g_try_off">ジェスチャーを試すには GestureMate をオンにしてください</string>
     <string name="g_try_volume_idle">音量ボタンを 2 回押してください</string>
     <string name="g_try_volume_up">認識しました: 音量アップを 2 回</string>
     <string name="g_try_volume_down">認識しました: 音量ダウンを 2 回</string>
@@ -204,7 +204,7 @@
     <string name="bubble_size">サイズ</string>
     <string name="bubble_idle">未使用時の不透明度</string>
     <string name="bubble_lock_screen">ロック画面に表示</string>
-    <string name="bubble_label">Gestura フローティング ボタン</string>
+    <string name="bubble_label">GestureMate フローティング ボタン</string>
     <string name="panel_items">ショートカット</string>
     <string name="panel_add_app">アプリを追加</string>
     <string name="panel_add_action">操作を追加</string>
@@ -225,7 +225,7 @@
     <string name="brightness_speed">スライドの速さ</string>
     <string name="brightness_speed_slow">細かく調整</string>
     <string name="brightness_speed_fast">すばやく調整</string>
-    <string name="disclosure_gestures">追加のジェスチャーをオンにすると、Gestura はそれを認識するためにモーション センサーと近接センサーも読み取り、「音量ボタンを2回押す」または「アイランドで音量を表示」がオンの間は音量ボタンを監視し、ハンドル、フローティング ボタン、パネルを他のアプリの上に表示します。センサーの値はその場でのみ使われ、保存や送信されることはありません。</string>
+    <string name="disclosure_gestures">追加のジェスチャーをオンにすると、GestureMate はそれを認識するためにモーション センサーと近接センサーも読み取り、「音量ボタンを2回押す」または「アイランドで音量を表示」がオンの間は音量ボタンを監視し、ハンドル、フローティング ボタン、パネルを他のアプリの上に表示します。センサーの値はその場でのみ使われ、保存や送信されることはありません。</string>
     <string name="disclosure_recents">ショートカット パネルで「最近使ったアプリを表示」をオンにすると、そこに表示するために、最近開いたアプリの一覧もこのスマートフォン内にのみ保存します。オフにすると一覧は削除されます。</string>
     <!-- More panel toggles -->
     <string name="action_keep_awake">画面をオンのままにする</string>
@@ -273,7 +273,7 @@
     <string name="island_ev_torch">ライト</string>
     <string name="island_ev_unlock">ロック解除</string>
     <string name="island_ev_unlock_sub">スマートフォンにはすでに独自のロック解除アニメーションがあります</string>
-    <string name="island_ev_actions">Gestura の操作</string>
+    <string name="island_ev_actions">GestureMate の操作</string>
     <string name="island_ev_actions_sub">ジェスチャーの結果を別のポップアップではなくここに表示</string>
     <string name="island_behavior">動作</string>
     <string name="island_collapse">展開表示を閉じるまで</string>
@@ -295,8 +295,8 @@
     <string name="island_test">テスト通知を送信</string>
     <string name="island_test_sub">アイランドにサンプル通知を表示します</string>
     <string name="island_test_go">送信</string>
-    <string name="island_test_alert">Gestura からこんにちは</string>
-    <string name="bubble_label_action">Gestura ボタン: %1$s</string>
+    <string name="island_test_alert">GestureMate からこんにちは</string>
+    <string name="bubble_label_action">GestureMate ボタン: %1$s</string>
     <string name="bubble_double_action">ダブルタップの操作: %1$s</string>
     <string name="search_hint">設定を検索</string>
     <string name="search_none">一致する設定はありません</string>

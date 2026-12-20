@@ -4,7 +4,7 @@
     <string name="s8_screen_off_awake">Mantiene el teléfono medio despierto mientras la pantalla está apagada y lo llevas encima, así que gasta bastante más batería. Si el teléfono ha estado quieto 15 minutos, enciende antes la pantalla una vez.</string>
     <string name="s8_screen_off_awake_always">Mantiene el teléfono medio despierto siempre que la pantalla está apagada, así que gasta bastante más batería.</string>
     <string name="s8_awake_title">¿Mantener el teléfono medio despierto?</string>
-    <string name="s8_awake_body">Tu teléfono no tiene un sensor de movimiento de bajo consumo, así que Gestura tiene que mantenerlo medio despierto para notar este gesto con la pantalla apagada. Gasta bastante más batería.</string>
+    <string name="s8_awake_body">Tu teléfono no tiene un sensor de movimiento de bajo consumo, así que GestureMate tiene que mantenerlo medio despierto para notar este gesto con la pantalla apagada. Gasta bastante más batería.</string>
     <string name="s8_awake_ok">Activar</string>
     <string name="s8_still_too">También cuando está quieto</string>
     <string name="s8_still_too_sub">Funciona incluso después de que el teléfono haya estado quieto. Gasta más batería por la noche.</string>

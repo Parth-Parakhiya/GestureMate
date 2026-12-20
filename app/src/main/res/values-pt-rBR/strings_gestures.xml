@@ -48,7 +48,7 @@
     <string name="hud_brightness">Brilho %1$d%%</string>
     <string name="hud_adaptive_off">Brilho adaptável pausado até a tela desligar</string>
     <string name="hud_adaptive_on">O brilho adaptável está ativado</string>
-    <string name="hud_needs_access">Abra o Gestura para permitir o acesso primeiro</string>
+    <string name="hud_needs_access">Abra o GestureMate para permitir o acesso primeiro</string>
     <string name="hud_next_track">Próxima faixa</string>
     <string name="hud_previous_track">Faixa anterior</string>
     <string name="hud_paused">Pausado</string>
@@ -120,11 +120,11 @@
     <string name="g_lock_screen">Na tela de bloqueio</string>
     <string name="g_lock_screen_sub">Também funciona com o smartphone bloqueado</string>
     <string name="g_try">Experimente</string>
-    <string name="g_try_sub">Enquanto esta página estiver aberta, o Gestura só mostra que percebeu o gesto. Nada mais é executado.</string>
+    <string name="g_try_sub">Enquanto esta página estiver aberta, o GestureMate só mostra que percebeu o gesto. Nada mais é executado.</string>
     <string name="g_try_idle">Faça o gesto agora</string>
     <string name="g_try_hit">Detectado!</string>
     <string name="g_try_strength">Último movimento: %1$d%% do necessário</string>
-    <string name="g_try_off">Ative o Gestura para experimentar gestos</string>
+    <string name="g_try_off">Ative o GestureMate para experimentar gestos</string>
     <string name="g_try_volume_idle">Pressione um botão de volume duas vezes</string>
     <string name="g_try_volume_up">Reconhecido: aumentar volume duas vezes</string>
     <string name="g_try_volume_down">Reconhecido: diminuir volume duas vezes</string>
@@ -133,9 +133,9 @@
     <string name="g_builtin_quick_tap">Seu Pixel já tem o Toque rápido (Configurações → Sistema → Gestos). Se estiver ativado, desative um dos dois para que um toque não execute duas ações.</string>
     <string name="g_builtin_flip">Seu Pixel já tem o Virar para silenciar. Se estiver ativado, use um ou outro.</string>
     <string name="g_permission_dnd_title">Permitir acesso ao Não perturbe</string>
-    <string name="g_permission_dnd_body">O Gestura precisa disso para ativar e desativar o Não perturbe.</string>
+    <string name="g_permission_dnd_body">O GestureMate precisa disso para ativar e desativar o Não perturbe.</string>
     <string name="g_permission_write_title">Permitir mudar configurações do sistema</string>
-    <string name="g_permission_write_body">O Gestura precisa disso para mudar o brilho e o giro automático.</string>
+    <string name="g_permission_write_body">O GestureMate precisa disso para mudar o brilho e o giro automático.</string>
     <string name="g_permission_button">Permitir</string>
     <string name="torch_section">Lanterna</string>
     <string name="torch_level">Brilho da lanterna</string>
@@ -206,7 +206,7 @@
     <string name="bubble_size">Tamanho</string>
     <string name="bubble_idle">Opacidade quando não está em uso</string>
     <string name="bubble_lock_screen">Mostrar na tela de bloqueio</string>
-    <string name="bubble_label">Botão flutuante do Gestura</string>
+    <string name="bubble_label">Botão flutuante do GestureMate</string>
     <string name="panel_items">Atalhos</string>
     <string name="panel_add_app">Adicionar app</string>
     <string name="panel_add_action">Adicionar ação</string>
@@ -227,8 +227,8 @@
     <string name="brightness_speed">Velocidade do deslize</string>
     <string name="brightness_speed_slow">Mais preciso</string>
     <string name="brightness_speed_fast">Mais rápido</string>
-    <string name="disclosure_gestures">Se você ativar gestos extras, o Gestura também lê os sensores de movimento e de proximidade para reconhecê-los, observa os botões de volume enquanto “Pressionar um botão de volume duas vezes” ou “Volume na ilha” estiver ativado e mostra as alças, o botão flutuante e o painel sobre outros apps. As leituras dos sensores são usadas na hora e nunca são salvas nem enviadas.</string>
-    <string name="disclosure_recents">Se você ativar “Mostrar apps recentes” no painel de atalhos, o Gestura também guarda uma lista dos últimos apps abertos, só neste smartphone, para mostrá-los ali. Ao desativar, a lista é apagada.</string>
+    <string name="disclosure_gestures">Se você ativar gestos extras, o GestureMate também lê os sensores de movimento e de proximidade para reconhecê-los, observa os botões de volume enquanto “Pressionar um botão de volume duas vezes” ou “Volume na ilha” estiver ativado e mostra as alças, o botão flutuante e o painel sobre outros apps. As leituras dos sensores são usadas na hora e nunca são salvas nem enviadas.</string>
+    <string name="disclosure_recents">Se você ativar “Mostrar apps recentes” no painel de atalhos, o GestureMate também guarda uma lista dos últimos apps abertos, só neste smartphone, para mostrá-los ali. Ao desativar, a lista é apagada.</string>
     <!-- More panel toggles -->
     <string name="action_keep_awake">Manter a tela ligada</string>
     <string name="tile_keep_awake">Tela ativa</string>
@@ -275,7 +275,7 @@
     <string name="island_ev_torch">Lanterna</string>
     <string name="island_ev_unlock">Desbloqueio</string>
     <string name="island_ev_unlock_sub">Seu smartphone já mostra a própria animação ao desbloquear</string>
-    <string name="island_ev_actions">Ações do Gestura</string>
+    <string name="island_ev_actions">Ações do GestureMate</string>
     <string name="island_ev_actions_sub">O que um gesto fez, em vez de um pop-up separado</string>
     <string name="island_behavior">Comportamento</string>
     <string name="island_collapse">Fechar a visualização expandida após</string>
@@ -297,8 +297,8 @@
     <string name="island_test">Enviar alerta de teste</string>
     <string name="island_test_sub">Mostra um alerta de exemplo na ilha</string>
     <string name="island_test_go">Enviar</string>
-    <string name="island_test_alert">Olá do Gestura</string>
-    <string name="bubble_label_action">Botão do Gestura: %1$s</string>
+    <string name="island_test_alert">Olá do GestureMate</string>
+    <string name="bubble_label_action">Botão do GestureMate: %1$s</string>
     <string name="bubble_double_action">Ação do toque duplo: %1$s</string>
     <string name="search_hint">Pesquisar configurações</string>
     <string name="search_none">Nenhuma configuração corresponde</string>

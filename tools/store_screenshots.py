@@ -1,4 +1,4 @@
-"""Compose Play Store screenshots: a caption over a phone screen on Gestura's light background.
+"""Compose Play Store screenshots: a caption over a phone screen on GestureMate's light background.
 
 Play wants phone screenshots at 16:9 or 9:16, so each raw emulator capture (1080x2400) is
 framed on a 1080x1920 card. The status bar is cropped off; the phone runs off the bottom.

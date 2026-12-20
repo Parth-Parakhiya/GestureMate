@@ -6,7 +6,7 @@
 #   standby-drain.sh selftest
 # Device: $ANDROID_SERIAL, else the first device adb lists.
 set -u
-PKG=com.gestura.app
+PKG=com.gesturemate.app
 OUT_ROOT=battery-runs
 
 DEVICE=""
@@ -95,11 +95,11 @@ compare() {
 
   uid=$(uid_of "$b"); [ -n "$uid" ] || uid=$(uid_of "$a")
   if [ -z "$uid" ]; then
-    echo "Gestura uid: n/a"
+    echo "GestureMate uid: n/a"
     echo "cpu ms/h: n/a"; echo "wake locks per hour: n/a"; echo "wake lock ms/h: n/a"; echo "sensor ms/h: n/a"
     return 0
   fi
-  echo "Gestura uid: $uid"
+  echo "GestureMate uid: $uid"
 
   local sa sb
   # cpu: 9,uid,l,cpu,userMs,systemMs  -> user + system
@@ -139,7 +139,7 @@ selftest() {
   local out; out=$(compare "$here/testdata/drain/a" "$here/testdata/drain/b") || { echo "selftest FAILED: compare errored"; return 1; }
   local want
   for want in "elapsed hours: 8.00" "charge counter drop (uAh): 16000" "charge counter drop (uAh/h): 2000.0" \
-              "Gestura uid: 10123" "cpu ms/h: 112.5" "wake locks per hour: 5.0" "wake lock ms/h: 1500.0" "sensor ms/h: 250.0"; do
+              "GestureMate uid: 10123" "cpu ms/h: 112.5" "wake locks per hour: 5.0" "wake lock ms/h: 1500.0" "sensor ms/h: 250.0"; do
     case "$out" in *"$want"*) ;; *) echo "selftest FAILED: missing '$want'"; echo "$out"; return 1 ;; esac
   done
   out=$(compare "$here/testdata/drain/a" "$here/testdata/drain/missing") || { echo "selftest FAILED: compare errored on missing dir"; return 1; }

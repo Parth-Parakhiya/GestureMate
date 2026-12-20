@@ -4,7 +4,7 @@
     <string name="s8_screen_off_awake">画面がオフで持ち歩いている間、スマートフォンを半分起きた状態に保つため、バッテリーの消費がはっきり増えます。15 分間置いたままだった後は、先に一度画面をオンにしてください。</string>
     <string name="s8_screen_off_awake_always">画面がオフの間は常にスマートフォンを半分起きた状態に保つため、バッテリーの消費がはっきり増えます。</string>
     <string name="s8_awake_title">スマートフォンを半分起きた状態に保ちますか？</string>
-    <string name="s8_awake_body">このスマートフォンには省電力の動きセンサーがないため、画面オフでこのジェスチャーを検知するには、Gestura がスマートフォンを半分起きた状態に保つ必要があります。バッテリーの消費がはっきり増えます。</string>
+    <string name="s8_awake_body">このスマートフォンには省電力の動きセンサーがないため、画面オフでこのジェスチャーを検知するには、GestureMate がスマートフォンを半分起きた状態に保つ必要があります。バッテリーの消費がはっきり増えます。</string>
     <string name="s8_awake_ok">オンにする</string>
     <string name="s8_still_too">置いたままのときも</string>
     <string name="s8_still_too_sub">スマートフォンを置いたままにした後も動作します。夜間のバッテリー消費が増えます。</string>

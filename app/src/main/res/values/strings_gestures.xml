@@ -52,7 +52,7 @@
     <string name="hud_brightness">Brightness %1$d%%</string>
     <string name="hud_adaptive_off">Adaptive brightness paused until the screen turns off</string>
     <string name="hud_adaptive_on">Adaptive brightness is on</string>
-    <string name="hud_needs_access">Open Gestura to allow access first</string>
+    <string name="hud_needs_access">Open GestureMate to allow access first</string>
     <string name="hud_next_track">Next track</string>
     <string name="hud_previous_track">Previous track</string>
     <string name="hud_paused">Paused</string>
@@ -129,11 +129,11 @@
     <string name="g_lock_screen">On the lock screen</string>
     <string name="g_lock_screen_sub">Also works while your phone is locked</string>
     <string name="g_try">Try it</string>
-    <string name="g_try_sub">While this page is open, Gestura only shows that it noticed the gesture. Nothing else runs.</string>
+    <string name="g_try_sub">While this page is open, GestureMate only shows that it noticed the gesture. Nothing else runs.</string>
     <string name="g_try_idle">Do the gesture now</string>
     <string name="g_try_hit">Got it!</string>
     <string name="g_try_strength">Last movement: %1$d%% of what\'s needed</string>
-    <string name="g_try_off">Turn on Gestura to try gestures</string>
+    <string name="g_try_off">Turn on GestureMate to try gestures</string>
     <string name="g_try_volume_idle">Press a volume key twice</string>
     <string name="g_try_volume_up">Got it: volume up twice</string>
     <string name="g_try_volume_down">Got it: volume down twice</string>
@@ -144,9 +144,9 @@
     <string name="g_builtin_quick_tap">Your Pixel has Quick Tap built in (Settings → System → Gestures). If it\'s on, turn one of them off so a tap doesn\'t run two actions.</string>
     <string name="g_builtin_flip">Your Pixel has Flip to Shhh built in. If it\'s on, use one or the other.</string>
     <string name="g_permission_dnd_title">Allow Do Not Disturb access</string>
-    <string name="g_permission_dnd_body">Gestura needs this to turn Do Not Disturb on and off.</string>
+    <string name="g_permission_dnd_body">GestureMate needs this to turn Do Not Disturb on and off.</string>
     <string name="g_permission_write_title">Allow changing system settings</string>
-    <string name="g_permission_write_body">Gestura needs this to change brightness and auto-rotate.</string>
+    <string name="g_permission_write_body">GestureMate needs this to change brightness and auto-rotate.</string>
     <string name="g_permission_button">Allow</string>
 
     <!-- Flashlight -->
@@ -232,7 +232,7 @@
     <string name="bubble_size">Size</string>
     <string name="bubble_idle">Opacity when not in use</string>
     <string name="bubble_lock_screen">Show on the lock screen</string>
-    <string name="bubble_label">Gestura floating button</string>
+    <string name="bubble_label">GestureMate floating button</string>
 
     <!-- Shortcuts panel -->
     <string name="panel_items">Shortcuts</string>
@@ -259,8 +259,8 @@
     <string name="brightness_speed_fast">Faster</string>
 
     <!-- Disclosure addition -->
-    <string name="disclosure_gestures">If you turn on extra gestures, Gestura also reads the motion and proximity sensors to recognise them, watches the volume keys while “Press a volume key twice” or “Volume in the island” is on, and shows its handles, floating button and panel over other apps. Sensor readings are used on the spot and never saved or sent.</string>
-    <string name="disclosure_recents">If you turn on “Show recent apps” in the shortcuts panel, Gestura also keeps a list of the last apps you opened, only on this phone, to show them there. Turning it off deletes the list.</string>
+    <string name="disclosure_gestures">If you turn on extra gestures, GestureMate also reads the motion and proximity sensors to recognise them, watches the volume keys while “Press a volume key twice” or “Volume in the island” is on, and shows its handles, floating button and panel over other apps. Sensor readings are used on the spot and never saved or sent.</string>
+    <string name="disclosure_recents">If you turn on “Show recent apps” in the shortcuts panel, GestureMate also keeps a list of the last apps you opened, only on this phone, to show them there. Turning it off deletes the list.</string>
     <!-- More panel toggles -->
     <string name="action_keep_awake">Keep screen on</string>
     <string name="tile_keep_awake">Stay awake</string>
@@ -307,7 +307,7 @@
     <string name="island_ev_torch">Flashlight</string>
     <string name="island_ev_unlock">Unlock</string>
     <string name="island_ev_unlock_sub">Your phone already shows its own unlock animation</string>
-    <string name="island_ev_actions">Gestura actions</string>
+    <string name="island_ev_actions">GestureMate actions</string>
     <string name="island_ev_actions_sub">What a gesture did, instead of a separate pop-up</string>
     <string name="island_behavior">Behavior</string>
     <string name="island_collapse">Close the expanded island after</string>
@@ -329,8 +329,8 @@
     <string name="island_test">Send a test alert</string>
     <string name="island_test_sub">Shows a sample alert in the island</string>
     <string name="island_test_go">Send</string>
-    <string name="island_test_alert">Hello from Gestura</string>
-    <string name="bubble_label_action">Gestura button: %1$s</string>
+    <string name="island_test_alert">Hello from GestureMate</string>
+    <string name="bubble_label_action">GestureMate button: %1$s</string>
     <string name="bubble_double_action">Double-tap action: %1$s</string>
     <string name="search_hint">Search settings</string>
     <string name="search_none">No settings match</string>

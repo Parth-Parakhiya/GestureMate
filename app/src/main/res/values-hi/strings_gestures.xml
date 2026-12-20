@@ -48,7 +48,7 @@
     <string name="hud_brightness">चमक %1$d%%</string>
     <string name="hud_adaptive_off">स्क्रीन बंद होने तक अडैप्टिव ब्राइटनेस रुकी है</string>
     <string name="hud_adaptive_on">अडैप्टिव ब्राइटनेस चालू है</string>
-    <string name="hud_needs_access">पहले Gestura खोलकर अनुमति दें</string>
+    <string name="hud_needs_access">पहले GestureMate खोलकर अनुमति दें</string>
     <string name="hud_next_track">अगला ट्रैक</string>
     <string name="hud_previous_track">पिछला ट्रैक</string>
     <string name="hud_paused">रोका गया</string>
@@ -120,11 +120,11 @@
     <string name="g_lock_screen">लॉक स्क्रीन पर</string>
     <string name="g_lock_screen_sub">फ़ोन लॉक होने पर भी काम करता है</string>
     <string name="g_try">आज़माएं</string>
-    <string name="g_try_sub">जब तक यह पेज खुला है, Gestura सिर्फ़ दिखाता है कि उसने जेस्चर पहचाना। और कुछ नहीं चलता।</string>
+    <string name="g_try_sub">जब तक यह पेज खुला है, GestureMate सिर्फ़ दिखाता है कि उसने जेस्चर पहचाना। और कुछ नहीं चलता।</string>
     <string name="g_try_idle">अभी जेस्चर करें</string>
     <string name="g_try_hit">पहचान लिया!</string>
     <string name="g_try_strength">पिछली हलचल: ज़रूरत का %1$d%%</string>
-    <string name="g_try_off">जेस्चर आज़माने के लिए Gestura चालू करें</string>
+    <string name="g_try_off">जेस्चर आज़माने के लिए GestureMate चालू करें</string>
     <string name="g_try_volume_idle">कोई वॉल्यूम बटन दो बार दबाएं</string>
     <string name="g_try_volume_up">पहचान लिया: वॉल्यूम अप दो बार</string>
     <string name="g_try_volume_down">पहचान लिया: वॉल्यूम डाउन दो बार</string>
@@ -133,9 +133,9 @@
     <string name="g_builtin_quick_tap">आपके Pixel में पहले से क्विक टैप है (सेटिंग → सिस्टम → जेस्चर)। अगर वह चालू है, तो दोनों में से एक बंद करें ताकि एक टैप से दो कार्रवाइयां न चलें।</string>
     <string name="g_builtin_flip">आपके Pixel में पहले से फ़्लिप टू श्श है। अगर वह चालू है, तो दोनों में से एक ही इस्तेमाल करें।</string>
     <string name="g_permission_dnd_title">परेशान न करें की अनुमति दें</string>
-    <string name="g_permission_dnd_body">परेशान न करें को चालू और बंद करने के लिए Gestura को इसकी ज़रूरत है।</string>
+    <string name="g_permission_dnd_body">परेशान न करें को चालू और बंद करने के लिए GestureMate को इसकी ज़रूरत है।</string>
     <string name="g_permission_write_title">सिस्टम सेटिंग बदलने की अनुमति दें</string>
-    <string name="g_permission_write_body">चमक और ऑटो-रोटेट बदलने के लिए Gestura को इसकी ज़रूरत है।</string>
+    <string name="g_permission_write_body">चमक और ऑटो-रोटेट बदलने के लिए GestureMate को इसकी ज़रूरत है।</string>
     <string name="g_permission_button">अनुमति दें</string>
     <string name="torch_section">फ़्लैशलाइट</string>
     <string name="torch_level">फ़्लैशलाइट की चमक</string>
@@ -205,7 +205,7 @@
     <string name="bubble_size">आकार</string>
     <string name="bubble_idle">इस्तेमाल न होने पर पारदर्शिता</string>
     <string name="bubble_lock_screen">लॉक स्क्रीन पर दिखाएं</string>
-    <string name="bubble_label">Gestura फ़्लोटिंग बटन</string>
+    <string name="bubble_label">GestureMate फ़्लोटिंग बटन</string>
     <string name="panel_items">शॉर्टकट</string>
     <string name="panel_add_app">ऐप जोड़ें</string>
     <string name="panel_add_action">कार्रवाई जोड़ें</string>
@@ -226,8 +226,8 @@
     <string name="brightness_speed">स्लाइड की रफ़्तार</string>
     <string name="brightness_speed_slow">ज़्यादा सटीक</string>
     <string name="brightness_speed_fast">ज़्यादा तेज़</string>
-    <string name="disclosure_gestures">अगर आप अतिरिक्त जेस्चर चालू करते हैं, तो Gestura उन्हें पहचानने के लिए मोशन और प्रॉक्सिमिटी सेंसर भी पढ़ता है, “वॉल्यूम बटन दो बार दबाएं” या “आइलैंड में वॉल्यूम” चालू रहने पर वॉल्यूम बटन पर नज़र रखता है, और अपने हैंडल, फ़्लोटिंग बटन और पैनल दूसरे ऐप के ऊपर दिखाता है। सेंसर की रीडिंग उसी समय इस्तेमाल होती है और कभी सेव या भेजी नहीं जाती।</string>
-    <string name="disclosure_recents">शॉर्टकट पैनल में “हाल ही के ऐप्लिकेशन दिखाएं” चालू करने पर, Gestura हाल ही में खोले गए ऐप्लिकेशन की सूची भी रखता है, सिर्फ़ इसी फ़ोन पर, ताकि उन्हें वहां दिखा सके. इसे बंद करने पर सूची मिट जाती है.</string>
+    <string name="disclosure_gestures">अगर आप अतिरिक्त जेस्चर चालू करते हैं, तो GestureMate उन्हें पहचानने के लिए मोशन और प्रॉक्सिमिटी सेंसर भी पढ़ता है, “वॉल्यूम बटन दो बार दबाएं” या “आइलैंड में वॉल्यूम” चालू रहने पर वॉल्यूम बटन पर नज़र रखता है, और अपने हैंडल, फ़्लोटिंग बटन और पैनल दूसरे ऐप के ऊपर दिखाता है। सेंसर की रीडिंग उसी समय इस्तेमाल होती है और कभी सेव या भेजी नहीं जाती।</string>
+    <string name="disclosure_recents">शॉर्टकट पैनल में “हाल ही के ऐप्लिकेशन दिखाएं” चालू करने पर, GestureMate हाल ही में खोले गए ऐप्लिकेशन की सूची भी रखता है, सिर्फ़ इसी फ़ोन पर, ताकि उन्हें वहां दिखा सके. इसे बंद करने पर सूची मिट जाती है.</string>
     <!-- More panel toggles -->
     <string name="action_keep_awake">स्क्रीन चालू रखें</string>
     <string name="tile_keep_awake">चालू रखें</string>
@@ -274,7 +274,7 @@
     <string name="island_ev_torch">फ़्लैशलाइट</string>
     <string name="island_ev_unlock">अनलॉक</string>
     <string name="island_ev_unlock_sub">आपका फ़ोन अनलॉक होने पर पहले से अपना ऐनिमेशन दिखाता है</string>
-    <string name="island_ev_actions">Gestura कार्रवाइयां</string>
+    <string name="island_ev_actions">GestureMate कार्रवाइयां</string>
     <string name="island_ev_actions_sub">अलग पॉप-अप के बजाय, जेस्चर ने क्या किया</string>
     <string name="island_behavior">व्यवहार</string>
     <string name="island_collapse">बड़ा आइलैंड इतने समय बाद बंद करें</string>
@@ -296,8 +296,8 @@
     <string name="island_test">टेस्ट अलर्ट भेजें</string>
     <string name="island_test_sub">आइलैंड में एक नमूना अलर्ट दिखाता है</string>
     <string name="island_test_go">भेजें</string>
-    <string name="island_test_alert">Gestura की ओर से नमस्ते</string>
-    <string name="bubble_label_action">Gestura बटन: %1$s</string>
+    <string name="island_test_alert">GestureMate की ओर से नमस्ते</string>
+    <string name="bubble_label_action">GestureMate बटन: %1$s</string>
     <string name="bubble_double_action">डबल-टैप ऐक्शन: %1$s</string>
     <string name="search_hint">सेटिंग खोजें</string>
     <string name="search_none">कोई मेल खाती सेटिंग नहीं</string>

@@ -11,7 +11,7 @@
     <string name="island_call_incoming">इनकमिंग कॉल</string>
     <string name="island_open">खोलें</string>
     <string name="island_new_notification">नई सूचना</string>
-    <string name="island_listener_label">Gestura आइलैंड</string>
+    <string name="island_listener_label">GestureMate आइलैंड</string>
     <string name="island_airplane_on">हवाई जहाज़ मोड चालू</string>
     <string name="island_airplane_off">हवाई जहाज़ मोड बंद</string>
     <string name="island_wifi_connected">वाई-फ़ाई कनेक्ट हो गया</string>
@@ -23,7 +23,7 @@
     <string name="island_bluetooth_device">ब्लूटूथ डिवाइस</string>
     <string name="island_live">लाइव गतिविधियां</string>
     <string name="island_access_title">सूचना ऐक्सेस की अनुमति दें</string>
-    <string name="island_access_body">संगीत, टाइमर, कॉल, नेविगेशन, लाइव अपडेट और झलक आपकी सूचनाओं से आते हैं। Gestura उन्हें सिर्फ़ आपके फ़ोन पर पढ़ता है: कुछ भी सेव या कहीं भेजा नहीं जाता।</string>
+    <string name="island_access_body">संगीत, टाइमर, कॉल, नेविगेशन, लाइव अपडेट और झलक आपकी सूचनाओं से आते हैं। GestureMate उन्हें सिर्फ़ आपके फ़ोन पर पढ़ता है: कुछ भी सेव या कहीं भेजा नहीं जाता।</string>
     <string name="island_live_media">संगीत और मीडिया</string>
     <string name="island_live_media_sub">एल्बम आर्ट, सीक बार और कंट्रोल</string>
     <string name="island_live_calls">कॉल</string>

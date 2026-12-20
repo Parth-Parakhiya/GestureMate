@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="record_title">Gravar seus gestos</string>
-    <string name="record_intro">Ajude a melhorar o Gestura. Siga os passos abaixo e o Gestura grava os sensores de movimento do smartphone, identificados por passo, junto com a marca e o modelo do aparelho, a versão do Android, a versão do Gestura e quais sensores de movimento de baixo consumo ele tem. A gravação fica neste smartphone, a menos que você toque em Enviar gravação no final. Nenhum gesto executa sua ação enquanto você grava.</string>
-    <string name="record_need_service">O Gestura está desativado. Ative-o nas configurações de acessibilidade para gravar.</string>
+    <string name="record_intro">Ajude a melhorar o GestureMate. Siga os passos abaixo e o GestureMate grava os sensores de movimento do smartphone, identificados por passo, junto com a marca e o modelo do aparelho, a versão do Android, a versão do GestureMate e quais sensores de movimento de baixo consumo ele tem. A gravação fica neste smartphone, a menos que você toque em Enviar gravação no final. Nenhum gesto executa sua ação enquanto você grava.</string>
+    <string name="record_need_service">O GestureMate está desativado. Ative-o nas configurações de acessibilidade para gravar.</string>
     <string name="record_normal_title">Uso normal</string>
     <string name="record_step_chop">Faça o gesto de golpe duas vezes, 5 vezes, com uma pausa entre elas</string>
     <string name="record_step_twist">Gire o pulso duas vezes seguidas, 5 vezes, com uma pausa entre elas</string>
@@ -20,7 +20,7 @@
     <string name="record_send">Enviar gravação</string>
     <string name="record_delete">Excluir</string>
     <string name="record_deleted">Gravação excluída</string>
-    <string name="record_empty">Nada foi gravado. O Gestura está ativado?</string>
+    <string name="record_empty">Nada foi gravado. O GestureMate está ativado?</string>
     <string name="record_no_app">Nenhum app pode enviar este arquivo</string>
     <string name="record_ready">Há uma gravação pronta para enviar.</string>
     <string name="record_again">Gravar de novo</string>

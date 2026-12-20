@@ -1,4 +1,4 @@
-Pixel-Handys lassen sich nicht per Doppeltippen sperren. Gestura rüstet es nach, dazu eine Reihe optionaler Gesten.
+Pixel-Handys lassen sich nicht per Doppeltippen sperren. GestureMate rüstet es nach, dazu eine Reihe optionaler Gesten.
 
 <b>Doppeltippen</b>
 • Tippe zweimal auf eine leere Stelle des Startbildschirms, um zu sperren. Kein Widget nötig.
@@ -11,10 +11,10 @@ Pixel-Handys lassen sich nicht per Doppeltippen sperren. Gestura rüstet es nach
 • Funktioniert mit Pixel Launcher, Nova, Niagara und mehr.
 • Schnelleinstellungen-Kacheln, einstellbares Tempo, Übungsfeld.
 • Spürbares Feedback: eigene Vibration für erledigt, an, aus und blockiert, mit Meldung, nur Vibration oder nichts.
-• Eine Statusseite zeigt, ob alles erlaubt ist, was Gestura braucht, mit Reparieren-Button, und deine letzten Gesten samt Blockiergrund.
+• Eine Statusseite zeigt, ob alles erlaubt ist, was GestureMate braucht, mit Reparieren-Button, und deine letzten Gesten samt Blockiergrund.
 • Alle Gesten über eine Schnelleinstellungen-Kachel pausieren und mit einem Tippen fortsetzen.
 • Ausprobieren: Übe eine Geste und sieh, dass sie erkannt wurde, ohne dass die Aktion läuft.
-• Warnt dich, falls Android Gestura abschaltet.
+• Warnt dich, falls Android GestureMate abschaltet.
 • Die Suche findet jede Einstellung und hebt sie hervor.
 
 <b>Weitere Gesten (jeweils aus, bis du sie einschaltest)</b>
@@ -23,10 +23,10 @@ Pixel-Handys lassen sich nicht per Doppeltippen sperren. Gestura rüstet es nach
 • Randgriffe: nach innen, oben, unten wischen oder halten. Halte einen Griff gedrückt, um ihn an beiden Rändern zu verschieben.
 • Eine schwebende Taste, eine Verknüpfungsleiste, eine Handwelle über dem Display und ein Wischen über die Statusleiste für die Helligkeit.
 • Die schwebende Taste wird im Leerlauf transparent, schmiegt sich an den Rand, weicht der Tastatur aus, öffnet bei langem Drücken ein Menü und lässt sich für eine Stunde oder in gewählten Apps ausblenden.
-• Hackbewegung und Drehen können auch bei ausgeschaltetem Display arbeiten. Ohne Low-Power-Sensoren braucht das spürbar mehr Akku; Gestura fragt vorher nach.
+• Hackbewegung und Drehen können auch bei ausgeschaltetem Display arbeiten. Ohne Low-Power-Sensoren braucht das spürbar mehr Akku; GestureMate fragt vorher nach.
 • Neue Aktionen: zurück zur vorherigen App und App-Verknüpfungen, etwa zu einem Kontakt oder einer Route.
 • Die Leiste schaltet Taschenlampe, „Bitte nicht stören“, Vibration, Lautlos, Medien-Stummschaltung, automatische Helligkeit und „Bildschirm anlassen“ direkt um und zeigt, ob WLAN, Bluetooth, Standort und Energiesparmodus an sind (zum Umschalten öffnet sie Androids eigene Steuerung). Sie erscheint als Karte neben dem Daumen oder als schmaler Streifen am Rand.
 • Lautstärketaste zweimal drücken für eine Aktion deiner Wahl.
 • Eine Insel rund um die Kamera: Musik mit Albumcover, Suchleiste und Lautstärkeregler; Anrufe mit Foto des Anrufers; Timer, Stoppuhr und Rekorder in großen Ziffern; Navigation; Taschenlampe mit Helligkeitsregler; Lautstärkekarte für Medien, Klingelton und Wecker; Live-Updates wie Lieferungen und Spielstände; neue Benachrichtigungen mit ihren Tasten; Ladekarte mit Leistung und Temperatur; Systemmomente wie Kopfhörer und „Bitte nicht stören“. Tippen, halten oder wischen; bei zwei Aktivitäten seitlich wischen oder alle als Kartenstapel öffnen. Dazu Widgets. Hinweise gruppiert: Akku, Verbindungen, Ton und Display.
 
-Privat von Haus aus: kein Internetzugriff, keine Werbung, keine Datenerhebung. Gestura nutzt den Bedienungshilfendienst nur, um Tipps und Gesten zu erkennen, aktivierte Griffe und Tasten anzuzeigen und gewählte Aktionen auszuführen. Es liest nie, was auf deinem Bildschirm steht.
+Privat von Haus aus: kein Internetzugriff, keine Werbung, keine Datenerhebung. GestureMate nutzt den Bedienungshilfendienst nur, um Tipps und Gesten zu erkennen, aktivierte Griffe und Tasten anzuzeigen und gewählte Aktionen auszuführen. Es liest nie, was auf deinem Bildschirm steht.

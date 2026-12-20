@@ -13,7 +13,7 @@
     <!-- Island, optional: Bluetooth device names and battery. Asked for only when the user turns
          that event on. -->
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
-    <!-- "Gestura stopped" reminder: notification + periodic job that survives reboots. -->
+    <!-- "GestureMate stopped" reminder: notification + periodic job that survives reboots. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- Optional gestures: flip to silence / Do Not Disturb action; brightness slide and
@@ -33,7 +33,7 @@
     <!-- Package visibility (Android 11+): find the home app, and list launchable
          apps for the per-app exclusion picker. -->
     <queries>
-        <!-- Accessibility settings with Gestura's row highlighted, then Settings (AccessibilityLinks.kt). -->
+        <!-- Accessibility settings with GestureMate's row highlighted, then Settings (AccessibilityLinks.kt). -->
         <intent>
             <action android:name="android.settings.ACCESSIBILITY_SETTINGS" />
         </intent>
@@ -83,7 +83,7 @@
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
-        android:theme="@style/Theme.Gestura">
+        android:theme="@style/Theme.GestureMate">
 
         <!-- Tester recordings (RecordingPage): only files/recordings/, handed to the share sheet. -->
         <provider
@@ -103,7 +103,7 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- Long-press on a Gestura tile opens the app. -->
+            <!-- Long-press on a GestureMate tile opens the app. -->
             <intent-filter>
                 <action android:name="android.service.quicksettings.action.QS_TILE_PREFERENCES" />
             </intent-filter>
@@ -117,12 +117,12 @@
             android:exported="false"
             android:noHistory="true"
             android:taskAffinity=""
-            android:theme="@style/Theme.Gestura.Invisible"
+            android:theme="@style/Theme.GestureMate.Invisible"
             tools:ignore="CustomSplashScreen" />
 
         <!-- Detects home/lock-screen taps and runs actions (fingerprint unlock still works). -->
         <service
-            android:name=".GesturaService"
+            android:name=".GestureMateService"
             android:exported="true"
             android:label="@string/app_name"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
@@ -136,7 +136,7 @@
 
         <!-- Optional Quick Settings tile. -->
         <service
-            android:name=".GesturaTile"
+            android:name=".GestureMateTile"
             android:exported="true"
             android:icon="@drawable/ic_tile_lock"
             android:label="@string/tile_label"
@@ -146,7 +146,7 @@
             </intent-filter>
         </service>
 
-        <!-- Optional Quick Settings tile "Gestura": pauses and resumes every gesture. -->
+        <!-- Optional Quick Settings tile "GestureMate": pauses and resumes every gesture. -->
         <service
             android:name=".PauseTile"
             android:exported="true"

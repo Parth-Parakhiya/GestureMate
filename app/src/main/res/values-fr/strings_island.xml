@@ -11,7 +11,7 @@
     <string name="island_call_incoming">Appel entrant</string>
     <string name="island_open">Ouvrir</string>
     <string name="island_new_notification">Nouvelle notification</string>
-    <string name="island_listener_label">Île Gestura</string>
+    <string name="island_listener_label">Île GestureMate</string>
     <string name="island_airplane_on">Mode Avion activé</string>
     <string name="island_airplane_off">Mode Avion désactivé</string>
     <string name="island_wifi_connected">Wi‑Fi connecté</string>
@@ -23,7 +23,7 @@
     <string name="island_bluetooth_device">Appareil Bluetooth</string>
     <string name="island_live">Activités en direct</string>
     <string name="island_access_title">Autoriser l\'accès aux notifications</string>
-    <string name="island_access_body">La musique, les minuteurs, les appels, la navigation, les mises à jour en direct et les aperçus viennent de vos notifications. Gestura les lit uniquement sur votre téléphone : rien n\'est enregistré ni envoyé.</string>
+    <string name="island_access_body">La musique, les minuteurs, les appels, la navigation, les mises à jour en direct et les aperçus viennent de vos notifications. GestureMate les lit uniquement sur votre téléphone : rien n\'est enregistré ni envoyé.</string>
     <string name="island_live_media">Musique et médias</string>
     <string name="island_live_media_sub">Pochette, barre de lecture et commandes</string>
     <string name="island_live_calls">Appels</string>

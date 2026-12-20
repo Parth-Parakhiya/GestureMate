@@ -8,5 +8,5 @@
     <string name="s8_shortcut_missing">Acceso directo de app: configúralo de nuevo</string>
     <string name="hud_shortcut_missing">Acceso directo no configurado en este teléfono</string>
     <string name="recent_unavailable">No se pudo ejecutar</string>
-    <string name="disclosure_previous_app">Mientras «App anterior» esté asignada a un gesto, Gestura recuerda la app que usaste antes de esta, solo en la memoria.</string>
+    <string name="disclosure_previous_app">Mientras «App anterior» esté asignada a un gesto, GestureMate recuerda la app que usaste antes de esta, solo en la memoria.</string>
 </resources>

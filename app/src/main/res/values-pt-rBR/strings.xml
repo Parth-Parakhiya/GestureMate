@@ -9,12 +9,12 @@
     </plurals>
     <string name="status_all_off_title">Todos os gestos estão desativados</string>
     <string name="status_all_off_body">Todos os gestos estão desativados. Abra um abaixo para ativá-lo.</string>
-    <string name="status_off_title">O Gestura está desativado</string>
-    <string name="status_off_body">O Android precisa que você ative o serviço de acessibilidade do Gestura para que ele possa bloquear a tela.</string>
-    <string name="status_stopped_title">O Gestura parou</string>
-    <string name="status_stopped_body">O Android interrompeu o serviço do Gestura. Desative e ative novamente o Gestura nas configurações de acessibilidade.</string>
+    <string name="status_off_title">O GestureMate está desativado</string>
+    <string name="status_off_body">O Android precisa que você ative o serviço de acessibilidade do GestureMate para que ele possa bloquear a tela.</string>
+    <string name="status_stopped_title">O GestureMate parou</string>
+    <string name="status_stopped_body">O Android interrompeu o serviço do GestureMate. Desative e ative novamente o GestureMate nas configurações de acessibilidade.</string>
     <string name="status_off_button">Abrir configurações de acessibilidade</string>
-    <string name="status_off_steps">Acessibilidade → Gestura → Usar Gestura</string>
+    <string name="status_off_steps">Acessibilidade → GestureMate → Usar GestureMate</string>
 
     <!-- Conflict -->
     <string name="conflict_title">Outro app de toque duplo está ativo</string>
@@ -23,7 +23,7 @@
 
     <!-- Quick check -->
     <string name="check_title">Verificação rápida</string>
-    <string name="check_body">Teste cada item uma vez. O Gestura marca cada um sozinho. Ele pergunta de novo após atualizações do Android, porque elas podem mudar as telas das quais o Gestura depende.</string>
+    <string name="check_body">Teste cada item uma vez. O GestureMate marca cada um sozinho. Ele pergunta de novo após atualizações do Android, porque elas podem mudar as telas das quais o GestureMate depende.</string>
     <string name="check_home">Toque duas vezes na tela inicial</string>
     <string name="check_lock_screen">Ative a tela e toque duas vezes na tela de bloqueio</string>
     <string name="check_drawer">Abra a gaveta de apps e toque duas vezes em um espaço vazio. O smartphone não deve ser bloqueado.</string>
@@ -52,7 +52,7 @@
     </plurals>
 
     <!-- Exclusions screen -->
-    <string name="excluded_intro">Nestes apps o Gestura não atrapalha: sem toque duplo na barra de status, deslize de brilho, alças de borda, botão flutuante nem ilha.</string>
+    <string name="excluded_intro">Nestes apps o GestureMate não atrapalha: sem toque duplo na barra de status, deslize de brilho, alças de borda, botão flutuante nem ilha.</string>
     <string name="excluded_games">Todos os jogos</string>
     <string name="excluded_games_sub">Jogos costumam usar a parte de cima da tela</string>
     <string name="excluded_search">Pesquisar apps</string>
@@ -67,7 +67,7 @@
     <string name="setting_triple_hint">O toque duplo espera um momento para ver se vem um terceiro toque</string>
     <string name="setting_haptics">Vibrar</string>
     <string name="setting_feedback">Feedback</string>
-    <string name="setting_feedback_sub">Como o Gestura avisa que uma ação foi executada</string>
+    <string name="setting_feedback_sub">Como o GestureMate avisa que uma ação foi executada</string>
     <string name="feedback_all">Vibração e mensagens</string>
     <string name="feedback_vibration">Só vibração</string>
     <string name="feedback_off">Desativado</string>
@@ -98,7 +98,7 @@
 
     <!-- More -->
     <string name="section_more">Mais</string>
-    <string name="setting_remind">Avisar se o Gestura parar</string>
+    <string name="setting_remind">Avisar se o GestureMate parar</string>
     <string name="setting_remind_sub">Envia uma notificação se o Android desativar o serviço</string>
     <string name="more_tile">Bloco de Configurações rápidas</string>
     <string name="more_tile_sub">Bloqueie pela aba de notificações</string>
@@ -107,17 +107,17 @@
     <string name="more_lock_sub">Bloqueia o smartphone agora</string>
     <string name="more_lock_btn">Bloquear</string>
 
-    <string name="privacy_note">O Gestura só verifica qual tela ou app está aparecendo e se um toque foi um toque ou um deslize, além dos sensores de movimento e dos botões de volume para os gestos que você ativar. Ele nunca lê, salva nem envia nada da sua tela e não tem acesso à internet.</string>
+    <string name="privacy_note">O GestureMate só verifica qual tela ou app está aparecendo e se um toque foi um toque ou um deslize, além dos sensores de movimento e dos botões de volume para os gestos que você ativar. Ele nunca lê, salva nem envia nada da sua tela e não tem acesso à internet.</string>
 
     <!-- Accessibility disclosure -->
-    <string name="disclosure_title">Antes de ativar o Gestura</string>
-    <string name="disclosure_intro">O Gestura usa a API do serviço de acessibilidade do Android. Essa é a única forma que o Android oferece para um app detectar toques duplos na tela inicial e bloquear o smartphone.</string>
-    <string name="disclosure_uses">Com essa permissão, o Gestura verifica qual tela está em primeiro plano (tela inicial, tela de bloqueio ou outro app), percebe quando seu dedo toca a tela e se foi um toque ou um deslize. Depois, executa a ação que você escolheu, como bloquear a tela.</string>
-    <string name="disclosure_apps">Se você ativar o toque duplo na barra de status, o Gestura também verifica qual app está aberto, para ignorar os apps excluídos, e repassa toques simples na barra de status para o app.</string>
+    <string name="disclosure_title">Antes de ativar o GestureMate</string>
+    <string name="disclosure_intro">O GestureMate usa a API do serviço de acessibilidade do Android. Essa é a única forma que o Android oferece para um app detectar toques duplos na tela inicial e bloquear o smartphone.</string>
+    <string name="disclosure_uses">Com essa permissão, o GestureMate verifica qual tela está em primeiro plano (tela inicial, tela de bloqueio ou outro app), percebe quando seu dedo toca a tela e se foi um toque ou um deslize. Depois, executa a ação que você escolheu, como bloquear a tela.</string>
+    <string name="disclosure_apps">Se você ativar o toque duplo na barra de status, o GestureMate também verifica qual app está aberto, para ignorar os apps excluídos, e repassa toques simples na barra de status para o app.</string>
     <string name="disclosure_agree">Concordar e continuar</string>
     <string name="disclosure_decline">Agora não</string>
-    <string name="disclosure_uses_title">O que o Gestura usa</string>
-    <string name="disclosure_never_title">O que o Gestura nunca faz</string>
+    <string name="disclosure_uses_title">O que o GestureMate usa</string>
+    <string name="disclosure_never_title">O que o GestureMate nunca faz</string>
     <string name="disclosure_never_text">Nunca lê o texto da sua tela</string>
     <string name="disclosure_never_keys">Nunca lê o que você digita</string>
     <string name="disclosure_never_keys_sub">Só os botões de volume, e só enquanto uma configuração de volume estiver ativada</string>
@@ -127,50 +127,50 @@
     <string name="restricted_title">Permita primeiro as configurações restritas</string>
     <string name="restricted_body">O Android bloqueia esta configuração para apps instalados por um arquivo. Abra “Informações do app”, toque em ⋮ (canto superior direito), depois em “Permitir configurações restritas”, e volte.</string>
     <string name="restricted_button">Abrir informações do app</string>
-    <string name="status_ap_title">A Proteção avançada desativou o Gestura</string>
-    <string name="status_ap_body">A Proteção avançada do Android só permite ferramentas de acessibilidade, e o Gestura não é uma delas. Ele não funciona enquanto a Proteção avançada estiver ativada.</string>
+    <string name="status_ap_title">A Proteção avançada desativou o GestureMate</string>
+    <string name="status_ap_body">A Proteção avançada do Android só permite ferramentas de acessibilidade, e o GestureMate não é uma delas. Ele não funciona enquanto a Proteção avançada estiver ativada.</string>
     <string name="status_ap_button">Abrir configurações de segurança</string>
-    <string name="notif_ap_title">A Proteção avançada desativou o Gestura</string>
-    <string name="notif_ap_text">O Gestura não funciona enquanto a Proteção avançada do Android estiver ativada. Toque para abrir as configurações de segurança.</string>
+    <string name="notif_ap_title">A Proteção avançada desativou o GestureMate</string>
+    <string name="notif_ap_text">O GestureMate não funciona enquanto a Proteção avançada do Android estiver ativada. Toque para abrir as configurações de segurança.</string>
 
     <!-- Onboarding -->
     <string name="onb_welcome_title">Toque duplo para bloquear</string>
     <string name="onb_welcome_body">Bloqueie o smartphone tocando duas vezes em qualquer espaço vazio da tela inicial. Toque duas vezes na tela de bloqueio para desligar a tela de novo. O desbloqueio por impressão digital e por rosto continua funcionando.</string>
     <string name="onb_start">Começar</string>
-    <string name="onb_turn_on_title">Ative o Gestura</string>
+    <string name="onb_turn_on_title">Ative o GestureMate</string>
     <string name="onb_turn_on_1">Toque em “Abrir configurações de acessibilidade”</string>
-    <string name="onb_turn_on_2">Toque em Gestura. Ele aparece destacado na lista.</string>
-    <string name="onb_turn_on_3">Ative “Usar Gestura” e confirme</string>
-    <string name="onb_turn_on_waiting">Aguardando a ativação do Gestura…</string>
-    <string name="onb_turn_on_done">O Gestura está ativado</string>
+    <string name="onb_turn_on_2">Toque em GestureMate. Ele aparece destacado na lista.</string>
+    <string name="onb_turn_on_3">Ative “Usar GestureMate” e confirme</string>
+    <string name="onb_turn_on_waiting">Aguardando a ativação do GestureMate…</string>
+    <string name="onb_turn_on_done">O GestureMate está ativado</string>
     <string name="onb_later">Mais tarde</string>
     <string name="onb_try_title">Teste</string>
     <string name="onb_try_body">Vá para a tela inicial e toque duas vezes em um espaço vazio. Quer praticar antes? Toque duas vezes no painel abaixo.</string>
-    <string name="onb_try_more">Ações, velocidade do toque, toque duplo na barra de status e mais estão nas configurações do Gestura.</string>
+    <string name="onb_try_more">Ações, velocidade do toque, toque duplo na barra de status e mais estão nas configurações do GestureMate.</string>
     <string name="onb_done">Concluído</string>
 
     <!-- Notifications -->
     <string name="notif_channel">Status do serviço</string>
-    <string name="notif_off_title">O Gestura está desativado</string>
-    <string name="notif_off_text">O toque duplo não vai funcionar até você ativar o Gestura de novo. Toque para corrigir.</string>
-    <string name="notif_stopped_title">O Gestura parou de funcionar</string>
-    <string name="notif_stopped_text">O Android interrompeu o serviço do Gestura. Toque aqui e depois desative e ative o Gestura nas configurações de acessibilidade.</string>
+    <string name="notif_off_title">O GestureMate está desativado</string>
+    <string name="notif_off_text">O toque duplo não vai funcionar até você ativar o GestureMate de novo. Toque para corrigir.</string>
+    <string name="notif_stopped_title">O GestureMate parou de funcionar</string>
+    <string name="notif_stopped_text">O Android interrompeu o serviço do GestureMate. Toque aqui e depois desative e ative o GestureMate nas configurações de acessibilidade.</string>
 
     <!-- System surfaces -->
     <string name="tile_label">Bloquear tela</string>
-    <string name="accessibility_description">Permite que o Gestura execute os gestos que você ativar: toque duplo na tela inicial, na tela de bloqueio ou na barra de status, alças nas bordas, o botão flutuante, gestos de movimento como virar ou sacudir, pressionar um botão de volume duas vezes e a ilha da câmera. Ele verifica qual tela ou app está aparecendo e se um toque foi um toque ou um deslize, usa sensores e botões de volume só para os gestos ativados e nunca lê, salva nem envia nada da sua tela.</string>
-    <string name="toast_enable_service">Gestura: primeiro ative o serviço nas configurações de acessibilidade</string>
+    <string name="accessibility_description">Permite que o GestureMate execute os gestos que você ativar: toque duplo na tela inicial, na tela de bloqueio ou na barra de status, alças nas bordas, o botão flutuante, gestos de movimento como virar ou sacudir, pressionar um botão de volume duas vezes e a ilha da câmera. Ele verifica qual tela ou app está aparecendo e se um toque foi um toque ou um deslize, usa sensores e botões de volume só para os gestos ativados e nunca lê, salva nem envia nada da sua tela.</string>
+    <string name="toast_enable_service">GestureMate: primeiro ative o serviço nas configurações de acessibilidade</string>
 
     <!-- Feedback and TalkBack -->
     <string name="more_feedback">Informar um problema</string>
     <string name="more_feedback_sub">Envie um e-mail ao desenvolvedor ou abra um relatório de bug, com o modelo do smartphone e a versão do Android</string>
     <string name="more_feedback_btn">Informar</string>
     <string name="talkback_title">O TalkBack está ativado</string>
-    <string name="talkback_body">Com o TalkBack ativado, o Android processa cada toque, então os toques duplos não chegam ao Gestura. Use o bloco de Configurações rápidas para bloquear.</string>
+    <string name="talkback_body">Com o TalkBack ativado, o Android processa cada toque, então os toques duplos não chegam ao GestureMate. Use o bloco de Configurações rápidas para bloquear.</string>
     <string name="feedback_choose">Como você quer informar o problema? O e-mail vai só para o desenvolvedor. Relatórios no GitHub são públicos e exigem uma conta do GitHub.</string>
     <string name="feedback_email">E-mail</string>
     <string name="feedback_github">GitHub</string>
-    <string name="feedback_email_subject">Problema no Gestura</string>
+    <string name="feedback_email_subject">Problema no GestureMate</string>
     <string name="feedback_email_body">O que aconteceu e o que você esperava?</string>
     <string name="feedback_no_email">Nenhum app de e-mail encontrado. Escreva para %1$s</string>
     <string name="onboarding_step">Etapa %1$d de %2$d</string>
@@ -189,9 +189,9 @@
     <string name="recent_blocked_lock">Bloqueado: tela de bloqueio</string>
     <string name="recent_needs_access">Precisa de acesso</string>
     <string name="check_accessibility">Serviço de acessibilidade</string>
-    <string name="check_accessibility_problem">O Gestura está desativado, então nenhum gesto funciona</string>
+    <string name="check_accessibility_problem">O GestureMate está desativado, então nenhum gesto funciona</string>
     <string name="check_notifications">Notificações</string>
-    <string name="check_notifications_problem">Desativadas: o Gestura não pode avisar quando parar</string>
+    <string name="check_notifications_problem">Desativadas: o GestureMate não pode avisar quando parar</string>
     <string name="check_listener">Acesso a notificações</string>
     <string name="check_listener_problem">Necessário para as atividades ao vivo e alertas da ilha</string>
     <string name="check_dnd">Acesso ao Não perturbe</string>
@@ -199,7 +199,7 @@
     <string name="check_write">Modificar configurações do sistema</string>
     <string name="check_write_problem">Necessário para girar automaticamente, brilho automático ou o deslize de brilho</string>
     <string name="check_battery">Bateria</string>
-    <string name="check_battery_problem">O Android restringe o Gestura em segundo plano, então ele pode parar</string>
+    <string name="check_battery_problem">O Android restringe o GestureMate em segundo plano, então ele pode parar</string>
     <string name="status_attention_body">Toque para ver o que é e corrigir</string>
     <string name="status_attention_button">Revisar</string>
     <string name="status_open_label">Abrir status</string>

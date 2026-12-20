@@ -8,5 +8,5 @@
     <string name="s8_shortcut_missing">Raccourci d\'appli – à reconfigurer</string>
     <string name="hud_shortcut_missing">Raccourci non configuré sur ce téléphone</string>
     <string name="recent_unavailable">N\'a pas pu s\'exécuter</string>
-    <string name="disclosure_previous_app">Tant que « Appli précédente » est attribuée à un geste, Gestura retient l\'appli utilisée avant celle-ci, uniquement en mémoire.</string>
+    <string name="disclosure_previous_app">Tant que « Appli précédente » est attribuée à un geste, GestureMate retient l\'appli utilisée avant celle-ci, uniquement en mémoire.</string>
 </resources>

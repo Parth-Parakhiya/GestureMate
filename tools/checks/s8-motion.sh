@@ -2,8 +2,8 @@
 # Stage 8 motion checks. Sourced by tools/gesture-checks.sh, which provides A, pref, on, off,
 # result, glog, clear_log, far, torch_on and torch_off.
 
-# Gestura's awake-mode lock among the wake locks held now (not the past ones in the wake lock log).
-awake_locks() { A shell dumpsys power | tr -d '\r' | awk '/Wake Locks: size=/{f=1; next} f && /^[[:space:]]*$/{f=0} f' | grep -c "gestura:screen-off"; }
+# GestureMate's awake-mode lock among the wake locks held now (not the past ones in the wake lock log).
+awake_locks() { A shell dumpsys power | tr -d '\r' | awk '/Wake Locks: size=/{f=1; next} f && /^[[:space:]]*$/{f=0} f' | grep -c "gesturemate:screen-off"; }
 
 s8_motion() {
   # Screen off and on again: the accelerometer swaps between its screen-off and screen-on
@@ -19,7 +19,7 @@ s8_motion() {
   result "Chop keeps its state across screen off/on" "$(glog | grep -q "kept state\|reset" && glog | grep "sensors:" | tail -1 | grep -q "kept state" && echo ok)" "$(glog | grep "sensors:" | tail -2 | tr '\n' ' ')"
 
   # Awake mode: the emulator, like the owner's Pixel, has no wake-up accelerometer. With the
-  # screen off Gestura holds its own lock, and a chop then runs its action.
+  # screen off GestureMate holds its own lock, and a chop then runs its action.
   pref chop_action --es value FLASHLIGHT
   far; torch_off
   clear_log

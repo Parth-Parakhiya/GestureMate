@@ -6,11 +6,11 @@ s8_actions() {
   on bubble_on; pref bubble_keyboard --es value hide
   pref bubble_double_action --es value PREVIOUS_APP
 
-  # Settings, then Gestura, then a double tap on the button: back to Settings. Notifications are granted
-  # first: on a fresh install Gestura asks on launch, and Android hides overlays over that prompt.
-  A shell pm grant com.gestura.app android.permission.POST_NOTIFICATIONS 2>/dev/null
+  # Settings, then GestureMate, then a double tap on the button: back to Settings. Notifications are granted
+  # first: on a fresh install GestureMate asks on launch, and Android hides overlays over that prompt.
+  A shell pm grant com.gesturemate.app android.permission.POST_NOTIFICATIONS 2>/dev/null
   A shell am start -a android.settings.SETTINGS >/dev/null; sleep 2
-  A shell am start -n com.gestura.app/.MainActivity >/dev/null; sleep 2
+  A shell am start -n com.gesturemate.app/com.gesturemate.app.MainActivity >/dev/null; sleep 2
   read -r BL BT BR BB < <(bubble | head -1)
   if [ -z "${BL:-}" ]; then
     result "s8 previous app: button shows" no "no window"
@@ -59,16 +59,16 @@ s8_actions() {
     result "s8 app shortcut: double tap opens the stored shortcut" no "$WHY"
   fi
 
-  # A selector aimed at Gestura's own unexported LaunchActivity: honoured, Gestura itself would start
+  # A selector aimed at GestureMate's own unexported LaunchActivity: honoured, GestureMate itself would start
   # it (and it would finish at once, leaving the home screen). Cleared, Wi-Fi settings open.
-  if shortcut_run 'intent:#Intent;action=android.settings.WIFI_SETTINGS;SEL;component=com.gestura.app/.LaunchActivity;end'; then
+  if shortcut_run 'intent:#Intent;action=android.settings.WIFI_SETTINGS;SEL;component=com.gesturemate.app/com.gesturemate.app.LaunchActivity;end'; then
     [[ "$T" == com.android.settings* ]] && echo "$L" | grep -qF "$RAN" && r=ok || r=no
     result "s8 app shortcut: a selector is cleared, not followed" $r "top=$T | $(echo "$L" | grep 'action ' | tail -1)"
   else
     result "s8 app shortcut: a selector is cleared, not followed" no "$WHY"
   fi
 
-  # An unexported activity of another app: Gestura must not start it under its own identity. It is
+  # An unexported activity of another app: GestureMate must not start it under its own identity. It is
   # refused with the failure message, and nothing opens. First make sure it really is unexported.
   C=com.android.settings/.SubSettings
   if ! A shell cmd package resolve-activity -n $C 2>/dev/null | grep -q "exported=false"; then
@@ -80,7 +80,7 @@ s8_actions() {
     result "s8 app shortcut: an unexported target is refused" no "$WHY"
   fi
 
-  # A direct call becomes the dialer with the number in it: the user presses call, Gestura never does.
+  # A direct call becomes the dialer with the number in it: the user presses call, GestureMate never does.
   if shortcut_run 'intent:tel:123#Intent;action=android.intent.action.CALL;end'; then
     CS=$(A shell dumpsys telephony.registry | tr -d '\r' | grep -m1 -oE "mCallState=[0-9]+")
     [[ "$T" == *dialer* ]] && [ "$CS" = "mCallState=0" ] && echo "$L" | grep -qF "$RAN" && r=ok || r=no

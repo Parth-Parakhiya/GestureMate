@@ -1,1 +1,1 @@
-Gestura: gestos y apagado
+GestureMate: apagar y bloquear

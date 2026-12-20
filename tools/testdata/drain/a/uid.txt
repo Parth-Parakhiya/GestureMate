@@ -1,1 +1,1 @@
-package:com.gestura.app uid:10123
+package:com.gesturemate.app uid:10123

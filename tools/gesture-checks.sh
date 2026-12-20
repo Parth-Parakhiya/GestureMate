@@ -27,19 +27,19 @@ A() {
   done
   return 1
 }
-pref() { A shell am broadcast -n com.gestura.app/.DebugPrefsReceiver --es key "$1" "${@:2}" >/dev/null; sleep 0.4; }
+pref() { A shell am broadcast -n com.gesturemate.app/com.gesturemate.app.DebugPrefsReceiver --es key "$1" "${@:2}" >/dev/null; sleep 0.4; }
 on()  { pref "$1" --ez value true; }
 off() { pref "$1" --ez value false; }
-# Do Not Disturb off for real: "set_dnd off" ends a manual one but not Gestura's own rule (Android
-# 15+), and writing zen_mode only hides it. The debug receiver ends Gestura's rule the way it was set.
+# Do Not Disturb off for real: "set_dnd off" ends a manual one but not GestureMate's own rule (Android
+# 15+), and writing zen_mode only hides it. The debug receiver ends GestureMate's rule the way it was set.
 dnd_off() {
   A shell cmd notification set_dnd off >/dev/null
-  A shell am broadcast -n com.gestura.app/.DebugPrefsReceiver --ez dnd_off true >/dev/null; sleep 1
+  A shell am broadcast -n com.gesturemate.app/com.gesturemate.app.DebugPrefsReceiver --ez dnd_off true >/dev/null; sleep 1
 }
 result() { if [ "$2" = ok ]; then echo "PASS  $1"; else echo "FAIL  $1   [$3]"; FAILED=$((FAILED + 1)); fi; }
 # Keys that belong to this phone (Prefs.DEVICE_KEYS and app shortcuts): never in the backed-up file.
 DEVICE_KEYS_RE='name="(bubble_y|bubble_side|bubble_tucked|bubble_hidden_until|edge_left_position|edge_right_position|island_widgets|island_widget_id|island_widget_pkg|motion_awake_ok|awake_budget_day|awake_budget_ms|app_shortcut_[^"]*)"'
-glog()   { A logcat -d -s Gestura | cut -c32-; }
+glog()   { A logcat -d -s GestureMate | cut -c32-; }
 clear_log() { A logcat -c; }
 focus()  { A shell dumpsys window | grep -oE "mCurrentFocus=[^}]+" | head -1; }
 wake()   { A shell dumpsys power | grep -E "^  mWakefulness=" | tr -d ' \r' | sed 's/mWakefulness=//'; }
@@ -49,10 +49,10 @@ awake()  {
 }
 home()   { awake; A shell input keyevent KEYCODE_HOME; sleep 1.5; }
 collapse() { A shell cmd statusbar collapse; sleep 1; }
-# Frames ("l t r b") of Gestura's touchable overlay windows. A window can reach past the screen's
+# Frames ("l t r b") of GestureMate's touchable overlay windows. A window can reach past the screen's
 # edge (the floating button tucked into it), so its left or top can be negative.
-frames() { A shell dumpsys input | grep "com.gestura.app, id" | grep -v "NOT_TOUCHABLE" | grep -oE "frame=\[-?[0-9]+,-?[0-9]+\]\[-?[0-9]+,-?[0-9]+\]" | tr -c -- '-0-9\n' ' '; }
-# The shortcuts panel is Gestura's only full-screen touchable window.
+frames() { A shell dumpsys input | grep "com.gesturemate.app, id" | grep -v "NOT_TOUCHABLE" | grep -oE "frame=\[-?[0-9]+,-?[0-9]+\]\[-?[0-9]+,-?[0-9]+\]" | tr -c -- '-0-9\n' ' '; }
+# The shortcuts panel is GestureMate's only full-screen touchable window.
 fullscreen() { frames | awk -v w=$W -v h=$H '$1 == 0 && $2 == 0 && $3 == w && $4 == h' | wc -l | tr -d ' '; }
 # The camera service lists flashlight changes newest first.
 torch_on()  { A shell dumpsys media.camera | grep -E "Torch for camera id [0-9]+ turned (on|off)" | head -1 | grep -q "turned on"; }
@@ -73,8 +73,8 @@ DENSITY=$(A shell wm density | tail -1 | grep -oE '[0-9]+$' | tr -d '\r')
 dp() { echo $(( $1 * DENSITY / 160 )); }
 
 A shell locksettings set-disabled false >/dev/null
-# An earlier run can leave Gestura's Do Not Disturb on (it outlives pm clear): start from off.
-A shell cmd notification allow_dnd com.gestura.app; dnd_off
+# An earlier run can leave GestureMate's Do Not Disturb on (it outlives pm clear): start from off.
+A shell cmd notification allow_dnd com.gesturemate.app; dnd_off
 A shell settings put secure lock_screen_lock_after_timeout 0
 upright; far
 collapse; home
@@ -147,9 +147,9 @@ result "tapping outside closes the shortcuts panel" $r "$(fullscreen) panel wind
 
 # The panel stays on screen hidden between uses: it must take no touches or keys while it waits.
 double_tap() { A shell "input tap $CX $((H * 40 / 100)); input tap $CX $((H * 40 / 100))"; sleep 2; }
-# The ready panel: Gestura's full-screen window, hidden (GONE) and with no surface, so it costs no
+# The ready panel: GestureMate's full-screen window, hidden (GONE) and with no surface, so it costs no
 # buffer and isn't composited while it waits.
-ready_panel() { A shell dumpsys window windows | awk '/Window #/ {g = /com.gestura.app/; f = 0; v = 0}
+ready_panel() { A shell dumpsys window windows | awk '/Window #/ {g = /com.gesturemate.app/; f = 0; v = 0}
   g && /fillxfill/ {f = 1} g && /mViewVisibility=0x8/ {v = 1} g && f && v && /mHasSurface=false/ {n++} END {print n + 0}'; }
 RP=$(ready_panel); FS=$(fullscreen)
 home; double_tap; W1=$(wake); awake
@@ -170,7 +170,7 @@ home
 strip_at() { glog | grep "panel strip" | tail -1 | sed 's/.*panel strip //'; }
 hold_open() { M DOWN $EX $EY; M MOVE $((W - $(dp 30))) $EY; M MOVE $((W - $(dp 60))) $EY; sleep 1; M UP $((W - $(dp 60))) $EY; sleep 1.5; }
 pref panel_style --es value STRIP; pref panel_items --es value "'a:DO_NOT_DISTURB|a:CAMERA'"
-A shell cmd notification allow_dnd com.gestura.app   # the DND toggle needs it on a fresh image
+A shell cmd notification allow_dnd com.gesturemate.app   # the DND toggle needs it on a fresh image
 dnd_off
 A shell am start -a android.settings.SETTINGS >/dev/null; sleep 2; F0=$(focus); clear_log
 hold_open
@@ -178,7 +178,7 @@ read -r PL PT PR PB < <(strip_at)
 [[ -n "${PL:-}" && $(fullscreen) = 1 && $((PR - PL)) -le $(dp 200) && $((W - PR)) -le $(dp 12) && $PL -gt $((W / 2)) ]] && r=ok || r=no
 result "edge strip opens against the right edge" $r "strip ${PL:-none} ${PT:-} ${PR:-} ${PB:-} on ${W}x${H}"
 # Do Not Disturb is the first toggle: 8 dp padding, then a 72 dp cell with its 52 dp circle 6 dp down.
-# Starts from a real off (dnd_off ends Gestura's own rule too): the first tap turns it on, the second off.
+# Starts from a real off (dnd_off ends GestureMate's own rule too): the first tap turns it on, the second off.
 zen() { A shell settings get global zen_mode | tr -d '\r'; }
 Z1=none; Z2=none
 if [ -n "${PL:-}" ]; then
@@ -217,7 +217,7 @@ off edge_on
 
 
 ran() { glog | grep -c "action $1 -> true"; }
-# The floating button: Gestura's touchable window that isn't a 1-px strip, a handle or the panel. It
+# The floating button: GestureMate's touchable window that isn't a 1-px strip, a handle or the panel. It
 # is square; an edge handle is many times taller than it is wide.
 bubble() { frames | awk -v w=$W -v h=$H '$3 - $1 > 2 && $3 - $1 < w / 3 && $4 - $2 < h / 3 && $4 - $2 < 2 * ($3 - $1)'; }
 
@@ -241,15 +241,15 @@ else
   [[ -n "${NL:-}" && "$NL" -lt $((W / 2)) && "$NT" -lt "$BT" ]] && r=ok || r=no
   result "floating button can be dragged and snaps to an edge" $r "$BL,$BT -> ${NL:-?},${NT:-?}"
   # Where it was dropped belongs to this phone's screen: saved in the file backups leave out.
-  DEV=$(A shell run-as com.gestura.app cat shared_prefs/gestura_device.xml 2>/dev/null)
-  SET=$(A shell run-as com.gestura.app cat shared_prefs/gestura.xml 2>/dev/null)
+  DEV=$(A shell run-as com.gesturemate.app cat shared_prefs/gesturemate_device.xml 2>/dev/null)
+  SET=$(A shell run-as com.gesturemate.app cat shared_prefs/gesturemate.xml 2>/dev/null)
   [[ "$DEV" == *bubble_y* ]] && ! grep -qE "$DEVICE_KEYS_RE" <<< "$SET" && r=ok || r=no
   result "phone-specific values stay out of the backed-up file" $r "device: $(grep -c . <<< "$DEV") lines, settings has: $(grep -oE "$DEVICE_KEYS_RE" <<< "$SET" | tr '\n' ' ')"
 fi
 off bubble_on; pref bubble_side; pref bubble_y
 
 # ---- slide on the status bar for brightness ----------------------------------------
-A shell appops set com.gestura.app WRITE_SETTINGS allow
+A shell appops set com.gesturemate.app WRITE_SETTINGS allow
 A shell settings put system screen_brightness_mode 0
 A shell settings put system screen_brightness 40
 on brightness_slide_on
@@ -316,7 +316,7 @@ PY
   # The level only stays up briefly, so look for it in the same shell call as the press.
   V0=$(vol)
   T=$(A shell "sendevent $DEV 1 115 1; sendevent $DEV 0 0 0; sleep 0.08; sendevent $DEV 1 115 0; sendevent $DEV 0 0 0; sleep 0.5; dumpsys input" |
-    grep "GesturaIslandTouch" | grep -oE "frame=\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]" | head -1)
+    grep "GestureMateIslandTouch" | grep -oE "frame=\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]" | head -1)
   sleep 1.5; V1=$(vol)
   [[ -n "$V0" && "$V1" = $((V0 + 1)) && -n "$T" ]] && r=ok || r=no
   result "volume in the island: one press, one step, level shown" $r "$V0 -> $V1, touch '$T'"
@@ -348,10 +348,10 @@ PY
   fi
   rvol() { A shell cmd media_session volume --stream 2 --get 2>/dev/null | grep -oE "volume is [0-9]+" | grep -oE "[0-9]+"; }
   C=$(A shell "sendevent $DEV 1 115 1; sendevent $DEV 0 0 0; sleep 0.08; sendevent $DEV 1 115 0; sendevent $DEV 0 0 0; sleep 1.1;
-    set -- \$(dumpsys input | grep GesturaIslandTouch | grep -oE 'frame=[^ ]*' | grep -oE '[0-9]+');
+    set -- \$(dumpsys input | grep GestureMateIslandTouch | grep -oE 'frame=[^ ]*' | grep -oE '[0-9]+');
     input tap \$((\$1 + $(dp 40))) \$(((\$2 + \$4) / 2)); sleep 0.8; P=;
     for i in 1 2 3 4 5 6 7 8 9 10; do
-      F=\$(dumpsys input | grep GesturaIslandTouch | grep -oE 'frame=[^ ]*' | head -1);
+      F=\$(dumpsys input | grep GestureMateIslandTouch | grep -oE 'frame=[^ ]*' | head -1);
       [ -n \"\$F\" ] && [ \"\$F\" = \"\$P\" ] && break; P=\$F; sleep 0.4;
     done; echo \$F" | grep -oE '[0-9]+' | tr '\n' ' ')
   read -r CL CT CR CB <<<"$C"
@@ -375,7 +375,7 @@ else
 fi
 
 # ---- flip to silence ----------------------------------------------------------------
-A shell cmd notification allow_dnd com.gestura.app
+A shell cmd notification allow_dnd com.gesturemate.app
 dnd_off
 on flip_on; home; sleep 1
 facedown; sleep 4
@@ -386,7 +386,7 @@ Z2=$(A shell settings get global zen_mode | tr -d '\r')
 result "flip face down turns on Do Not Disturb, face up turns it off" $r "zen $Z1 then $Z2"
 # The flip page's live tester takes flips only while the page is on screen: after Home, a flip
 # silences the phone again.
-A shell am start -n com.gestura.app/.MainActivity --es com.gestura.app.FEATURE FLIP >/dev/null; sleep 2
+A shell am start -n com.gesturemate.app/com.gesturemate.app.MainActivity --es com.gesturemate.app.FEATURE FLIP >/dev/null; sleep 2
 home; dnd_off
 facedown; sleep 4
 Z1=$(A shell settings get global zen_mode | tr -d '\r')
@@ -394,19 +394,19 @@ upright; sleep 3
 [[ "$Z1" != 0 ]] && r=ok || r=no
 result "leaving the tester with Home gives flip back" $r "zen $Z1"
 dnd_off
-# The flip's quiet mode is undone even if Gestura was killed while the phone lay face down:
+# The flip's quiet mode is undone even if GestureMate was killed while the phone lay face down:
 # Android starts the service again and it finds what the flip turned on.
 if rooted; then
   home; facedown; sleep 4
   Z1=$(A shell settings get global zen_mode | tr -d '\r')
-  A shell 'kill -9 $(pidof com.gestura.app)'; sleep 1
+  A shell 'kill -9 $(pidof com.gesturemate.app)'; sleep 1
   upright; sleep 10
   Z2=$(A shell settings get global zen_mode | tr -d '\r')
   [[ "$Z1" != 0 && "$Z2" = 0 ]] && r=ok || r=no
-  result "flip to silence comes back after Gestura restarts" $r "zen $Z1 then $Z2, $(glog | grep -c 'after a restart') restore lines"
+  result "flip to silence comes back after GestureMate restarts" $r "zen $Z1 then $Z2, $(glog | grep -c 'after a restart') restore lines"
   dnd_off
 else
-  echo "SKIP  flip to silence comes back after Gestura restarts   [needs root to kill the app]"
+  echo "SKIP  flip to silence comes back after GestureMate restarts   [needs root to kill the app]"
 fi
 off flip_on
 
@@ -448,7 +448,7 @@ home; sleep 1
 fire CHOP; [[ $(ran FLASHLIGHT) -ge 1 ]] && r=ok || r=no
 result "chop runs the flashlight" $r "$(glog | grep action | tail -1)"
 fire CHOP
-# Chop again and again: the flashlight goes on and off each time. Gestura once lost track of the
+# Chop again and again: the flashlight goes on and off each time. GestureMate once lost track of the
 # flashlight being on (its own timer cleanup also threw away Android's "it's on" message), and
 # then every chop tried to turn it on again, so it stayed on.
 T=""; torch_off
@@ -466,7 +466,7 @@ home; sleep 1
 # One swing read twice must run once: the second chop within 1.5 s is "too soon", and recorded.
 torch_off; sleep 2; clear_log
 pref debug_fire --es value CHOP; pref debug_fire --es value CHOP; sleep 1.5
-REC=$(A shell run-as com.gestura.app cat shared_prefs/gestura_recent.xml 2>/dev/null)
+REC=$(A shell run-as com.gesturemate.app cat shared_prefs/gesturemate_recent.xml 2>/dev/null)
 [[ $(ran FLASHLIGHT) = 1 && "$REC" == *TOO_SOON* ]] && r=ok || r=no
 result "a chop twice in a row runs once and records too soon" $r "ran $(ran FLASHLIGHT) | $(glog | grep -E 'action|blocked' | tail -2 | tr '\n' ' ')"
 sleep 2; torch_off
@@ -487,9 +487,9 @@ home; torch_off
 A shell cmd overlay enable com.android.internal.display.cutout.emulation.emu01; sleep 3
 # Emulators run on AC power, which the island rightly shows as a live charging pill: unplug for these checks.
 A shell dumpsys battery unplug
-islands() { A shell dumpsys window windows | grep "Window #" | grep -c "GesturaIsland}"; }
-itouch()  { A shell dumpsys input | grep "GesturaIslandTouch" | grep -oE "frame=\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]" | head -1 | tr -c '0-9\n' ' '; }
-ibr()     { A shell am broadcast -n com.gestura.app/.DebugPrefsReceiver "$@" >/dev/null; sleep 0.8; }
+islands() { A shell dumpsys window windows | grep "Window #" | grep -c "GestureMateIsland}"; }
+itouch()  { A shell dumpsys input | grep "GestureMateIslandTouch" | grep -oE "frame=\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]" | head -1 | tr -c '0-9\n' ' '; }
+ibr()     { A shell am broadcast -n com.gesturemate.app/com.gesturemate.app.DebugPrefsReceiver "$@" >/dev/null; sleep 0.8; }
 on island_on; home; sleep 1
 [[ "$(islands)" = 1 && -z "$(itouch)" ]] && r=ok || r=no
 result "island idle on home: drawn, nothing touchable" $r "$(islands) windows, touch '$(itouch)'"
@@ -581,8 +581,8 @@ result "island windows gone with the screen off" $r "$(islands) windows"
 awake; home; ibr --ez island_charging false; sleep 1
 
 # Do Not Disturb from a gesture: the action's message and the system event are one alert, not two.
-A shell cmd notification allow_dnd com.gestura.app
-dnd_off   # Gestura's own rule too, so the action sees it off
+A shell cmd notification allow_dnd com.gesturemate.app
+dnd_off   # GestureMate's own rule too, so the action sees it off
 pref chop_action --es value DO_NOT_DISTURB
 fire CHOP; sleep 1.4
 Z=$(A shell settings get global zen_mode | tr -d '\r')
@@ -592,8 +592,8 @@ dnd_off; pref chop_action
 
 # Stage 2: live activities and peeks, through notification access.
 DP=$(A shell wm density | grep -oE "[0-9]+" | tail -1); dp() { echo $(( $1 * DP / 160 )); }
-A shell pm grant com.gestura.app android.permission.POST_NOTIFICATIONS
-A shell cmd notification allow_listener com.gestura.app/com.gestura.app.island.IslandListener; sleep 2
+A shell pm grant com.gesturemate.app android.permission.POST_NOTIFICATIONS
+A shell cmd notification allow_listener com.gesturemate.app/com.gesturemate.app.island.IslandListener; sleep 2
 home; ibr --ez island_timer true; sleep 1
 [ -n "$(itouch)" ] && r=ok || r=no
 result "a running timer shows in the island" $r "touch '$(itouch)'"
@@ -616,14 +616,14 @@ else
   # Pause is in the middle of the button row, above the volume row.
   A shell input tap $(((EL + ER) / 2)) $((EB - $(dp 80))); sleep 0.8
   A shell input tap $((EL + (ER - EL) * 2 / 3)) $((ET + $(dp 120))); sleep 0.8
-  L=$(A shell logcat -d -s Gestura:D | grep "debug media")
+  L=$(A shell logcat -d -s GestureMate:D | grep "debug media")
   echo "$L" | grep -q paused && r=ok || r=no
   result "the card's pause button pauses the music" $r "$L"
   echo "$L" | grep -q seek && r=ok || r=no
   result "tapping the seek bar seeks" $r "$L"
   # A volume change made elsewhere (keys, another app) moves the music card's slider too.
   A logcat -c; A shell cmd media_session volume --stream 3 --set 4 >/dev/null 2>&1; sleep 1.5
-  V=$(A logcat -d -s Gestura:D | grep -oE "island media volume 4/[0-9]+" | tail -1)
+  V=$(A logcat -d -s GestureMate:D | grep -oE "island media volume 4/[0-9]+" | tail -1)
   [[ -n "$V" ]] && r=ok || r=no
   result "the music card's volume follows a change made elsewhere" $r "${V:-no refresh}"
 fi
@@ -830,7 +830,7 @@ reply_run() { # $1: button | keyboard
   A shell input tap $(((IL + IR) / 2)) $(((IT + IB) / 2)); sleep 1
   read -r EL ET ER EB < <(itouch)
   A shell input tap $((ER - 142)) $((EB - 90)); sleep 1.5   # Reply sits at the card's bottom right
-  RF=$(A shell dumpsys window windows | grep -A30 "GesturaReply}" | grep -oE "frame=\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]" | head -1 | tr -c '0-9\n' ' ')
+  RF=$(A shell dumpsys window windows | grep -A30 "GestureMateReply}" | grep -oE "frame=\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]" | head -1 | tr -c '0-9\n' ' ')
   [[ -n "$RF" ]] && r=ok || r=no
   result "Reply on a card opens a box to type in ($1)" $r "card ${EL:-?},${ET:-?},${ER:-?},${EB:-?}"
   [[ -n "$RF" ]] || return
@@ -844,7 +844,7 @@ reply_run() { # $1: button | keyboard
   fi
   sleep 1.2
   S=$(A logcat -d | grep -c "debug reply received: 8 chars, source 0")
-  B=$(A shell dumpsys window windows | grep -c "GesturaReply}")
+  B=$(A shell dumpsys window windows | grep -c "GestureMateReply}")
   [[ "$S" -gt 0 && "$B" = 0 ]] && r=ok || r=no
   result "the reply reaches the app as typed input ($1)" $r "received $S, box windows $B"
 }
@@ -861,7 +861,7 @@ read -r IL IT IR IB < <(itouch)
 A shell input tap $(((${IL:-0} + ${IR:-0}) / 2)) $(((${IT:-0} + ${IB:-0}) / 2)); sleep 1
 read -r EL ET ER EB < <(itouch)
 A shell input tap $((${ER:-0} - 142)) $((${EB:-0} - 90)); sleep 1.5
-B=$(A shell dumpsys window windows | grep -c "GesturaReply}")
+B=$(A shell dumpsys window windows | grep -c "GestureMateReply}")
 U=$(A logcat -d | grep -c "unlock: asking")
 C=$(A logcat -d | grep -cE "unlock: (cancelled|error)")
 F=$(focus)
@@ -871,7 +871,7 @@ result "a reply on the lock screen asks to unlock first" $r "box windows $B, ask
 # Unlocking with the PIN then goes on with the reply: the box opens, or, if the card closed while
 # the PIN was typed, the notification itself opens (its conversation).
 A shell input text 1234; A shell input keyevent KEYCODE_ENTER; sleep 3
-B=$(A shell dumpsys window windows | grep -c "GesturaReply}")
+B=$(A shell dumpsys window windows | grep -c "GestureMateReply}")
 O=$(A logcat -d | grep -c "debug peek opened")
 [[ "$B" -gt 0 || "$O" -gt 0 ]] && r=ok || r=no
 result "after the PIN, the reply goes on" $r "box windows $B, opened $O | $(focus)"
@@ -887,7 +887,7 @@ TB=com.google.android.marvin.talkback/com.google.android.marvin.talkback.TalkBac
 TDEV=$(A shell getevent -pl 2>/dev/null | tr -d '\r' | awk '/^add device/ {d=$4} /name:.*"virtio_input_multi_touch_1"/ {print d; exit}')
 if rooted && [ -n "$TDEV" ] && A shell pm list packages | grep -q marvin.talkback; then
   A shell dumpsys battery unplug   # charging would be an activity, and a tap would open its card instead
-  A shell appwidget grantbind --package com.gestura.app
+  A shell appwidget grantbind --package com.gesturemate.app
   ibr --es island_widget com.google.android.deskclock/com.android.alarmclock.DigitalAppWidgetProvider
   python - "$TDEV" <<'PY' >/dev/null
 import struct, sys
@@ -897,13 +897,13 @@ open('tb_down.bin', 'wb').write(ev(3,47,0)+ev(3,57,7)+ev(3,53,X)+ev(3,54,Y)+ev(3
 open('tb_up.bin', 'wb').write(ev(3,58,0)+ev(3,57,-1)+ev(0,0,0))
 PY
   A push tb_down.bin /data/local/tmp/tb_down.bin >/dev/null; A push tb_up.bin /data/local/tmp/tb_up.bin >/dev/null; rm -f tb_down.bin tb_up.bin
-  A shell settings put secure enabled_accessibility_services "com.gestura.app/com.gestura.app.GesturaService:$TB"; sleep 6
+  A shell settings put secure enabled_accessibility_services "com.gesturemate.app/com.gesturemate.app.GestureMateService:$TB"; sleep 6
   home; sleep 3
   # On a slow emulator TalkBack now and then misses a written double tap (focus still lands on the
   # widget): like a person, try again from a fresh card, up to three times.
   F=$(A shell "t() { cat /data/local/tmp/tb_down.bin > $TDEV; sleep 0.05; cat /data/local/tmp/tb_up.bin > $TDEV; };
     for a in 1 2 3; do
-      am broadcast -n com.gestura.app/.DebugPrefsReceiver --es island_gesture TAP >/dev/null; sleep 1.2; t; sleep 1; t; sleep 0.08; t;
+      am broadcast -n com.gesturemate.app/com.gesturemate.app.DebugPrefsReceiver --es island_gesture TAP >/dev/null; sleep 1.2; t; sleep 1; t; sleep 0.08; t;
       for i in 1 2 3 4 5 6 7 8 9 10 11 12; do sleep 0.5; f=\$(dumpsys window | grep -oE 'mCurrentFocus=[^}]+' | head -1);
         case \$f in *deskclock*|*calendar*) break 2;; esac; done
       input keyevent KEYCODE_HOME; sleep 2
@@ -911,7 +911,7 @@ PY
   # The clock widget's time opens Clock and its date opens Calendar: either is the widget's own view.
   [[ "$F" == *deskclock* || "$F" == *calendar* ]] && r=ok || r=no
   result "TalkBack reaches into the widget card (focus, double tap opens it)" $r "$F"
-  A shell settings put secure enabled_accessibility_services com.gestura.app/com.gestura.app.GesturaService; sleep 3
+  A shell settings put secure enabled_accessibility_services com.gesturemate.app/com.gesturemate.app.GestureMateService; sleep 3
   # Stage 8 keeps the island's widgets in a list (island_widgets): clearing the old single-widget
   # keys would leave this one bound, and a bound widget gives the idle island a pill to tap.
   pref island_widgets
@@ -944,20 +944,20 @@ if A shell cmd overlay list | grep -q "$CORNER"; then
 else
   echo "SKIP  corner camera   [no corner cutout overlay on this image]"
 fi
-A shell cmd notification disallow_listener com.gestura.app/com.gestura.app.island.IslandListener
+A shell cmd notification disallow_listener com.gesturemate.app/com.gesturemate.app.island.IslandListener
 off island_on
 A shell cmd overlay disable com.android.internal.display.cutout.emulation.emu01; sleep 2
 A shell dumpsys battery reset
 
-# Turns the accessibility services back on ($1) and waits until Gestura's is running again.
+# Turns the accessibility services back on ($1) and waits until GestureMate's is running again.
 service_back() {
   A shell settings put secure enabled_accessibility_services "$1"
-  for _ in $(seq 1 20); do A shell dumpsys accessibility | grep "Bound services" | grep -q "label=Gestura" && break; sleep 1; done
+  for _ in $(seq 1 20); do A shell dumpsys accessibility | grep "Bound services" | grep -q "label=GestureMate" && break; sleep 1; done
   sleep 2
 }
 
 # ---- settings pages ------------------------------------------------------------------------
-# uiautomator sees Gestura's own pages (not its overlays): find a row by its text, scrolling down
+# uiautomator sees GestureMate's own pages (not its overlays): find a row by its text, scrolling down
 # if it's below the fold, and tap it.
 ui() { A exec-out uiautomator dump /dev/tty 2>/dev/null; }
 ui_has() { ui | grep -qF "text=\"$1\""; }
@@ -972,27 +972,27 @@ ui_tap() {
   done
   return 1
 }
-# Opens Gestura on gesture $2's page through the panel's Edit button's own code (the service starts
+# Opens GestureMate on gesture $2's page through the panel's Edit button's own code (the service starts
 # MainActivity.intentFor), then waits for the page's main switch ($1, e.g. "Use Double-tap").
-# Notifications are granted first: Gestura asks on launch and the prompt would cover the page.
+# Notifications are granted first: GestureMate asks on launch and the prompt would cover the page.
 # PAGE says what was on screen if the page never came.
-gestura_page() {
+gesturemate_page() {
   local want=$1 feature=$2; PAGE=""
-  awake; A shell pm grant com.gestura.app android.permission.POST_NOTIFICATIONS 2>/dev/null
+  awake; A shell pm grant com.gesturemate.app android.permission.POST_NOTIFICATIONS 2>/dev/null
   clear_log
-  A shell am broadcast -n com.gestura.app/.DebugPrefsReceiver --es open_settings "$feature" >/dev/null
+  A shell am broadcast -n com.gesturemate.app/com.gesturemate.app.DebugPrefsReceiver --es open_settings "$feature" >/dev/null
   for _ in $(seq 1 10); do
     sleep 2; ui_has "$want" && return 0
   done
   PAGE=$(ui | tr '>' '\n' | grep -oE 'text="[^"]+"' | head -3 | tr '\n' ' ')
-  PAGE="${PAGE:-empty screen dump}; $(A shell dumpsys activity activities | grep -E 'Hist' | grep -i gestura | head -2 | tr -s ' '); $(glog | grep -E 'launch:|open settings' | tail -3 | tr '\n' ' ')"
+  PAGE="${PAGE:-empty screen dump}; $(A shell dumpsys activity activities | grep -E 'Hist' | grep -i gesturemate | head -2 | tr -s ' '); $(glog | grep -E 'launch:|open settings' | tail -3 | tr '\n' ' ')"
   return 1
 }
 
 # Home, like Pixel's Settings: the island's own card on top, then the gestures in four groups.
-# A fresh Gestura (clear task) opens on home whatever page earlier checks left it on.
-awake; A shell pm grant com.gestura.app android.permission.POST_NOTIFICATIONS 2>/dev/null
-A shell am start --activity-clear-task -n com.gestura.app/.MainActivity >/dev/null; sleep 8
+# A fresh GestureMate (clear task) opens on home whatever page earlier checks left it on.
+awake; A shell pm grant com.gesturemate.app android.permission.POST_NOTIFICATIONS 2>/dev/null
+A shell am start --activity-clear-task -n com.gesturemate.app/com.gesturemate.app.MainActivity >/dev/null; sleep 8
 ALL=""
 for _ in 1 2 3 4 5 6; do
   ALL="$ALL$(ui)"; A shell input swipe $CX $((H * 75 / 100)) $CX $((H * 30 / 100)) 300; sleep 1.5
@@ -1009,18 +1009,18 @@ home
 # Back keeps the page where it was scrolled to (Excluded apps is below the fold), so the page is
 # known by its title, which never scrolls away, and its back arrow (Home has a "Double-tap" row too).
 pref status_bar_in_apps --ez value true   # the Excluded apps row shows only then
-T=no; gestura_page "Use Double-tap" DOUBLE_TAP && ui_tap "Excluded apps" && T=yes
+T=no; gesturemate_page "Use Double-tap" DOUBLE_TAP && ui_tap "Excluded apps" && T=yes
 A shell input keyevent KEYCODE_BACK; sleep 2.5
 U=$(ui)
 [[ "$T" = yes && "$U" == *'text="Double-tap"'* && "$U" == *'content-desc="Back"'* && "$U" != *'text="All games"'* ]] && r=ok || r=no
-result "back from Excluded apps returns to the gesture page" $r "tapped $T ${PAGE}, $(echo "$U" | grep -oE 'text="(Double-tap|All games|Gestura|Ready)"' | sort -u | tr '\n' ' ')"
+result "back from Excluded apps returns to the gesture page" $r "tapped $T ${PAGE}, $(echo "$U" | grep -oE 'text="(Double-tap|All games|GestureMate|Ready)"' | sort -u | tr '\n' ' ')"
 home
 
 # Predictive back: during a slow back swipe the page underneath shows behind the shrinking page;
 # letting go goes back. uiautomator waits for the screen to settle, so it can't read the page
 # mid-swipe: the debug build logs the moment the page underneath appears instead. The old pages
 # had no preview at all.
-T=no; gestura_page "Use Double-tap" DOUBLE_TAP && ui_tap "Excluded apps" && T=yes
+T=no; gesturemate_page "Use Double-tap" DOUBLE_TAP && ui_tap "Excluded apps" && T=yes
 A logcat -c
 A shell input swipe 2 $((H / 2)) $((W * 40 / 100)) $((H / 2)) 2500; sleep 2.5
 P=$(A logcat -d | grep -oE "back preview: [^ ]+ under [^ ]+" | tail -1)
@@ -1032,7 +1032,7 @@ home
 
 # The way back survives rotation: Double-tap → Excluded apps → rotate → Back lands on Double-tap.
 ROT=$(A shell settings get system accelerometer_rotation | tr -d '\r')
-T=no; gestura_page "Use Double-tap" DOUBLE_TAP && ui_tap "Excluded apps" && T=yes
+T=no; gesturemate_page "Use Double-tap" DOUBLE_TAP && ui_tap "Excluded apps" && T=yes
 A shell settings put system accelerometer_rotation 0; A shell settings put system user_rotation 1; sleep 3
 A shell input keyevent KEYCODE_BACK; sleep 2.5
 U=$(ui)
@@ -1046,14 +1046,14 @@ home
 # media/messages need it), so they're checked again with access taken away.
 WIFI="Wi$(printf '\xe2\x80\x91')Fi"
 alerts_open() {
-  gestura_page "Use Island" ISLAND && ui_tap "Connections" || return 1
+  gesturemate_page "Use Island" ISLAND && ui_tap "Connections" || return 1
   U=$(ui); [[ "$U" == *"text=\"$WIFI\""* && "$U" == *'text="VPN"'* ]]
 }
 T=no; alerts_open && T=yes
 A shell input keyevent KEYCODE_BACK; sleep 2.5
 B=no; ui_has "Connections" && B=yes
 home
-LST=com.gestura.app/com.gestura.app.island.IslandListener
+LST=com.gesturemate.app/com.gesturemate.app.island.IslandListener
 A shell cmd notification disallow_listener $LST; sleep 1
 N=no; alerts_open && N=yes
 E=$(echo "$U" | tr '>' '\n' | grep -F "text=\"$WIFI\"" | grep -oE 'enabled="[a-z]+"' | head -1)
@@ -1064,8 +1064,8 @@ home
 
 # Search: "vpn" finds the island's VPN alert; picking it opens Island › Connections with the row,
 # and Back goes to the island page (the way there is kept), not straight home.
-awake; A shell pm grant com.gestura.app android.permission.POST_NOTIFICATIONS 2>/dev/null
-A shell am start --activity-clear-task -n com.gestura.app/.MainActivity >/dev/null; sleep 8
+awake; A shell pm grant com.gesturemate.app android.permission.POST_NOTIFICATIONS 2>/dev/null
+A shell am start --activity-clear-task -n com.gesturemate.app/com.gesturemate.app.MainActivity >/dev/null; sleep 8
 T=no; ui_tap "Search settings" && { A shell input text vpn; sleep 2; ui_tap "VPN" && T=yes; }
 U=$(ui)
 O=no; [[ "$U" == *'text="VPN"'* && "$U" == *"text=\"$WIFI\""* ]] && O=yes
@@ -1077,19 +1077,19 @@ result "search finds a setting and opens its page" $r "picked $T, opened $O, bac
 home
 
 # One tap to turn it on: with the service off, the status card's button opens accessibility
-# settings with Gestura's row highlighted (its own page needs a system-only permission). It was on
+# settings with GestureMate's row highlighted (its own page needs a system-only permission). It was on
 # before, and the disclosure was agreed to, so no disclosure comes first.
 pref disclosure_agreed --ez value true
 SVCS=$(A shell settings get secure enabled_accessibility_services | tr -d '\r')
 A shell settings put secure enabled_accessibility_services null; sleep 2
-awake; A shell am start --activity-clear-task -n com.gestura.app/.MainActivity >/dev/null; sleep 6
+awake; A shell am start --activity-clear-task -n com.gesturemate.app/com.gesturemate.app.MainActivity >/dev/null; sleep 6
 T=no; ui_tap "Open accessibility settings" && T=yes
 U=$(ui); TOP=$(A shell dumpsys activity activities | grep -m1 -E 'topResumedActivity' | grep -oE '[a-z.]+/[A-Za-z0-9.$]+' | head -1)
-O=no; [[ "$TOP" == com.android.settings*AccessibilitySettings* && "$U" == *'text="Gestura"'* ]] && O=yes
+O=no; [[ "$TOP" == com.android.settings*AccessibilitySettings* && "$U" == *'text="GestureMate"'* ]] && O=yes
 A shell input keyevent KEYCODE_BACK; sleep 1
 service_back "$SVCS"
 [[ $T = yes && $O = yes ]] && r=ok || r=no
-result "turn on opens accessibility settings at Gestura" $r "tapped $T, top ${TOP:-?}, $(tr '>' '\n' <<< "$U" | grep -oE 'text="[^"]+"' | head -4 | tr '\n' ' ')"
+result "turn on opens accessibility settings at GestureMate" $r "tapped $T, top ${TOP:-?}, $(tr '>' '\n' <<< "$U" | grep -oE 'text="[^"]+"' | head -4 | tr '\n' ' ')"
 home
 
 # Trust first: until the user has agreed to it, "turn on" shows the full-screen disclosure. Decline goes
@@ -1098,20 +1098,20 @@ top_activity() { A shell dumpsys activity activities | grep -m1 -E 'topResumedAc
 SVCS=$(A shell settings get secure enabled_accessibility_services | tr -d '\r')
 A shell settings put secure enabled_accessibility_services null; sleep 2
 pref disclosure_agreed --ez value false
-awake; A shell am start --activity-clear-task -n com.gestura.app/.MainActivity >/dev/null; sleep 6
+awake; A shell am start --activity-clear-task -n com.gesturemate.app/com.gesturemate.app.MainActivity >/dev/null; sleep 6
 T=no; ui_tap "Open accessibility settings" && T=yes
 TOP1=$(top_activity)
 D=no; ui_tap "Your data stays on this phone" && D=yes
 ui_tap "Not now"
 B=no; ui_has "Search settings" && B=yes
 P=no; ui_tap "Chop chop" && ui_has "Use Chop chop" && P=yes   # the service is off: from Home
-A shell am start --activity-clear-task -n com.gestura.app/.MainActivity >/dev/null; sleep 6
+A shell am start --activity-clear-task -n com.gesturemate.app/com.gesturemate.app.MainActivity >/dev/null; sleep 6
 ui_tap "Open accessibility settings"; ui_tap "Agree and continue"
 TOP2=$(top_activity)
 A shell input keyevent KEYCODE_BACK; sleep 1
 service_back "$SVCS"
 pref disclosure_agreed
-[[ $T = yes && "$TOP1" == com.gestura.app* && $D = yes && $B = yes && $P = yes && "$TOP2" == com.android.settings* ]] && r=ok || r=no
+[[ $T = yes && "$TOP1" == com.gesturemate.app* && $D = yes && $B = yes && $P = yes && "$TOP2" == com.android.settings* ]] && r=ok || r=no
 result "the disclosure is its own page, and decline keeps the app usable" $r "tapped $T on ${TOP1:-?}, data row $D, back home $B, page $P, agree -> ${TOP2:-?}"
 home
 
@@ -1123,7 +1123,7 @@ first_app() { local U F; U=$(ui | tr '>' '\n')   # one dump: two at once make th
   awk '/text="[^"]+"/ && /bounds=/ { match($0, /text="[^"]+"/); t = substr($0, RSTART + 6, RLENGTH - 7)
     match($0, /bounds="\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]"/); split(substr($0, RSTART, RLENGTH), b, /[^0-9]+/); print b[3], t }' <<< "$U" |
     awk -v f="$F" '$1 > f' | sort -n | head -1 | cut -d' ' -f2-; }
-awake; A shell am start --activity-clear-task -n com.gestura.app/.MainActivity >/dev/null; sleep 6
+awake; A shell am start --activity-clear-task -n com.gesturemate.app/com.gesturemate.app.MainActivity >/dev/null; sleep 6
 T=no; ui_tap "Excluded apps" && T=yes
 X=no; ui_tap "Settings" && X=yes
 A shell input keyevent KEYCODE_BACK; sleep 2
@@ -1137,24 +1137,24 @@ pref excluded_apps
 result "excluded apps are pinned to the top; a search with no match says so" $r "opened $T, excluded $X, first '${FIRST:-?}', no-match $N"
 home
 
-# Setup's privacy step lists what Gestura never does. (With the service on, setup is skipped.)
+# Setup's privacy step lists what GestureMate never does. (With the service on, setup is skipped.)
 SVCS=$(A shell settings get secure enabled_accessibility_services | tr -d '\r')
 A shell settings put secure enabled_accessibility_services null; sleep 2
 pref onboarded --ez value false
-awake; A shell am start --activity-clear-task -n com.gestura.app/.MainActivity >/dev/null; sleep 6
+awake; A shell am start --activity-clear-task -n com.gesturemate.app/com.gesturemate.app.MainActivity >/dev/null; sleep 6
 T=no; ui_tap "Get started" && T=yes
 N=no; ui_tap "Never reads the text on your screen" && N=yes
 pref onboarded --ez value true
-# A fresh Gestura, so the next check doesn't find setup still open.
-A shell am start --activity-clear-task -n com.gestura.app/.MainActivity >/dev/null; sleep 4
+# A fresh GestureMate, so the next check doesn't find setup still open.
+A shell am start --activity-clear-task -n com.gesturemate.app/com.gesturemate.app.MainActivity >/dev/null; sleep 4
 service_back "$SVCS"
 [[ $T = yes && $N = yes ]] && r=ok || r=no
-result "setup's privacy step lists what Gestura never does" $r "started $T, never-row $N"
+result "setup's privacy step lists what GestureMate never does" $r "started $T, never-row $N"
 home
 
 # TalkBack hears what the island's size preview shows.
 # The preview is below the fold: scroll down to it.
-T=no; gestura_page "Use Island" ISLAND && T=yes
+T=no; gesturemate_page "Use Island" ISLAND && T=yes
 L=""
 for _ in 1 2 3 4 5 6; do
   L=$(ui | tr '>' '\n' | grep -oE 'content-desc="Island size: [^"]+"' | head -1)
@@ -1181,21 +1181,21 @@ page_clipped() { local i c; for i in 1 2 3; do c=$(ui | clipped "$2"); [ -n "$c"
 FS=$(A shell settings get system font_scale | tr -d '\r')
 A shell settings put system font_scale 2.0; sleep 3
 C=""
-awake; A shell am start --activity-clear-task -n com.gestura.app/.MainActivity >/dev/null; sleep 6
-C+=$(page_clipped Home Gestura)
-gestura_page "Use Island" ISLAND && C+=$(page_clipped Island Island)
-gestura_page "Use Chop chop" CHOP && C+=$(page_clipped Chop "Chop chop")
-gestura_page "Use Edge gestures" EDGE && C+=$(page_clipped Edge "Edge gestures")
-A shell am start --activity-clear-task -n com.gestura.app/.MainActivity >/dev/null; sleep 6
+awake; A shell am start --activity-clear-task -n com.gesturemate.app/com.gesturemate.app.MainActivity >/dev/null; sleep 6
+C+=$(page_clipped Home GestureMate)
+gesturemate_page "Use Island" ISLAND && C+=$(page_clipped Island Island)
+gesturemate_page "Use Chop chop" CHOP && C+=$(page_clipped Chop "Chop chop")
+gesturemate_page "Use Edge gestures" EDGE && C+=$(page_clipped Edge "Edge gestures")
+A shell am start --activity-clear-task -n com.gesturemate.app/com.gesturemate.app.MainActivity >/dev/null; sleep 6
 ui_tap "Excluded apps" && C+=$(page_clipped "Excluded apps" "Excluded apps")
 # The disclosure page: its text must stop above the Not now / Agree buttons, not run under them.
 SVCS=$(A shell settings get secure enabled_accessibility_services | tr -d '\r')
 A shell settings put secure enabled_accessibility_services null; sleep 2
 pref disclosure_agreed --ez value false
-A shell am start --activity-clear-task -n com.gestura.app/.MainActivity >/dev/null; sleep 6
-ui_tap "Open accessibility settings" && C+=$(page_clipped Disclosure "Before you turn on Gestura")
+A shell am start --activity-clear-task -n com.gesturemate.app/com.gesturemate.app.MainActivity >/dev/null; sleep 6
+ui_tap "Open accessibility settings" && C+=$(page_clipped Disclosure "Before you turn on GestureMate")
 pref disclosure_agreed
-A shell am start --activity-clear-task -n com.gestura.app/.MainActivity >/dev/null; sleep 4
+A shell am start --activity-clear-task -n com.gesturemate.app/com.gesturemate.app.MainActivity >/dev/null; sleep 4
 service_back "$SVCS"
 fontscale_back
 [ -z "$C" ] && r=ok || r=no
@@ -1216,7 +1216,7 @@ find_text() {
 # The volume page's card reports a double press and runs nothing (the flashlight stays off).
 if rooted; then
   on volume_on; torch_off; T="page missing: $PAGE"
-  if gestura_page "Use Press a volume key twice" VOLUME && find_text "Try it" >/dev/null; then
+  if gesturemate_page "Use Press a volume key twice" VOLUME && find_text "Try it" >/dev/null; then
     clear_log; presses 115 2
     # The card's result lasts 1.8 s, less than a uiautomator dump takes: the debug build logs it.
     [[ "$(glog)" == *"try it VOLUME hit up=true"* ]] && G=yes || G=no
@@ -1233,7 +1233,7 @@ fi
 # dump takes: the debug build logs each verdict.
 pref double_tap_ms --ei value 600
 T="page or pad missing: $PAGE"; HIT=""; SLOW=""
-if gestura_page "Use Double-tap" DOUBLE_TAP && XY=$(find_text "Double-tap here"); then
+if gesturemate_page "Use Double-tap" DOUBLE_TAP && XY=$(find_text "Double-tap here"); then
   read -r PX PY <<<"$XY"
   clear_log; A shell "input tap $PX $PY; input tap $PX $PY"; sleep 1
   HIT=$(glog | grep -oE "pad HIT [0-9]+ ms" | tail -1)
@@ -1251,8 +1251,8 @@ pref double_tap_ms; home
 # ---- Pause ---------------------------------------------------------------------------------
 # The Quick Settings tile pauses every gesture: a double-tap on Home does nothing until it's
 # tapped again. Then pause survives the service restarting, with the handles and bubble hidden.
-TILE=com.gestura.app/.PauseTile
-paused_pref() { A shell run-as com.gestura.app cat shared_prefs/gestura_device.xml 2>/dev/null | grep -c 'name="paused" value="true"'; }
+TILE=com.gesturemate.app/com.gesturemate.app.PauseTile
+paused_pref() { A shell run-as com.gesturemate.app cat shared_prefs/gesturemate_device.xml 2>/dev/null | grep -c 'name="paused" value="true"'; }
 A shell cmd statusbar add-tile $TILE >/dev/null; sleep 1
 home; A shell cmd statusbar click-tile $TILE >/dev/null; sleep 1.5; collapse
 P=$(paused_pref); home; clear_log; double_tap; W1=$(wake)
@@ -1278,23 +1278,23 @@ pref island_on; pref edge_on; pref edge_right_on; pref edge_left_on; pref bubble
 # Status page lists the row, and its Fix opens Android's access screen.
 # Notification access brings Do Not Disturb access with it (Android grants both), so the island's
 # listener is off for this and put back after.
-LST=com.gestura.app/com.gestura.app.island.IslandListener
+LST=com.gesturemate.app/com.gesturemate.app.island.IslandListener
 LST_ON=$(A shell settings get secure enabled_notification_listeners | grep -c "island.IslandListener")
-A shell cmd notification disallow_listener $LST; A shell cmd notification disallow_dnd com.gestura.app; sleep 1
+A shell cmd notification disallow_listener $LST; A shell cmd notification disallow_dnd com.gesturemate.app; sleep 1
 on chop_on; pref chop_action --es value DO_NOT_DISTURB
-awake; A shell am start --activity-clear-task -n com.gestura.app/.MainActivity >/dev/null; sleep 3
+awake; A shell am start --activity-clear-task -n com.gesturemate.app/com.gesturemate.app.MainActivity >/dev/null; sleep 3
 ui | grep -qE 'text="[0-9]+ things? needs? attention"' && r=ok || r=no
 result "Home's card says something needs attention" $r "$(ui | tr '>' '\n' | grep -oE 'text="[^"]+"' | head -4 | tr '\n' ' ')"
 # The same way in as a tapped "Needs access" message.
 # NEW_TASK | SINGLE_TOP, as the app's own intent: without SINGLE_TOP the open app just comes forward.
-A shell am start -f 0x30000000 -n com.gestura.app/.MainActivity --ez com.gestura.app.STATUS true >/dev/null; sleep 3
+A shell am start -f 0x30000000 -n com.gesturemate.app/com.gesturemate.app.MainActivity --ez com.gesturemate.app.STATUS true >/dev/null; sleep 3
 if ui_has "Do Not Disturb access" && ui_tap "Fix"; then
   T=$(top_activity); [[ "$T" == com.android.settings* ]] && r=ok || r=no
 else
   T="row or Fix missing: $(ui | tr '>' '\n' | grep -oE 'text="[^"]+"' | head -6 | tr '\n' ' ')"; r=no
 fi
 result "the Status page lists a missing permission and Fix opens it" $r "$T"
-A shell cmd notification allow_dnd com.gestura.app; pref chop_action; pref chop_on; home
+A shell cmd notification allow_dnd com.gesturemate.app; pref chop_action; pref chop_on; home
 [ "$LST_ON" -ge 1 ] && A shell cmd notification allow_listener $LST
 
 # Stage 8: each file adds one s8_* function, using the helpers above.
@@ -1305,7 +1305,7 @@ s8_motion; s8_edge; s8_widgets; s8_stack; s8_bubble; s8_actions
 . "$(dirname "$0")/checks/s9-record.sh"; s9_record
 # Stage 8's phone-only values (widget list, awake consent, button hide/tuck, app shortcuts) were
 # written above: none of them may reach the backed-up file.
-SET=$(A shell run-as com.gestura.app cat shared_prefs/gestura.xml 2>/dev/null)
+SET=$(A shell run-as com.gesturemate.app cat shared_prefs/gesturemate.xml 2>/dev/null)
 ! grep -qE "$DEVICE_KEYS_RE" <<< "$SET" && r=ok || r=no
 result "Stage 8's phone-specific values stay out of the backed-up file" $r "settings has: $(grep -oE "$DEVICE_KEYS_RE" <<< "$SET" | tr '\n' ' ')"
 
@@ -1313,7 +1313,7 @@ result "Stage 8's phone-specific values stay out of the backed-up file" $r "sett
 for k in status_bar_in_apps pocket_guard edge_on edge_left_on edge_right_on edge_right_position edge_right_length_dp   bubble_on brightness_slide_on volume_on flip_on put_away_on wave_on motion_lock_screen island_on island_peek_all island_reply island_volume panel_style panel_items panel_strip_columns triple_action; do pref $k; done
 dnd_off
 
-C=$(A logcat -d -b crash | grep -c "com.gestura.app")
+C=$(A logcat -d -b crash | grep -c "com.gesturemate.app")
 [ "$C" = 0 ] && r=ok || r=no; result "no crashes" $r "$C crash lines"
 
 echo "$FAILED failed"

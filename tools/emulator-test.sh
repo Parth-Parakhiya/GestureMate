@@ -1,5 +1,5 @@
 #!/bin/bash
-# Boots a headless emulator, installs the debug build of Gestura and runs the
+# Boots a headless emulator, installs the debug build of GestureMate and runs the
 # on-device checks: the double-tap core here, then every other gesture
 # (tools/gesture-checks.sh). Run it after Android updates or detection changes.
 #
@@ -16,7 +16,7 @@ SDK=${ANDROID_HOME:?set ANDROID_HOME to your Android SDK}
 EXE=""; [ -f "$SDK/platform-tools/adb.exe" ] && EXE=".exe"
 ADB="$SDK/platform-tools/adb$EXE"
 APK="$(dirname "$0")/../app/build/outputs/apk/debug/app-debug.apk"
-AVD=tapnap_api${API//./_}
+AVD=gesturemate_api${API//./_}
 AVD_DIR=${ANDROID_AVD_HOME:-$HOME/.android/avd}
 PORT=$((5560 + 2 * (${API%%.*} - 30)))
 SERIAL=emulator-$PORT
@@ -35,7 +35,7 @@ A() {
   done
   return 1
 }
-pref() { A shell am broadcast -n com.gestura.app/.DebugPrefsReceiver --es key "$1" "${@:2}" >/dev/null; }
+pref() { A shell am broadcast -n com.gesturemate.app/com.gesturemate.app.DebugPrefsReceiver --es key "$1" "${@:2}" >/dev/null; }
 # Notifications on the lock screen (e.g. Android's "Set a screen lock" reminder, which
 # Safety Center re-posts a while after the lock screen is turned on) can sit where the
 # lock-screen checks tap. Snooze them before each of those checks.
@@ -76,12 +76,12 @@ sleep 20  # first boot: let the launcher and Play services settle
 
 # A build signed with another key (e.g. a release build) blocks the update.
 if ! A install -r "$APK" >/dev/null 2>&1; then
-  A uninstall com.gestura.app >/dev/null 2>&1
+  A uninstall com.gesturemate.app >/dev/null 2>&1
   A install "$APK" >/dev/null 2>&1 || { echo "FAIL could not install $APK"; exit 1; }
 fi
 echo "installed"
-A shell pm clear com.gestura.app >/dev/null   # start from default settings, whatever earlier runs left
-A shell settings put secure enabled_accessibility_services com.gestura.app/com.gestura.app.GesturaService
+A shell pm clear com.gesturemate.app >/dev/null   # start from default settings, whatever earlier runs left
+A shell settings put secure enabled_accessibility_services com.gesturemate.app/com.gesturemate.app.GestureMateService
 A shell settings put secure accessibility_enabled 1
 A shell settings put system screen_off_timeout 600000
 A shell locksettings set-disabled false >/dev/null    # emulators ship with no lock screen
@@ -91,18 +91,18 @@ pref debug_dump --ez value true
 snooze_all
 sleep 6
 # Writing the same value again doesn't always rebind a service the install stopped: make sure it's running.
-bound() { A shell dumpsys accessibility | grep "Bound services" | grep -q "label=Gestura"; }
+bound() { A shell dumpsys accessibility | grep "Bound services" | grep -q "label=GestureMate"; }
 for _ in 1 2 3; do
   bound && break
-  echo "note: Gestura's service wasn't bound, enabling it again"
+  echo "note: GestureMate's service wasn't bound, enabling it again"
   A shell settings put secure enabled_accessibility_services null; sleep 2
-  A shell settings put secure enabled_accessibility_services com.gestura.app/com.gestura.app.GesturaService; sleep 6
+  A shell settings put secure enabled_accessibility_services com.gesturemate.app/com.gesturemate.app.GestureMateService; sleep 6
 done
-bound || { echo "FAIL Gestura's accessibility service won't start"; exit 1; }
+bound || { echo "FAIL GestureMate's accessibility service won't start"; exit 1; }
 
 read -r W H < <(A shell wm size | tail -1 | sed 's/.*: //; s/x/ /' | tr -d '\r')
 CX=$((W / 2)); CY=$((H * 40 / 100)); SB=$((H / 70)); LY=$((H * 22 / 100))
-log()    { A logcat -d -s Gestura | cut -c32- | grep -E "run |blocked" | tail -2 | tr '\n' ' '; }
+log()    { A logcat -d -s GestureMate | cut -c32- | grep -E "run |blocked" | tail -2 | tr '\n' ' '; }
 wake()   { A shell dumpsys power | grep -E "^  mWakefulness=" | tr -d ' \r' | sed 's/mWakefulness=//'; }
 focus()  { A shell dumpsys window | grep -oE "mCurrentFocus=[^}]+" | head -1; }
 unlock() { A shell input keyevent KEYCODE_WAKEUP; sleep 1; A shell wm dismiss-keyguard; sleep 1.5; A shell input keyevent KEYCODE_HOME; sleep 2; }
@@ -157,7 +157,7 @@ result "home double-tap locks" $r "$S | $L"
 if lockscreen; then
   tap2 $CX "$(free_y)"
   L=$(log); S=$(wake); [[ "$L" == *"run LOCK on LOCK_SCREEN -> true"* && "$S" != Awake ]] && r=ok || r=no
-  result "lock-screen double-tap turns display off" $r "$S | $L | $(A logcat -d -s Gestura | cut -c32- | tail -5 | tr '
+  result "lock-screen double-tap turns display off" $r "$S | $L | $(A logcat -d -s GestureMate | cut -c32- | tail -5 | tr '
 ' ' ') | $(A shell cmd notification list | tr '
 ' ' ')"
 else skip "lock-screen double-tap turns display off" "lock screen never appeared"; fi
@@ -192,7 +192,7 @@ result "status-bar double-tap in an app locks" $r "$S | $L"
 SERIAL=$SERIAL ADB="$ADB" "$(dirname "$0")/gesture-checks.sh" | grep -v ' failed$'
 FAILED=$((FAILED + ${PIPESTATUS[0]}))
 
-C=$(A logcat -d -b crash | grep -c "com.gestura.app")
+C=$(A logcat -d -b crash | grep -c "com.gesturemate.app")
 [ "$C" = 0 ] && r=ok || r=no; result "no crashes" $r "$C crash lines"
 
 echo "$FAILED failed"

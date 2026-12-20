@@ -3,10 +3,10 @@
 W1=${S8_WIDGET_1:-com.google.android.deskclock/com.android.alarmclock.DigitalAppWidgetProvider}
 W2=${S8_WIDGET_2:-com.google.android.calendar/com.android.calendar.widget.CalendarAppWidgetProvider}
 
-s8_widget_entries() { A shell run-as com.gestura.app cat shared_prefs/gestura_device.xml 2>/dev/null | tr -d '\r' | grep -oE 'name="island_widgets">[^<]*' | sed 's/.*>//'; }
+s8_widget_entries() { A shell run-as com.gesturemate.app cat shared_prefs/gesturemate_device.xml 2>/dev/null | tr -d '\r' | grep -oE 'name="island_widgets">[^<]*' | sed 's/.*>//'; }
 
 s8_widgets() {
-  A shell appwidget grantbind --package com.gestura.app
+  A shell appwidget grantbind --package com.gesturemate.app
   pref island_widgets
   ibr --es island_widget "$W1"
   ibr --es island_widget "$W2"

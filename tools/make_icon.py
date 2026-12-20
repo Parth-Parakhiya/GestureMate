@@ -1,4 +1,4 @@
-"""Generate Gestura's icons (launcher layers, themed icon, status-bar icon, store icon) and the
+"""Generate GestureMate's icons (launcher layers, themed icon, status-bar icon, store icon) and the
 Play Store feature graphic from one geometry.
 
 Design: a hand tapping with its index finger, with a double ripple above the fingertip
@@ -240,7 +240,7 @@ def render(size, circle):
 
 
 FONTS = "C:/Windows/Fonts"  # Segoe UI, as in the original banner
-TITLE, TAGLINE = "Gestura", ["Double-tap to lock, and more", "gestures from other phones"]
+TITLE, TAGLINE = "GestureMate", ["Double-tap to lock, and more", "gestures from other phones"]
 
 
 def feature_graphic(path):
@@ -272,10 +272,17 @@ def feature_graphic(path):
     img.alpha_composite(shadow.filter(ImageFilter.GaussianBlur(18 * SS)))
     img.alpha_composite(icon, (cx - icon_px // 2, cy - icon_px // 2))
     d = ImageDraw.Draw(img)
-    title = ImageFont.truetype(os.path.join(FONTS, "segoeuib.ttf"), 112 * SS)
-    tag = ImageFont.truetype(os.path.join(FONTS, "segoeui.ttf"), 38 * SS)
     x = 405 * SS
-    d.text((x, 148 * SS), TITLE, font=title, fill=(31, 33, 64))
+    # The largest size up to 112 px that keeps the name inside the banner (40 px right margin),
+    # lowered by what it lost so it still sits just above the tagline.
+    size = 112
+    while size > 40:
+        title = ImageFont.truetype(os.path.join(FONTS, "segoeuib.ttf"), size * SS)
+        if d.textlength(TITLE, font=title) <= (W_ - 40) * SS - x:
+            break
+        size -= 2
+    tag = ImageFont.truetype(os.path.join(FONTS, "segoeui.ttf"), 38 * SS)
+    d.text((x, (148 + (112 - size)) * SS), TITLE, font=title, fill=(31, 33, 64))
     for i, line in enumerate(TAGLINE):
         d.text((x, (300 + i * 54) * SS), line, font=tag, fill=(84, 88, 122))
     img.convert("RGB").resize((W_, H_), Image.LANCZOS).save(path)
@@ -285,7 +292,7 @@ if __name__ == "__main__":
     repo, preview = sys.argv[1], sys.argv[2]
     d = os.path.join(repo, "app", "src", "main", "res", "drawable")
     for name, body in [("ic_launcher_foreground", foreground()), ("ic_launcher_background", background()),
-                       ("ic_launcher_monochrome", monochrome()), ("ic_stat_gestura", status())]:
+                       ("ic_launcher_monochrome", monochrome()), ("ic_stat_gesturemate", status())]:
         with open(os.path.join(d, name + ".xml"), "w", encoding="utf-8", newline="\n") as fh:
             fh.write(body)
     render(512, False).convert("RGB").save(os.path.join(repo, "store", "icon-512.png"))

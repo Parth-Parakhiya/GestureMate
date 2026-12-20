@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Gestura"
+rootProject.name = "GestureMate"
 include(":app")

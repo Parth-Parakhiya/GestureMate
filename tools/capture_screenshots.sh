@@ -8,7 +8,7 @@
 # Then frame them (caption + phone) with: python tools/store_screenshots.py build/screenshots-raw store/screenshots
 #
 # Needs an emulator that is already booted (1080x2400, 420 dpi) with the debug build installed and
-# Gestura's accessibility service on. It refuses any serial that is not an emulator. At the end it puts
+# GestureMate's accessibility service on. It refuses any serial that is not an emulator. At the end it puts
 # back what it changed: app locale, UI mode, lock screen setting, accessibility and notification
 # listener lists, POST_NOTIFICATIONS, demo-mode status bar, battery state and the gesture settings it
 # toggles. Not undone: `appwidget grantbind` (no revoke command; harmless on a debug emulator).
@@ -42,8 +42,8 @@ for prop in ro.kernel.qemu ro.boot.qemu; do
   [ "$(A shell getprop $prop | tr -d '\r')" = 1 ] && IS_EMU=1
 done
 [ "${IS_EMU:-}" = 1 ] || { echo "refusing $SERIAL: not running as an emulator (qemu property is not 1)"; exit 1; }
-APP=com.gestura.app
-SVC=$APP/$APP.GesturaService
+APP=com.gesturemate.app
+SVC=$APP/com.gesturemate.app.GestureMateService
 pref() { A shell am broadcast -n $APP/.DebugPrefsReceiver --es key "$1" "${@:2}" >/dev/null; sleep 0.5; }
 on()  { pref "$1" --ez value true; }
 off() { pref "$1" --ez value false; }
@@ -123,7 +123,7 @@ A shell cmd locale set-app-locales $APP --locales $TAG
 A shell settings put secure enabled_accessibility_services $SVC
 A shell settings put secure accessibility_enabled 1
 A shell pm grant $APP android.permission.POST_NOTIFICATIONS 2>/dev/null
-A shell cmd notification allow_listener $APP/$APP.island.IslandListener
+A shell cmd notification allow_listener $APP/com.gesturemate.app.island.IslandListener
 A shell appwidget grantbind --package $APP
 A shell locksettings set-disabled true >/dev/null
 A shell dumpsys battery unplug   # no charging card on the island, no bolt in the status bar
@@ -140,7 +140,7 @@ pref island_widgets
 pref island_collapse_s --ei value 600   # an open stack closes after 6 s by default; the shot takes longer
 
 # 1 welcome: the first onboarding page.
-# (With the service on, Gestura skips the intro for what it takes to be an existing user.)
+# (With the service on, GestureMate skips the intro for what it takes to be an existing user.)
 A shell settings delete secure enabled_accessibility_services; sleep 3
 pref onboarded --ez value false
 home; fresh_app; shot welcome

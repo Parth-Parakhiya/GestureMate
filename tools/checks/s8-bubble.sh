@@ -36,8 +36,8 @@ s8_bubble() {
   local KT0 KT1 KS=no
   read -r _ KT0 _ _ < <(bubble | head -1)
   clear_log
-  # A fresh Gestura (clear task): earlier checks leave it on other pages (the Status page has no search).
-  A shell am start --activity-clear-task -n com.gestura.app/.MainActivity >/dev/null; sleep 3
+  # A fresh GestureMate (clear task): earlier checks leave it on other pages (the Status page has no search).
+  A shell am start --activity-clear-task -n com.gesturemate.app/com.gesturemate.app.MainActivity >/dev/null; sleep 3
   ui_tap "Search settings" && KS=yes; sleep 2
   read -r _ KT1 _ _ < <(bubble | head -1)
   [[ "$(glog | grep -c 'bubble above keyboard')" -ge 1 && -n "${KT0:-}" && -n "${KT1:-}" && "$KT1" -lt "$KT0" ]] && r=ok || r=no
