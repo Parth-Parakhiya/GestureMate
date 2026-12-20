@@ -48,7 +48,13 @@ pref() { A shell am broadcast -n $APP/.DebugPrefsReceiver --es key "$1" "${@:2}"
 on()  { pref "$1" --ez value true; }
 off() { pref "$1" --ez value false; }
 ibr() { A shell am broadcast -n $APP/.DebugPrefsReceiver "$@" >/dev/null; sleep 0.8; }
-shot() { A exec-out screencap -p > "$OUT/$1.png"; echo "  $1"; }
+# A display that went to sleep captures as solid black, so a shot is taken only while it is awake.
+awake() { A shell dumpsys power | grep -q "mWakefulness=Awake"; }
+shot() {
+  awake || { A shell input keyevent KEYCODE_WAKEUP; sleep 1.5; }
+  awake || { echo "  $1: FAILED, the display will not wake"; exit 1; }
+  A exec-out screencap -p > "$OUT/$1.png"; echo "  $1"
+}
 home() { A shell input keyevent KEYCODE_HOME; sleep 1.5; }
 fresh_app() { A shell am start --activity-clear-task -n $APP/.MainActivity >/dev/null; sleep 3.5; }
 demo() { A shell am broadcast -a com.android.systemui.demo "$@" >/dev/null; }
@@ -66,6 +72,8 @@ scroll_to() {
     A shell input swipe 540 1700 540 $((1700 - d)) 1200; sleep 1
   done
 }
+# A fresh boot may already have timed the display out: wake it before the first scene.
+A shell input keyevent KEYCODE_WAKEUP; sleep 1; A shell wm dismiss-keyguard; sleep 1
 swipe_up() { A shell input swipe 540 $1 540 $2 400; sleep 0.8; }
 
 # Gesture/app prefs the run touches: the old value (or none) is read first and put back at the end.
