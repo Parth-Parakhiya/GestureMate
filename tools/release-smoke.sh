@@ -12,7 +12,7 @@
 #   --apk    release APK (default app/build/outputs/apk/release/app-release.apk)
 #
 # It uninstalls any debug build, installs the release build, enables the service,
-# walks Home -> every gesture page -> Status -> Search, double-taps the home
+# walks Home -> every gesture page -> the recording page (record, Send) -> Status -> Search, double-taps the home
 # screen and checks the display turned off, then scans logcat for crashes and
 # class-lookup errors. Afterwards it reinstalls the debug build if there is one.
 # Prints PASS/FAIL/SKIP per step; exits non-zero on any FAIL. Emulators only.
@@ -238,6 +238,36 @@ if tap_label "Report"; then
   if has "Email" && has "GitHub" && has "Cancel"; then pass "settings: Report a problem dialog"; tap_label "Cancel"
   else fail "settings: Report a problem dialog did not render"; back; fi
 else fail "settings: Report row not found on Home"; fi
+
+# Testers' recording page (a long press on "Report a problem"): open it, record a few seconds, check
+# the recording is offered, and that Send opens the share sheet (it goes through FileProvider, which R8
+# could break). A screen read briefly suppresses accessibility services and the service going away ends
+# a recording on purpose, so the first read after Start is what ends this one: a file is offered either way.
+to_home_page
+REC_XY=""
+for _ in 1 2 3 4 5 6 7; do dump; REC_XY=$(find_xy "Report a problem"); [ -n "$REC_XY" ] && break; A shell input swipe 540 1900 540 800 250; sleep 1; done
+if [ -z "$REC_XY" ]; then fail "recording: Report a problem row not found on Home"
+else
+  A shell input swipe $REC_XY $REC_XY 1500; sleep 2
+  opened=0; for _ in 1 2 3 4 5; do dump && has "Record your gestures" && { opened=1; break; }; sleep 1; done
+  if [ $opened = 0 ]; then fail "recording: holding Report a problem did not open the recording page"
+  elif ! has "Start"; then pass "recording: page opens"; fail "recording: no Start button (service off, or a recording already waiting)"
+  else
+    pass "recording: page opens"
+    A shell input tap $(find_xy "Start"); sleep 5
+    ready=0; for _ in 1 2 3 4 5 6; do dump && has "A recording is ready to send." && { ready=1; break; }; sleep 1; done
+    if [ $ready = 0 ]; then fail "recording: nothing offered to send after Start and a few seconds"
+    else
+      pass "recording: a few seconds recorded and offered to send"
+      A shell input tap $(find_xy "Send recording"); sleep 3
+      TOP=$(A shell dumpsys activity activities | tr -d '\r' | grep -m1 topResumedActivity)
+      if printf '%s' "$TOP" | grep -qiE "chooser|resolver"; then pass "recording: Send opens the share sheet"
+      else fail "recording: Send did not open the share sheet (${TOP:-no top activity})"; fi
+      back; sleep 1
+      dump && has "Delete" && tap_label "Delete"
+    fi
+  fi
+fi
 
 # Status: tap the status card at the top of Home
 to_home_page
