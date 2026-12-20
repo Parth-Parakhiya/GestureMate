@@ -1,1 +1,1 @@
-Gestura: apagar con gestos
+Gestura: gestos y apagado

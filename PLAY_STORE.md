@@ -18,7 +18,7 @@ Before each new release, raise `versionCode` (and usually `versionName`) in `app
 
 ## 3. Create the app in Play Console
 
-- **App name (store title):** Gestura: Screen Off Gestures (28 of 30 characters), and the same pattern in each language (`store/listings/<locale>/title.txt`). The name comes first and matches the installed app (`app_name` in the APK); the short phrase after it tells Play search what the app does. Keep it to that one phrase: Play rejects keyword-stuffed titles.
+- **App name (store title):** Gestura: Gestures & Screen Off (30 of 30 characters), and the same pattern in each language (`store/listings/<locale>/title.txt`). The name comes first and matches the installed app (`app_name` in the APK); the short phrase after it tells Play search what the app does. Keep it to that one phrase: Play rejects keyword-stuffed titles.
 - **Package:** `com.gestura.app`. It can't change after the first upload.
 - **Default language:** English
 - **App or game:** App. **Free or paid:** Free
