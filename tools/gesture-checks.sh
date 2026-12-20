@@ -38,7 +38,7 @@ dnd_off() {
 }
 result() { if [ "$2" = ok ]; then echo "PASS  $1"; else echo "FAIL  $1   [$3]"; FAILED=$((FAILED + 1)); fi; }
 # Keys that belong to this phone (Prefs.DEVICE_KEYS and app shortcuts): never in the backed-up file.
-DEVICE_KEYS_RE='name="(bubble_y|bubble_side|bubble_tucked|bubble_hidden_until|edge_left_position|edge_right_position|island_widgets|island_widget_id|island_widget_pkg|motion_awake_ok|app_shortcut_[^"]*)"'
+DEVICE_KEYS_RE='name="(bubble_y|bubble_side|bubble_tucked|bubble_hidden_until|edge_left_position|edge_right_position|island_widgets|island_widget_id|island_widget_pkg|motion_awake_ok|awake_budget_day|awake_budget_ms|app_shortcut_[^"]*)"'
 glog()   { A logcat -d -s Gestura | cut -c32-; }
 clear_log() { A logcat -c; }
 focus()  { A shell dumpsys window | grep -oE "mCurrentFocus=[^}]+" | head -1; }
@@ -1300,6 +1300,9 @@ A shell cmd notification allow_dnd com.gestura.app; pref chop_action; pref chop_
 # Stage 8: each file adds one s8_* function, using the helpers above.
 for f in "$(dirname "$0")"/checks/s8-*.sh; do . "$f"; done
 s8_motion; s8_edge; s8_widgets; s8_stack; s8_bubble; s8_actions
+# Release prep: awake mode's daily budget and pocket release; the testers' recording page.
+. "$(dirname "$0")/checks/s9-awake.sh"; s9_awake
+. "$(dirname "$0")/checks/s9-record.sh"; s9_record
 # Stage 8's phone-only values (widget list, awake consent, button hide/tuck, app shortcuts) were
 # written above: none of them may reach the backed-up file.
 SET=$(A shell run-as com.gestura.app cat shared_prefs/gestura.xml 2>/dev/null)

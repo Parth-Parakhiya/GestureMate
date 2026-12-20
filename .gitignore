@@ -13,3 +13,4 @@ signing/
 *.keystore
 keystore.properties
 battery-runs/
+__pycache__/

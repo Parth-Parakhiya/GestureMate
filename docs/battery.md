@@ -26,6 +26,8 @@ Snapshots land in `battery-runs/<yyyy-mm-dd-HHMM>-<label>/` (git-ignored).
 | chop screen-off | Chop with screen-off detection in awake mode, stillness at the default |
 | everything off | All Gestura gestures off (baseline) |
 
+Awake mode (the "chop screen-off" row, on phones without wake-up motion sensors) is capped at 90 minutes a day and is released while the phone is in a pocket (proximity covered for 10 seconds, on phones with a wake-up proximity sensor). Once the cap is reached, screen-off detection pauses until local midnight. So a night with the phone on a bedside table can hold the awake lock for at most 90 minutes of the night, and a phone in a pocket holds it less. To measure the worst case, run the chop screen-off night with the phone lying out in the open, and expect the drain to stop once the cap is reached. Compare against the baseline per hour as usual, and expect Wake ms/h to level off at the cap.
+
 ## What compare prints
 
 Elapsed hours; charge counter drop in uAh and uAh/h (from `dumpsys battery`); Gestura CPU ms/h, wake lock count and ms per hour, and sensor ms/h from the batterystats checkin lines for Gestura's uid. A field the phone did not report shows `n/a`.

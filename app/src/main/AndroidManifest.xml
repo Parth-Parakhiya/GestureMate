@@ -85,6 +85,17 @@
         android:label="@string/app_name"
         android:theme="@style/Theme.Gestura">
 
+        <!-- Tester recordings (RecordingPage): only files/recordings/, handed to the share sheet. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.recordings"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/recording_paths" />
+        </provider>
+
         <activity
             android:name=".MainActivity"
             android:exported="true">

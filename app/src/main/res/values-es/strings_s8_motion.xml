@@ -8,4 +8,5 @@
     <string name="s8_awake_ok">Activar</string>
     <string name="s8_still_too">También cuando está quieto</string>
     <string name="s8_still_too_sub">Funciona incluso después de que el teléfono haya estado quieto. Gasta más batería por la noche.</string>
+    <string name="awake_paused">En pausa hasta mañana: la detección con la pantalla apagada ha mantenido el teléfono despierto 90 minutos hoy, el límite diario que ahorra batería.</string>
 </resources>

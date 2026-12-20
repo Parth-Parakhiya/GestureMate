@@ -10,6 +10,7 @@ import android.hardware.TriggerEvent
 import android.hardware.TriggerEventListener
 import android.media.AudioManager
 import android.media.AudioPlaybackConfiguration
+import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.Looper
@@ -18,6 +19,8 @@ import android.os.SystemClock
 import android.util.Log
 import java.io.BufferedWriter
 import java.io.File
+import java.io.FileOutputStream
+import java.time.LocalDate
 import java.util.Locale
 import kotlin.math.sqrt
 
@@ -68,14 +71,21 @@ fun awakeConsent(stored: Any?, screenOffOn: Set<String>): Set<String> = when (st
  * What awake mode does now. [holdLock]: hold the screen-off lock with the normal sensors on.
  * [watchStill]: feed [StillnessTracker] to let go once the phone lies still. [endStillness]: a
  * stillness release is over (screen on, switched off, or "Also while it lies still" turned on).
+ * [watchPocket]: keep proximity on to see whether the phone is in a pocket, or coming out of one.
  */
-data class AwakeDecision(val holdLock: Boolean, val watchStill: Boolean, val endStillness: Boolean)
+data class AwakeDecision(
+    val holdLock: Boolean,
+    val watchStill: Boolean,
+    val endStillness: Boolean,
+    val watchPocket: Boolean,
+)
 
 /**
  * [chopOff], [twistOff]: from [screenOffMode], so they carry the wake-up sensors and this phone's
  * consent. [hasSignificantMotion]: something can wake the phone after a stillness release; without
  * it the lock is never let go for stillness. [stillToo]: the user chose no stillness release.
- * [stillnessReached]: the lock was let go after the phone lay still.
+ * [stillnessReached]: the lock was let go after the phone lay still. [budgetExhausted]: today's
+ * [AwakeBudget] is used up. [pocketed]: the phone has been covered long enough ([PocketTimer]).
  */
 fun awakeDecision(
     screenOn: Boolean,
@@ -84,12 +94,19 @@ fun awakeDecision(
     hasSignificantMotion: Boolean,
     stillToo: Boolean,
     stillnessReached: Boolean,
+    budgetExhausted: Boolean,
+    pocketed: Boolean,
 ): AwakeDecision {
     val wanted = !screenOn && (chopOff == ScreenOffMode.AWAKE || twistOff == ScreenOffMode.AWAKE)
     val releaseWhenStill = wanted && hasSignificantMotion && !stillToo
     val end = stillnessReached && !releaseWhenStill
-    val hold = wanted && (!stillnessReached || end)
-    return AwakeDecision(holdLock = hold, watchStill = hold && releaseWhenStill, endStillness = end)
+    val hold = wanted && (!stillnessReached || end) && !budgetExhausted && !pocketed
+    return AwakeDecision(
+        holdLock = hold,
+        watchStill = hold && releaseWhenStill,
+        endStillness = end,
+        watchPocket = wanted && !budgetExhausted,
+    )
 }
 
 /**
@@ -103,7 +120,9 @@ fun awakeDecision(
  *  - screen off on a phone without the wake-up sensor (awake mode, [ScreenOffMode.AWAKE]): the
  *    normal sensors at the screen-on rates, with the phone kept partly awake by a wake lock. After
  *    15 minutes lying still ([StillnessTracker]) the lock and sensors go until significant motion
- *    or the screen coming on.
+ *    or the screen coming on. Covered for 10 s ([PocketTimer], on a wake-up proximity sensor) they
+ *    go until it's uncovered, and once the lock has been held 90 minutes today ([AwakeBudget])
+ *    they go for the rest of the day.
  *
  * Switching between these keeps the detectors' state (see [typesStarting]), so a chop that
  * lights the screen, or one made just after it, isn't lost. A gesture detected with the screen
@@ -140,11 +159,20 @@ class MotionHub(
     private val screenOffLock = power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "gestura:screen-off").apply {
         setReferenceCounted(false)
     }
+    /**
+     * Awake mode's pocket watch, at screen-off: keeps the phone up until the proximity sensor's
+     * first reading, or the fallback a moment later. Timed, so it is never left held.
+     */
+    private val pocketWaitLock = power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "gestura:pocket-wait").apply {
+        setReferenceCounted(false)
+    }
     private val accel: Sensor? = sensors.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
     private val accelWake: Sensor? = sensors.getDefaultSensor(Sensor.TYPE_ACCELEROMETER, true)
     private val gyro: Sensor? = sensors.getDefaultSensor(Sensor.TYPE_GYROSCOPE)
     private val gyroWake: Sensor? = sensors.getDefaultSensor(Sensor.TYPE_GYROSCOPE, true)
     private val proximity: Sensor? = sensors.getDefaultSensor(Sensor.TYPE_PROXIMITY)
+    /** Awake mode's pocket watch. Without a wake-up proximity sensor there's no pocket release. */
+    private val proximityWake: Sensor? = sensors.getDefaultSensor(Sensor.TYPE_PROXIMITY, true)
     private val significantMotion: Sensor? = sensors.getDefaultSensor(Sensor.TYPE_SIGNIFICANT_MOTION)
 
     private val thread = HandlerThread("GesturaSensors").apply { start() }
@@ -199,6 +227,10 @@ class MotionHub(
     @Volatile private var nearRaw = 0f
     private var mediaStoppedAt = 0L
     private var recorder: BufferedWriter? = null
+    /** The tester's labelled recording (all builds), see [GestureLab.recording]. */
+    private var session: FileOutputStream? = null // sensor thread only: opened, written and closed there, in order
+    private var sessionOpen = false // main thread: whether an open is queued or done
+    private var sessionRows = RowBatch() // sensor thread: rows waiting for their once-a-second write
 
     private val playback = object : AudioManager.AudioPlaybackCallback() {
         override fun onPlaybackConfigChanged(configs: MutableList<AudioPlaybackConfiguration>?) {
@@ -226,6 +258,22 @@ class MotionHub(
         }
     }
 
+    /** When the awake lock was taken or last counted into the [AwakeBudget] (elapsedRealtime). Main thread. */
+    private var heldSince = 0L
+    /** While the awake lock is held: count its time, and let go once today's budget is spent. */
+    private val countTick = Runnable { onCountTick() }
+
+    // Awake mode's pocket watch ([watchPocket]). Main thread: the wake-up proximity sensor reports there.
+    private var pocketWatching = false
+    private val pocket = PocketWatch()
+    /** Proximity reports only on a change: this looks again once a cover would have lasted long enough. */
+    private val pocketCheck = Runnable { checkPocket() }
+    private val pocketWaitTimeout = Runnable { onPocketWaitOver() }
+    private val pocketListener = object : SensorEventListener {
+        override fun onSensorChanged(event: SensorEvent) = onPocketReading(event.values[0] < event.sensor.maximumRange)
+        override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
+    }
+
     val hasGyroscope: Boolean get() = gyro != null
     val hasProximity: Boolean get() = proximity != null
 
@@ -237,25 +285,40 @@ class MotionHub(
     fun update(screenOn: Boolean) {
         lastScreenOn = screenOn
         val testing = GestureLab.testing.value
+        val recording = GestureLab.recording.value != null
         // Paused: every sensor off, except for a gesture page's Try it card.
         val paused = Prefs.paused(context)
-        fun on(f: Feature) = (!paused && GesturePrefs.on(context, f.onKey)) || testing == f
+        fun userOn(f: Feature) = !paused && GesturePrefs.on(context, f.onKey)
+        fun on(f: Feature) = userOn(f) || testing == f || (recording && f in RECORDED)
         val chopOn = on(Feature.CHOP)
         val twistOn = on(Feature.TWIST) && gyro != null
-        // Per gesture: agreeing for chop mustn't start twist's restored "Screen off too".
+        // Per gesture: agreeing for chop mustn't start twist's restored "Screen off too". Screen-off
+        // modes follow the user's own switches only: a Try it card or a recording that runs a gesture
+        // that is off mustn't wake its left-over "Screen off too" (awake mode, its lock and budget).
         val awakeOk = Prefs.awakeConsent(context)
         val chopOff = screenOffMode(
-            chopOn && GesturePrefs.on(context, GesturePrefs.CHOP_SCREEN_OFF), accelWake != null, Feature.CHOP.name in awakeOk,
+            userOn(Feature.CHOP) && GesturePrefs.on(context, GesturePrefs.CHOP_SCREEN_OFF), accelWake != null,
+            Feature.CHOP.name in awakeOk,
         )
         val twistOff = screenOffMode(
-            twistOn && GesturePrefs.on(context, GesturePrefs.TWIST_SCREEN_OFF), gyroWake != null, Feature.TWIST.name in awakeOk,
+            userOn(Feature.TWIST) && gyro != null && GesturePrefs.on(context, GesturePrefs.TWIST_SCREEN_OFF),
+            gyroWake != null, Feature.TWIST.name in awakeOk,
         )
-        val decision = awakeDecision(
+        // Today's budget, read afresh: the first update after midnight starts a new day.
+        val budgetSpent = Prefs.awakeBudget(context).on(dayKey(LocalDate.now())).exhausted
+        val stillToo = GesturePrefs.on(context, GesturePrefs.MOTION_STILL_TOO)
+        fun decide(pocketed: Boolean) = awakeDecision(
             screenOn, chopOff, twistOff,
             hasSignificantMotion = significantMotion != null,
-            stillToo = GesturePrefs.on(context, GesturePrefs.MOTION_STILL_TOO),
+            stillToo = stillToo,
             stillnessReached = stillnessReached,
+            budgetExhausted = budgetSpent,
+            pocketed = pocketed,
         )
+        // Whether to watch doesn't depend on the pocket; what the watch has seen so far then does.
+        watchPocket(decide(pocketed = false).watchPocket)
+        val pocketed = pocketed()
+        val decision = decide(pocketed)
         if (decision.endStillness) endStillness()
         val a = Active(
             chop = chopOn,
@@ -297,20 +360,130 @@ class MotionHub(
             putAwayPocket = a.putAwayPocket && a.screenOn,
         )
         register(wanted(a), screenOn)
-        holdAwake(a.awake, why = if (stillnessReached) "still" else if (screenOn) "screen on" else "off")
+        val why = when {
+            stillnessReached -> "still"
+            screenOn -> "screen on"
+            budgetSpent -> "budget"
+            pocketed && pocketWatching -> "pocket"
+            else -> "off"
+        }
+        if (!screenOn && budgetSpent && (chopOff == ScreenOffMode.AWAKE || twistOff == ScreenOffMode.AWAKE)) {
+            log { "awake mode paused: today's budget is spent" }
+        }
+        holdAwake(a.awake, why)
     }
 
     /** Takes or lets go of the awake-mode lock; [why] it goes, for the log. Main thread. */
     @SuppressLint("WakelockTimeout") // held while the screen is off; released on screen-on, stillness or stop
     private fun holdAwake(on: Boolean, why: String) {
         if (on == screenOffLock.isHeld) return
+        main.removeCallbacks(countTick)
         if (on) {
             screenOffLock.acquire()
+            heldSince = SystemClock.elapsedRealtime()
             log { "awake lock on" }
+            val left = Prefs.awakeBudget(context).on(dayKey(LocalDate.now())).remainingMs
+            main.postDelayed(countTick, minOf(AwakeBudget.PERSIST_MS, left))
         } else {
+            countHeld()
             screenOffLock.release()
             log { "awake lock off $why" }
         }
+    }
+
+    /** Adds the lock's time since [heldSince] to today's [AwakeBudget] and stores it. Main thread. */
+    private fun countHeld(): AwakeCount {
+        val now = SystemClock.elapsedRealtime()
+        val count = countAwake(Prefs.awakeBudget(context), dayKey(LocalDate.now()), heldSince, now)
+        heldSince = now
+        Prefs.setAwakeBudget(context, count.budget)
+        log { "awake budget ${count.budget.usedMs / 1000}s of ${AwakeBudget.LIMIT_MS / 1000}s on ${count.budget.day}" }
+        return count
+    }
+
+    /**
+     * Every [AwakeBudget.PERSIST_MS] while the lock is held, and the moment the budget runs out:
+     * then the lock goes now, not at the next screen event.
+     */
+    private fun onCountTick() {
+        if (!screenOffLock.isHeld) return
+        val count = countHeld()
+        if (count.release) lastScreenOn?.let { update(it) }
+        // Still held only if a new day began just now: keep counting.
+        if (screenOffLock.isHeld) {
+            main.removeCallbacks(countTick)
+            main.postDelayed(countTick, if (count.release) AwakeBudget.PERSIST_MS else count.nextCountMs)
+        }
+    }
+
+    /**
+     * Starts or stops awake mode's pocket watch on the wake-up proximity sensor, which stays on
+     * while the lock and the other sensors are let go. Each watch starts afresh. Main thread.
+     */
+    private fun watchPocket(on: Boolean) {
+        val sensor = proximityWake ?: return
+        if (on == pocketWatching) return
+        main.removeCallbacks(pocketCheck)
+        main.removeCallbacks(pocketWaitTimeout)
+        pocket.begin()
+        pocketWatching = on
+        if (!on) {
+            sensors.unregisterListener(pocketListener)
+            endPocketWait()
+            log { "pocket watch off" }
+            return
+        }
+        if (sensors.registerListener(pocketListener, sensor, SensorManager.SENSOR_DELAY_NORMAL, 0, main)) {
+            // An on-change sensor reports its state when switched on; until then no awake lock is
+            // taken, and this short one keeps the phone up so the fallback runs on time.
+            pocketWaitLock.acquire(POCKET_FIRST_READING_MS + POCKET_WAIT_SLACK_MS)
+            main.postDelayed(pocketWaitTimeout, POCKET_FIRST_READING_MS)
+            log { "pocket watch on" }
+        } else {
+            pocket.onWaitOver()
+            log { "pocket watch can't start: no pocket release" }
+        }
+    }
+
+    /** No awake lock while [pocket] says pocketed (also while waiting for its first reading). */
+    private fun pocketed(): Boolean = proximityWake != null && pocket.pocketed
+
+    /** A reading from the wake-up proximity sensor. Main thread. */
+    private fun onPocketReading(isNear: Boolean) {
+        if (!pocketWatching) return
+        val now = SystemClock.elapsedRealtime()
+        main.removeCallbacks(pocketWaitTimeout)
+        main.removeCallbacks(pocketCheck)
+        val changed = pocket.onReading(now, isNear)
+        pocket.recheckInMs(now)?.let { main.postDelayed(pocketCheck, it) }
+        log { "pocket ${if (isNear) "near" else "far"}" }
+        if (changed) lastScreenOn?.let { update(it) }
+        // After update(), which may have taken the awake lock: the phone stays up in between.
+        endPocketWait()
+    }
+
+    /** Covered since the last reading, with no new one: long enough now? Main thread. */
+    private fun checkPocket() {
+        if (!pocketWatching) return
+        val now = SystemClock.elapsedRealtime()
+        if (pocket.onCheck(now)) {
+            log { "pocket covered" }
+            lastScreenOn?.let { update(it) }
+        } else {
+            pocket.recheckInMs(now)?.let { main.postDelayed(pocketCheck, it) }
+        }
+    }
+
+    private fun onPocketWaitOver() {
+        if (pocketWatching && pocket.onWaitOver()) {
+            log { "pocket watch: no first reading, going on as uncovered" }
+            lastScreenOn?.let { update(it) }
+        }
+        endPocketWait()
+    }
+
+    private fun endPocketWait() {
+        if (pocketWaitLock.isHeld) pocketWaitLock.release()
     }
 
     /** The phone has lain still for a while, resting at [rest] m/s² (posted from the sensor thread). */
@@ -366,15 +539,35 @@ class MotionHub(
         return false
     }
 
+    /**
+     * The sensors to run: the normal ones, but accelerometer and gyroscope at full rate while a step
+     * is recorded. Between steps ([Segment.PAUSE]) the file stays open but nothing is written.
+     */
     private fun wanted(a: Active): Set<Registration> {
+        val segment = GestureLab.recording.value
+        if (segment == null) {
+            stopSession()
+            return wantedBase(a)
+        }
+        startSession()
+        if (!writesRows(segment)) return wantedBase(a)
+        val out = wantedBase(a).filterTo(mutableSetOf()) {
+            it.sensor.isWakeUpSensor || (it.sensor.type != Sensor.TYPE_ACCELEROMETER && it.sensor.type != Sensor.TYPE_GYROSCOPE)
+        }
+        accel?.let { out += Registration(it, SensorManager.SENSOR_DELAY_FASTEST, 0) }
+        gyro?.let { out += Registration(it, SensorManager.SENSOR_DELAY_FASTEST, 0) }
+        return out
+    }
+
+    private fun wantedBase(a: Active): Set<Registration> {
         val out = mutableSetOf<Registration>()
         if (BuildConfig.DEBUG && Prefs.of(context).getBoolean(DEBUG_RECORD, false)) {
             accel?.let { out += Registration(it, SensorManager.SENSOR_DELAY_FASTEST, 0) }
             gyro?.let { out += Registration(it, SensorManager.SENSOR_DELAY_FASTEST, 0) }
-            startRecording()
+            startDebugRecording()
             return out
         }
-        stopRecording()
+        stopDebugRecording()
         val testingMotion = a.testing != null && a.screenOn
         if (a.screenOn) {
             val accelRate = when {
@@ -523,6 +716,15 @@ class MotionHub(
         val t = event.timestamp / 1_000_000
         val v = event.values
         recorder?.let { runCatching { it.write("${event.sensor.type},$t,${v[0]},${v[1]},${v.getOrElse(2) { 0f }}\n") } }
+        session?.let { out ->
+            val segment = GestureLab.recording.value
+            val type = event.sensor.type
+            if (segment != null && writesRows(segment) && (type == Sensor.TYPE_ACCELEROMETER || type == Sensor.TYPE_GYROSCOPE)) {
+                val row = recordingRow(segment, type, event.timestamp, v[0], v[1], v.getOrElse(2) { 0f })
+                // Whole rows, one write a second: a killed process loses under a second, not half a row.
+                sessionRows.add(row, event.timestamp)?.let { due -> runCatching { out.write(due.toByteArray()) } }
+            }
+        }
         when (event.sensor.type) {
             Sensor.TYPE_ACCELEROMETER -> onAccel(t, v[0], v[1], v[2])
             Sensor.TYPE_GYROSCOPE -> onGyro(t, v[0], v[1], v[2])
@@ -605,10 +807,20 @@ class MotionHub(
         main.post { GestureLab.report(feature, hit = false, strength = value) }
     }
 
+    /** Debug builds: as if the detector had fired (the emulator checks), through the same recording guard. */
+    fun debugFire(g: Gesture) {
+        if (BuildConfig.DEBUG) fire(g)
+    }
+
     private fun fire(g: Gesture) {
         // Screen off: stay awake until the action has run (GesturaService releases it).
         if (!power.isInteractive) wakeFor(ACTION_WAKE_MS)
         main.post {
+            // Recording: only report what was noticed, never run an action.
+            if (GestureLab.recording.value != null) {
+                if (g != Gesture.FLIP_UP) GestureLab.report(g.feature, hit = true, strength = 1f)
+                return@post
+            }
             val testing = GestureLab.testing.value
             if (testing == g.feature) {
                 if (g != Gesture.FLIP_UP) GestureLab.report(g.feature, hit = true, strength = 1f)
@@ -619,16 +831,57 @@ class MotionHub(
         }
     }
 
+    // ---- tester recording (all builds) ----------------------------------------------
+
+    /**
+     * Opens the file on the first call of a recording; a segment change keeps writing to it.
+     * Open, write and close all run on the sensor thread in posted order, so a restart within the
+     * same minute (same file name) only opens after the old writer has closed.
+     */
+    private fun startSession() {
+        if (sessionOpen) return
+        sessionOpen = true
+        val header = recordingHeader(
+            Build.MANUFACTURER, Build.MODEL, Build.VERSION.RELEASE, Build.VERSION.SDK_INT,
+            BuildConfig.VERSION_NAME, wakeAccel = accelWake != null, wakeGyro = gyroWake != null,
+        )
+        val name = recordingFileName(java.time.LocalDateTime.now())
+        sensorHandler.post {
+            runCatching {
+                val dir = File(context.filesDir, "recordings")
+                dir.mkdirs()
+                dir.listFiles()?.forEach { it.delete() }
+                val file = File(dir, name)
+                val out = FileOutputStream(file)
+                out.write(header.toByteArray())
+                sessionRows = RowBatch()
+                session = out
+                log { "recording to $file" }
+            }
+        }
+    }
+
+    private fun stopSession() {
+        if (!sessionOpen) return
+        sessionOpen = false
+        sensorHandler.post {
+            val out = session ?: return@post
+            session = null
+            runCatching { sessionRows.drain()?.let { out.write(it.toByteArray()) } }
+            runCatching { out.close() }
+        }
+    }
+
     // ---- debug recording (debug builds only) ----------------------------------------
 
-    private fun startRecording() {
+    private fun startDebugRecording() {
         if (recorder != null) return
         val file = File(context.filesDir, "sensors.csv")
         recorder = runCatching { file.bufferedWriter() }.getOrNull()
         log { "recording sensors to $file" }
     }
 
-    private fun stopRecording() {
+    private fun stopDebugRecording() {
         val r = recorder ?: return
         recorder = null
         sensorHandler.post { runCatching { r.close() } }
@@ -639,11 +892,13 @@ class MotionHub(
         registered = emptySet()
         registeredScreenOn = null
         endStillness()
+        watchPocket(false)
         holdAwake(false, why = "stop")
         if (playbackRegistered) audio.unregisterAudioPlaybackCallback(playback)
         playbackRegistered = false
         main.removeCallbacksAndMessages(null)
-        stopRecording()
+        stopDebugRecording()
+        stopSession()
         releaseWake()
         thread.quitSafely()
     }
@@ -654,6 +909,7 @@ class MotionHub(
 
     companion object {
         const val DEBUG_RECORD = "debug_record_sensors"
+        private val RECORDED = setOf(Feature.CHOP, Feature.TWIST, Feature.BACK_TAP, Feature.SHAKE)
         private const val BACK_TAP_RATE_US = 2_500        // 400 Hz: knocks are only a few ms long
         private const val MOTION_RATE_US = 10_000         // 100 Hz
         private const val SLOW_RATE_US = 50_000           // 20 Hz
@@ -662,6 +918,10 @@ class MotionHub(
         private const val FLIP_LATENCY_US = 1_000_000     // flip needs no hurry: once a second
         private const val MEDIA_GRACE_MS = 5 * 60_000L
         private const val POCKET_CHECK_TIMEOUT_MS = 300L
+        /** Awake mode's pocket watch: how long to wait for the proximity sensor's first reading. */
+        private const val POCKET_FIRST_READING_MS = 1_000L
+        /** The pocket-wait lock outlasts the fallback by this much, then times out on its own. */
+        private const val POCKET_WAIT_SLACK_MS = 200L
         private const val ACTION_WAKE_MS = 3_000L
 
         fun canRunScreenOff(context: Context): Boolean =

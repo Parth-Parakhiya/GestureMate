@@ -8,6 +8,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerEventTimeoutCancellationException
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -74,10 +78,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
@@ -109,6 +117,8 @@ fun HomeScreen(
     /** The full-screen disclosure, before Android's switch the first time. */
     onShowDisclosure: () -> Unit,
     onOpenStatus: () -> Unit,
+    /** The testers' recording page: a long press on "Report a problem". */
+    onOpenRecording: () -> Unit,
     /** Ends a pause (the Paused card's button). */
     onResume: () -> Unit,
 ) {
@@ -248,6 +258,8 @@ fun HomeScreen(
                     subtitle = stringResource(R.string.more_feedback_sub),
                     action = stringResource(R.string.more_feedback_btn),
                     onClick = { showReport = true },
+                    onLongPress = onOpenRecording,
+                    longPressLabel = stringResource(R.string.record_title),
                 )
             }
 
@@ -744,8 +756,53 @@ internal fun ActionRow(
     subtitle: String,
     action: String,
     enabled: Boolean = true,
+    /** A hidden extra on a long press of the row (not of its button); [longPressLabel] names it for TalkBack. */
+    onLongPress: (() -> Unit)? = null,
+    longPressLabel: String? = null,
     onClick: () -> Unit,
 ) {
+    val haptics = LocalHapticFeedback.current
+    val currentLongPress by rememberUpdatedState(onLongPress)
+    var modifier = searchHighlight(title)
+    if (onLongPress != null) {
+        modifier = modifier
+            // Watches before the button does (Initial pass) so the whole row, button included, can be held.
+            // Keyed on Unit: a recomposition mid-hold must not cancel it.
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                    // Held still for the long-press time; lifting, moving past the touch slop (a scroll)
+                    // or someone else consuming the touch cancels it.
+                    val held = try {
+                        withTimeout(viewConfiguration.longPressTimeoutMillis) {
+                            while (true) {
+                                val e = awaitPointerEvent(PointerEventPass.Initial)
+                                val c = e.changes.firstOrNull { it.id == down.id }
+                                if (c == null || !c.pressed || c.isConsumed ||
+                                    (c.position - down.position).getDistance() > viewConfiguration.touchSlop
+                                ) break
+                            }
+                        }
+                        false
+                    } catch (_: PointerEventTimeoutCancellationException) {
+                        true
+                    }
+                    if (held) {
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        currentLongPress?.invoke()
+                        // Swallow the rest of this press so the button under the finger doesn't also click.
+                        do {
+                            val e = awaitPointerEvent(PointerEventPass.Initial)
+                            e.changes.forEach { it.consume() }
+                        } while (e.changes.any { it.pressed })
+                    }
+                }
+            }
+            // TalkBack users can't long press the row; they get the same thing as an action.
+            .semantics {
+                customActions = listOf(CustomAccessibilityAction(longPressLabel.orEmpty()) { currentLongPress?.invoke(); true })
+            }
+    }
     ListItem(
         content = { Text(title) },
         supportingContent = { Text(subtitle) },
@@ -753,7 +810,7 @@ internal fun ActionRow(
             FilledTonalButton(onClick = onClick, enabled = enabled) { Text(action) }
         },
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-        modifier = searchHighlight(title),
+        modifier = modifier,
     )
 }
 

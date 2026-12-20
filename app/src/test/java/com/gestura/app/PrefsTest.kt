@@ -124,4 +124,14 @@ class PrefsTest {
         assertTrue(Prefs.isDeviceKey(Prefs.KEY_PAUSED))
         assertFalse(Prefs.isStateKey(Prefs.KEY_PAUSED))
     }
+
+    @Test
+    fun awakeBudgetStaysOnThisPhone() {
+        // This phone's battery use today: a backup must not spend a new phone's budget.
+        assertEquals("awake_budget_day", Prefs.KEY_AWAKE_BUDGET_DAY)
+        assertEquals("awake_budget_ms", Prefs.KEY_AWAKE_BUDGET_MS)
+        assertTrue(Prefs.isDeviceKey(Prefs.KEY_AWAKE_BUDGET_DAY))
+        assertTrue(Prefs.isDeviceKey(Prefs.KEY_AWAKE_BUDGET_MS))
+        assertFalse(Prefs.isStateKey(Prefs.KEY_AWAKE_BUDGET_MS))
+    }
 }

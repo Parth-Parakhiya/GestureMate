@@ -90,10 +90,28 @@ object Prefs {
         edit.apply()
     }
 
+    /**
+     * Awake mode's daily budget ([AwakeBudget]): the local day counted and the lock's time on it.
+     * About this phone's battery, so in [device].
+     */
+    const val KEY_AWAKE_BUDGET_DAY = "awake_budget_day"
+    const val KEY_AWAKE_BUDGET_MS = "awake_budget_ms"
+
+    /** As stored: call [AwakeBudget.on] with today before reading it. */
+    fun awakeBudget(context: Context): AwakeBudget {
+        val device = device(context)
+        return AwakeBudget(device.getString(KEY_AWAKE_BUDGET_DAY, null).orEmpty(), device.getLong(KEY_AWAKE_BUDGET_MS, 0L))
+    }
+
+    fun setAwakeBudget(context: Context, budget: AwakeBudget) {
+        device(context).edit().putString(KEY_AWAKE_BUDGET_DAY, budget.day).putLong(KEY_AWAKE_BUDGET_MS, budget.usedMs).apply()
+    }
+
     /** Keys that hold places on this phone's screen, or this phone's widget id: kept in [device]. */
     private val DEVICE_KEYS = setOf(
         "edge_left_position", "edge_right_position", "bubble_side", "bubble_y", "bubble_tucked", "bubble_hidden_until",
         "island_widgets", "island_widget_id", "island_widget_pkg", KEY_PAUSED, KEY_MOTION_AWAKE_OK,
+        KEY_AWAKE_BUDGET_DAY, KEY_AWAKE_BUDGET_MS,
     )
     private const val KEY_DEVICE_MIGRATED = "migrated_device_v1"
 

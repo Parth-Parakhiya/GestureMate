@@ -281,6 +281,13 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
             }
         }
 
+        // The recording page started, relabelled or stopped a recording.
+        scope.launch {
+            GestureLab.recording.collect {
+                motion?.update(power.isInteractive)
+            }
+        }
+
         // A gesture page in the app is open: run its detector for the live tester.
         scope.launch {
             GestureLab.testing.collect {
@@ -331,6 +338,8 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
     }
 
     override fun onSharedPreferenceChanged(prefs: SharedPreferences?, key: String?) {
+        // Awake mode's budget, written by MotionHub itself every few minutes: nothing to redo.
+        if (key == Prefs.KEY_AWAKE_BUDGET_DAY || key == Prefs.KEY_AWAKE_BUDGET_MS) return
         GesturePrefs.invalidateAssigned()
         // Previous app unassigned: forget the remembered app now, not at the next window event.
         if (!GesturePrefs.anyAssigned(this, TapAction.PREVIOUS_APP)) RecentApps.previousApp.reset()
@@ -361,7 +370,8 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
                 prefs.edit().remove(key).apply()
                 MotionHub.Gesture.entries.firstOrNull { it.name == name }?.let {
                     log { "debug fire $it" }
-                    onMotion(it)
+                    // While recording, take the real path (MotionHub reports it and runs nothing).
+                    if (GestureLab.recording.value != null) motion?.debugFire(it) else onMotion(it)
                 }
             }
         }
@@ -893,6 +903,13 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
      * second detection can't slip in while its action runs. Main thread, so check and claim are one.
      */
     private fun claimAndRun(g: MotionHub.Gesture, choice: ActionChoice, call: Boolean, lock: Boolean, pocket: String?) {
+        // A detection that set off before Start (the pocket check answers up to 300 ms later) must not
+        // act once the recording has begun.
+        if (GestureLab.holdBackWhileRecording(g.feature)) {
+            log { "$g held back: recording" }
+            motion?.releaseWake()
+            return
+        }
         val claimed = tooSoon.tryClaim(g, SystemClock.elapsedRealtime())
         logGate(g, call, lock, tooSoon = !claimed, pocket = pocket)
         if (claimed) runGesture(choice, from = g.feature, motion = g) else blocked(g, choice, Block.TOO_SOON, speak = false)
@@ -1497,6 +1514,7 @@ class GesturaService : AccessibilityService(), SharedPreferences.OnSharedPrefere
         edgeBubble?.hide()
         bubbleMenu?.close()
         bubble?.hide()
+        GestureLab.stopRecording() // a stale flag must not restart a file when the service comes back
         motion?.release()
         volume?.cancel()
         if (::audio.isInitialized) undoFlip()

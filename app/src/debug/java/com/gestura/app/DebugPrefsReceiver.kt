@@ -25,6 +25,7 @@ import com.gestura.app.island.IslandController
 import com.gestura.app.island.IslandGesture
 import com.gestura.app.island.IslandPriority
 import com.gestura.app.island.LiveDetail
+import java.time.LocalDate
 
 /**
  * Debug builds only: lets on-device tests change settings from the PC.
@@ -34,6 +35,7 @@ import com.gestura.app.island.LiveDetail
  *
  * Booleans/ints: pass --ez / --ei instead of the second --es.
  * Key debug_awake_ok (--ez value true|false) grants or takes back awake mode's consent for chop and twist.
+ * Key debug_awake_budget_ms (--ei value <ms>) sets how long awake mode's lock has been held today; no value forgets it.
  *
  * Island hooks (no key needed), acting on the running service's island:
  *   --es island_alert "text"            post a test alert
@@ -41,7 +43,8 @@ import com.gestura.app.island.LiveDetail
  *   --es island_gesture TAP|LONG_PRESS|SWIPE_UP|…   act as if the island was touched
  *   --ez island_timer true|false        post/remove an ongoing 5-minute count-down notification
  *   --ez island_media true|false        start/stop a fake playing media session ("Test song");
- *       add --ez island_media_remote true for one that plays remotely with its own volume (like Cast)
+ *       add --ez island_media_remote true for one that plays remotely with its own volume (like Cast),
+ *       --es island_media_title "..." / --es island_media_artist "..." to name it (default "Test song" / "Gestura")
  *   --es island_reply_peek "text"       a notification peek with a real Reply action; what arrives is logged (length only)
  *   --es island_peek "title|text"       a notification peek built the way a posted one's is
  *   --es island_widget pkg/cls          add that widget to the island (up to 4; run `appwidget grantbind --package com.gestura.app` first)
@@ -105,6 +108,19 @@ class DebugPrefsReceiver : BroadcastReceiver() {
             val grant = intent.getBooleanExtra("value", false)
             Prefs.setAwakeConsent(context, if (grant) setOf(Feature.CHOP.name, Feature.TWIST.name) else emptySet())
             Log.d("Gestura", "debug pref ${Prefs.KEY_MOTION_AWAKE_OK}=$grant")
+            return
+        }
+        if (key == DEBUG_AWAKE_BUDGET_MS) {
+            // Today's awake-mode budget, as if the lock had been held that long today. Read at the next
+            // screen event, or at the next count while the lock is held.
+            @Suppress("DEPRECATION") // --ei or --el: untyped, as below
+            val ms = (intent.extras?.get("value") as? Number)?.toLong()
+            if (ms == null) {
+                Prefs.device(context).edit().remove(Prefs.KEY_AWAKE_BUDGET_DAY).remove(Prefs.KEY_AWAKE_BUDGET_MS).apply()
+            } else {
+                Prefs.setAwakeBudget(context, AwakeBudget(dayKey(LocalDate.now()), ms))
+            }
+            Log.d("Gestura", "debug pref awake budget ${ms ?: "forgotten"}")
             return
         }
         if (key == "debug_widget_remove") {
@@ -220,7 +236,10 @@ class DebugPrefsReceiver : BroadcastReceiver() {
             return true
         }
         if (intent.hasExtra("island_media")) {
-            media(context(), intent.getBooleanExtra("island_media", false), remote = intent.getBooleanExtra("island_media_remote", false))
+            media(
+                context(), intent.getBooleanExtra("island_media", false), remote = intent.getBooleanExtra("island_media_remote", false),
+                title = intent.getStringExtra("island_media_title") ?: "Test song", artist = intent.getStringExtra("island_media_artist") ?: "Gestura",
+            )
             return true
         }
         intent.getStringExtra("island_widget")?.let { flat ->
@@ -389,7 +408,7 @@ class DebugPrefsReceiver : BroadcastReceiver() {
     }
 
     /** [remote]: the session plays "on another device", with a volume of its own (0..20), like Cast. */
-    private fun media(context: Context, on: Boolean, remote: Boolean = false) {
+    private fun media(context: Context, on: Boolean, remote: Boolean = false, title: String = "Test song", artist: String = "Gestura") {
         session?.release()
         session = null
         if (!on) return
@@ -406,8 +425,8 @@ class DebugPrefsReceiver : BroadcastReceiver() {
             .build()
         s.setMetadata(
             MediaMetadata.Builder()
-                .putString(MediaMetadata.METADATA_KEY_TITLE, "Test song")
-                .putString(MediaMetadata.METADATA_KEY_ARTIST, "Gestura")
+                .putString(MediaMetadata.METADATA_KEY_TITLE, title)
+                .putString(MediaMetadata.METADATA_KEY_ARTIST, artist)
                 .putLong(MediaMetadata.METADATA_KEY_DURATION, 200_000)
                 .build(),
         )
@@ -455,6 +474,7 @@ class DebugPrefsReceiver : BroadcastReceiver() {
         private const val CALL_ID = 4245
         private const val ACTION_BUTTON = "com.gestura.app.DEBUG_BUTTON"
         private const val DEBUG_AWAKE_OK = "debug_awake_ok"
+        private const val DEBUG_AWAKE_BUDGET_MS = "debug_awake_budget_ms"
         private var session: MediaSession? = null
     }
 }

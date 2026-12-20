@@ -39,6 +39,17 @@ android {
     }
 
     buildTypes {
+        debug {
+            // `-Pminify` shrinks the debug build the way release is shrunk, so the emulator
+            // checks (which need the debug-only test hooks) can catch what R8 breaks.
+            if (providers.gradleProperty("minify").isPresent) {
+                isMinifyEnabled = true
+                proguardFiles(
+                    getDefaultProguardFile("proguard-android-optimize.txt"),
+                    "proguard-rules.pro",
+                )
+            }
+        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true

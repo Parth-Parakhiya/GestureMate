@@ -1,0 +1,32 @@
+Los Pixel no se pueden bloquear con un doble toque. Gestura lo añade, junto con una serie de gestos opcionales.
+
+<b>Doble toque</b>
+• Toca dos veces cualquier espacio vacío de la pantalla de inicio para bloquear. Sin widgets.
+• Toca dos veces la pantalla de bloqueo para volver a apagar la pantalla.
+• El desbloqueo con huella y con la cara sigue funcionando, igual que al pulsar el botón de encendido.
+• Entiende los errores: se ignoran los toques en el cajón de apps, en apps recientes, sobre iconos o tras deslizar.
+• Elige la acción: bloquear, captura de pantalla, linterna, notificaciones, ajustes rápidos, apps recientes o menú de encendido.
+• Triple toque opcional para una segunda acción.
+• Opcional: doble toque en la barra de estado para bloquear desde cualquier app. Los juegos y las apps que elijas quedan excluidos.
+• Funciona con Pixel Launcher, Nova y Niagara.
+• Botones de ajustes rápidos, velocidad de toque ajustable y una zona de práctica.
+• Respuesta que se siente: vibración distinta para hecho, activado, desactivado y bloqueado, con mensaje, solo vibración o nada.
+• Una página de Estado muestra si Gestura tiene todos los permisos, con botón Arreglar, y tus últimos gestos con el motivo si alguno se bloqueó.
+• Pausa todos los gestos desde un botón de ajustes rápidos y reanúdalos con un toque.
+• Pruébalo: practica un gesto y comprueba que se detectó, sin ejecutar su acción.
+• Te avisa si Android lo desactiva.
+• El buscador encuentra cualquier ajuste y lo abre resaltado.
+
+<b>Más gestos (cada uno desactivado hasta que lo actives)</b>
+• Golpe doble para la linterna, girar dos veces para la cámara, toque trasero, agitar o poner el móvil boca abajo para No molestar.
+• Guarda el móvil para bloquearlo, con protección de bolsillo para que nada se active por error.
+• Asas de borde: desliza hacia dentro, arriba o abajo, o mantén pulsado. Mantén pulsada un asa para moverla por ambos bordes.
+• Un botón flotante, un panel de accesos directos, un gesto de mano sobre la pantalla y un deslizamiento en la barra de estado para el brillo.
+• El botón flotante se atenúa en reposo, se esconde en el borde, se aparta del teclado, abre un menú con pulsación larga y puede ocultarse una hora o en las apps que elijas.
+• Golpe doble y girar pueden funcionar con la pantalla apagada. En móviles sin sensores de bajo consumo gasta bastante más batería, y Gestura te lo pregunta antes.
+• Acciones nuevas: volver a la app anterior y accesos directos a apps, como un contacto o una ruta.
+• El panel cambia al momento la linterna, No molestar, vibración, silencio, silenciar multimedia, brillo automático y "mantener la pantalla encendida", y muestra si Wi-Fi, Bluetooth, ubicación y ahorro de batería están activos (para cambiarlos abre los controles de Android). Se abre como tarjeta junto al pulgar o como tira estrecha en el borde.
+• Pulsa dos veces un botón de volumen para una acción a tu elección.
+• Una isla alrededor de la cámara: música con carátula, barra de búsqueda y control de volumen; llamadas con la foto de quien llama; temporizadores, cronómetro y grabadora en cifras grandes; navegación paso a paso; linterna con control de brillo; tarjeta de volumen para multimedia, tono y alarma; novedades en directo como entregas y marcadores; notificaciones nuevas con sus botones; tarjeta de carga con potencia y temperatura; y momentos del sistema como auriculares y No molestar. Toca, mantén o desliza; con dos actividades, desliza a los lados para cambiar o ábrelas como pila de tarjetas. Admite widgets de la pantalla de inicio. Avisos agrupados: batería, conexiones, y sonido y pantalla.
+
+Privada por diseño: sin acceso a internet, sin anuncios, sin recopilar datos. Gestura usa el servicio de accesibilidad solo para detectar tus toques y gestos, mostrar las asas y el botón que actives y ejecutar las acciones que elijas. Nunca lee lo que hay en tu pantalla.

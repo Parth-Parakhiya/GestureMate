@@ -120,6 +120,7 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+import java.time.LocalDate
 
 // ---- reading settings live -------------------------------------------------------------
 
@@ -794,6 +795,13 @@ private fun ScreenOffSwitch(feature: Feature, key: String, on: Boolean, hasWakeS
     }
     SwitchRow(stringResource(R.string.g_screen_off), stringResource(summary), checked = on) { turnOn ->
         if (turnOn && !hasWakeSensor) asking = true else context.put(key, turnOn)
+    }
+    if (on && !hasWakeSensor) {
+        // Awake mode's daily budget is spent: it's off until tomorrow.
+        val spent = rememberPref(Prefs.KEY_AWAKE_BUDGET_DAY, Prefs.KEY_AWAKE_BUDGET_MS) {
+            Prefs.awakeBudget(it).on(dayKey(LocalDate.now())).exhausted
+        }
+        if (spent) NoteText(stringResource(R.string.awake_paused))
     }
     if (on && !hasWakeSensor && canRelease) {
         PrefSwitch(stringResource(R.string.s8_still_too), stringResource(R.string.s8_still_too_sub), GesturePrefs.MOTION_STILL_TOO)
