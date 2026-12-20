@@ -29,14 +29,19 @@ s9_clean() {
   for f in $(s9_files); do A shell run-as com.gestura.app rm -f "files/recordings/$f" >/dev/null 2>&1; done
   [ -z "$(s9_files)" ]
 }
-# Polls the page for the running recording ("Recording… N seconds") for up to $1 seconds.
-s9_wait_recording() {
-  local end=$((SECONDS + $1))
-  while :; do
-    ui | grep -qF 'text="Recording…' && return 0
-    [ $SECONDS -ge $end ] && return 1
-    sleep 0.5
+# True once the newest recording file is growing (rows keep arriving), within $1 seconds. Read through
+# run-as, never the screen: a uiautomator dump briefly suppresses every accessibility service, and the
+# service going away ends the recording on purpose, so a screen read mid-recording would end it.
+s9_growing() {
+  local end=$((SECONDS + $1)) f r1 r2
+  while [ $SECONDS -lt $end ]; do
+    f=$(s9_files | tail -1)
+    if [ -n "$f" ]; then
+      r1=$(s9_rows "$f"); sleep 1; r2=$(s9_rows "$f")
+      [ "${r2:-0}" -gt "${r1:-0}" ] && return 0
+    else sleep 0.5; fi
   done
+  return 1
 }
 
 s9_record() {
@@ -54,8 +59,9 @@ s9_record() {
   local XY T=no
   if XY=$(s9_center "Report a problem"); then
     read -r X Y <<<"$XY"
-    A shell input swipe "$X" "$Y" "$X" "$Y" 1500; sleep 2.5
-    ui_has "Record your gestures" && T=yes
+    A shell input swipe "$X" "$Y" "$X" "$Y" 1500; sleep 1.5
+    # A single screen read can come back empty (uiautomator fails now and then): look again for a few seconds.
+    for _ in 1 2 3 4 5 6; do ui_has "Record your gestures" && { T=yes; break; }; sleep 1; done
   fi
   result "s9 holding Report a problem opens the recording page" "$([ $T = yes ] && echo ok)" "page: $(ui | tr '>' '\n' | grep -oE 'text="[^"]+"' | head -3 | tr '\n' ' ')"
   [ $T = yes ] || { home; pref chop_on; pref chop_action; return; }
@@ -73,22 +79,17 @@ s9_record() {
   ui_has "Gestura is off. Turn it on in accessibility settings to record." && OFF=yes
   result "s9 the page does not say Gestura is off" "$([ $OFF = no ] && echo ok)" "service off notice shown: $OFF"
 
-  # Start CHOP, make the service see a chop mid-recording (debug_fire takes the recording guard's real
-  # path while a recording runs), record a few seconds, then leave the page.
-  # The chop is fired only once the page shows the recording running: fired earlier, it would reach
-  # the action before Start was handled, and the checks below would prove nothing.
-  local S=no REC=no; clear_log
+  # Start CHOP, fire a chop mid-recording (debug_fire takes the same path as a detected chop), then
+  # leave the page. Nothing below reads the screen until the recording has ended (see s9_growing).
+  local S=no REC=no FIRED=no; clear_log
   ui_tap "Start" && S=yes
-  [ $S = yes ] && s9_wait_recording 5 && REC=yes
-  result "s9 Start begins the first segment" "$([ $S = yes ] && [ $REC = yes ] && echo ok)" "start tapped: $S, recording shown within 5 s: $REC"
-  local N=no WHY_NOT="recording never showed after Start (start tapped: $S), so no chop was fired"
+  [ $S = yes ] && s9_growing 6 && REC=yes
+  result "s9 Start begins the first segment" "$([ $REC = yes ] && echo ok)" "start tapped: $S, recording file growing: $REC"
   if [ $REC = yes ]; then
     pref debug_fire --es value CHOP; sleep 1.5
-    ui_has "Noticed: Chop chop" && N=yes
-    WHY_NOT="noticed line: $N | $(glog | grep -E "debug fire|motion" | tail -2 | tr "\n" " ")"
+    s9_growing 4 && FIRED=yes
   fi
-  result "s9 the page shows the chop it noticed" "$([ $N = yes ] && echo ok)" "$WHY_NOT"
-  sleep 3
+  result "s9 a chop mid-recording keeps the recording going" "$([ $FIRED = yes ] && echo ok)" "recording $REC, still growing after the chop: $FIRED"
   A shell input keyevent KEYCODE_BACK; sleep 2.5   # leaving the page stops the recording
 
   local F ROWS
@@ -102,18 +103,20 @@ s9_record() {
   # Leaving the page stopped it: no more rows arrive.
   local R1 R2
   R1=$(s9_rows "$F"); sleep 3; R2=$(s9_rows "$F")
-  result "s9 recording stops when the page is left" "$([ "$R1" = "$R2" ] && echo ok)" "rows $R1 then $R2"
+  result "s9 recording stops when the page is left" "$([ -n "$F" ] && [ "$R1" = "$R2" ] && echo ok)" "rows $R1 then $R2"
 
-  # No action ran: the flashlight is off, and the log has no action line for the chop. Only meaningful
-  # if the chop was fired while recording (REC=yes) and noticed.
+  # No action ran while recording: the flashlight is off and the log has no action line.
   local TORCH=off ACTS
   torch_on && TORCH=on
   ACTS=$(glog | grep -c "action .* -> true")
-  if [ $REC = yes ] && [ $N = yes ]; then
-    result "s9 no action ran while recording (a chop was noticed, flashlight stayed off)" "$([ $TORCH = off ] && [ "$ACTS" = 0 ] && echo ok)" "torch $TORCH | $(glog | grep -E "action" | tail -1)"
-  else
-    result "s9 no action ran while recording (a chop was noticed, flashlight stayed off)" "" "not shown: recording shown $REC, chop noticed $N (torch $TORCH, action lines $ACTS)"
-  fi
+  result "s9 no action ran while recording (flashlight stayed off)" "$([ $FIRED = yes ] && [ $TORCH = off ] && [ "$ACTS" = 0 ] && echo ok)" "chop fired while recording: $FIRED | torch $TORCH | action lines $ACTS"
+
+  # Control: the same chop once the recording is over does run its action, so the one above really
+  # reached the service (and actions are back after recording).
+  local AFTER=off
+  pref debug_fire --es value CHOP; sleep 2
+  torch_on && AFTER=on
+  result "s9 after recording, a chop runs its action again" "$([ $AFTER = on ] && echo ok)" "torch $AFTER | $(glog | grep -E "action" | tail -1)"
 
   # Put back.
   s9_clean
